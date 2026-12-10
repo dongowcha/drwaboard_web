@@ -6,7 +6,7 @@ import {
   VIEWER_ZOOM_LEVELS,
   ZONES,
 } from '../constants/cakeOptions.js';
-import { getText } from '../i18n/translations.js';
+import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 export default function CakeViewer({
   state,
@@ -43,6 +43,7 @@ export default function CakeViewer({
   const canZoomOut = zoomIndex > 0;
   const canZoomIn = zoomIndex < VIEWER_ZOOM_LEVELS.length - 1;
   const canPan = viewerZoom > 1;
+  const activeColorLabel = getLocalizedColorName(lang, state.activeColor, state.activeColorName);
 
   const getLocalizedZoneLabel = useCallback(
     (zoneId, fallbackLabel = '') => {
@@ -297,7 +298,7 @@ export default function CakeViewer({
               style={{ background: state.activeColor }}
             />
             <span className="font-mono text-[10px] font-semibold text-espresso">
-              {state.activeColorName}
+              {activeColorLabel}
             </span>
           </div>
 
@@ -398,7 +399,7 @@ export default function CakeViewer({
         >
           {getText(lang, 'hoverPaintPrompt', {
             zoneLabel: hoverZoneLabel || getText(lang, 'zoneBase'),
-            colorName: state.activeColorName,
+            colorName: activeColorLabel,
           })}
         </div>
 
@@ -529,7 +530,7 @@ export default function CakeViewer({
               <button
                 type="button"
                 onClick={() => onPaintZone('crown')}
-                title={getText(lang, 'tapGroupedTitle', { activeColorName: state.activeColorName })}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
               >
                 <span
@@ -567,7 +568,7 @@ export default function CakeViewer({
                   onClick={() => onPaintZone(z.id)}
                   title={getText(lang, 'tapZoneBtnTitle', {
                     zoneLabel: label,
-                    activeColorName: state.activeColorName,
+                    activeColorName: activeColorLabel,
                   })}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
                 >
