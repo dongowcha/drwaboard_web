@@ -212,10 +212,10 @@ export default function BurnAwayBoard() {
       };
     });
     pushToast(
-      isStyleASingle
-        ? getText(lang, 'toastAppliedGrouped', state.activeColorName)
-        : getText(lang, 'toastAppliedAll', state.activeColorName)
-    );
+    isStyleASingle
+      ? getText(lang, 'toastAppliedGrouped', localizedActiveColorName)
+      : getText(lang, 'toastAppliedAll', localizedActiveColorName)
+  );
   };
 
   const handleStyleAColorOption = (option) => {
