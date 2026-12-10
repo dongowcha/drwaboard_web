@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, RotateCcw } from 'lucide-react';
+import { ChevronDown, Languages, RotateCcw } from 'lucide-react';
+import { getText } from '../i18n/translations.js';
 
-export default function StudioHeader({ pricing, onReset }) {
+export default function StudioHeader({ pricing, onReset, lang, onToggleLang }) {
   const [priceOpen, setPriceOpen] = useState(false);
   const priceWrapRef = useRef(null);
 
@@ -30,10 +31,10 @@ export default function StudioHeader({ pricing, onReset }) {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="font-serif text-sm sm:text-xl font-bold tracking-tight text-espresso leading-tight truncate">
-            Twenty Nine Cake Studio
+            {getText(lang, 'studioTitle')}
           </h1>
           <p className="text-[10px] sm:text-xs text-taupe font-medium tracking-wide truncate">
-            Burn Away Cake Draw Board &amp; Customizer
+            {getText(lang, 'studioSubtitle')}
           </p>
         </div>
 
@@ -46,7 +47,7 @@ export default function StudioHeader({ pricing, onReset }) {
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-sand hover:border-terracotta shadow-sm transition"
             >
               <span className="text-[10px] font-bold uppercase tracking-wider text-taupe hidden sm:inline">
-                Total
+                {getText(lang, 'totalLabel')}
               </span>
               <span className="font-mono text-xs sm:text-sm font-bold text-espresso">
                 HK${pricing.total.toLocaleString()}
@@ -61,7 +62,9 @@ export default function StudioHeader({ pricing, onReset }) {
             {priceOpen && (
               <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-sand shadow-card p-4 z-50 space-y-3">
                 <div className="flex items-center justify-between border-b border-sand pb-2">
-                  <span className="font-serif text-sm font-bold text-espresso">Itemized Estimate</span>
+                  <span className="font-serif text-sm font-bold text-espresso">
+                    {getText(lang, 'itemizedEstimate')}
+                  </span>
                   <span className="text-[10px] font-mono uppercase tracking-wider text-taupe">HKD</span>
                 </div>
                 <div className="space-y-1.5 text-xs text-espresso">
@@ -76,14 +79,14 @@ export default function StudioHeader({ pricing, onReset }) {
                 </div>
                 <div className="pt-2 border-t border-sand flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-taupe">
-                    Estimated Total
+                    {getText(lang, 'estimatedTotal')}
                   </span>
                   <span className="font-mono text-base font-bold text-terracotta">
                     HK${pricing.total.toLocaleString()}
                   </span>
                 </div>
                 <p className="text-[11px] text-taupe bg-cream/70 rounded-lg px-2.5 py-1.5 border border-sand/60">
-                  🔥 Burn away cake comes with a complimentary box of matches.
+                  {getText(lang, 'matchesNote')}
                 </p>
               </div>
             )}
@@ -91,12 +94,23 @@ export default function StudioHeader({ pricing, onReset }) {
 
           <button
             type="button"
+            onClick={onToggleLang}
+            title={getText(lang, 'langToggleTitle')}
+            aria-label={getText(lang, 'langToggleTitle')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/40 text-xs font-semibold text-espresso transition"
+          >
+            <Languages className="w-3.5 h-3.5 text-terracotta shrink-0" />
+            <span>{getText(lang, 'langToggleLabel')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onReset}
-            title="Reset design to defaults"
+            title={getText(lang, 'resetBtn')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/40 text-xs font-semibold text-espresso transition"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">{getText(lang, 'resetBtn')}</span>
           </button>
         </div>
       </div>
