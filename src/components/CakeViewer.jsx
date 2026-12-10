@@ -1,3 +1,4 @@
+// src/components/CakeViewer.jsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hand, Lock, ZoomIn } from 'lucide-react';
 import {
@@ -28,17 +29,19 @@ export default function CakeViewer({
 
   const [zoomControlsOpen, setZoomControlsOpen] = useState(false);
   const [viewerZoom, setViewerZoom] = useState(1);
-  const [panActive, setPanActive] = useState(false);
+  const [panOnlyMode, setPanOnlyMode] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
 
   const viewportRef = useRef(null);
   const boardStageRef = useRef(null);
   const burnAnimRef = useRef(null);
   const panDragRef = useRef(null);
+  const didDragRef = useRef(false);
 
   const zoomIndex = Math.max(0, VIEWER_ZOOM_LEVELS.indexOf(viewerZoom));
   const canZoomOut = zoomIndex > 0;
   const canZoomIn = zoomIndex < VIEWER_ZOOM_LEVELS.length - 1;
+  const canPan = viewerZoom > 1;
 
   const stopBurnAnimation = useCallback(() => {
     if (burnAnimRef.current) {
@@ -77,9 +80,10 @@ export default function CakeViewer({
     }
     setViewerZoom(1);
     setZoomControlsOpen(false);
-    setPanActive(false);
+    setPanOnlyMode(false);
     setIsPanning(false);
     panDragRef.current = null;
+    didDragRef.current = false;
     clearOverlayCanvas();
   }, [resetSignal, stopBurnAnimation, strokesRef, clearOverlayCanvas]);
 
@@ -112,8 +116,9 @@ export default function CakeViewer({
     const nextZoom = VIEWER_ZOOM_LEVELS[Math.max(0, zoomIndex - 1)];
     setViewerZoom(nextZoom);
     if (nextZoom <= 1) {
-      setPanActive(false);
+      setPanOnlyMode(false);
       setIsPanning(false);
+      panDragRef.current = null;
     }
   };
 
@@ -122,32 +127,32 @@ export default function CakeViewer({
   };
 
   const handleTogglePan = () => {
-    setPanActive((prev) => {
+    if (viewerZoom <= 1) {
+      setViewerZoom(1.5);
+      setPanOnlyMode(false);
+      setHoverZoneLabel('');
+      return;
+    }
+    setPanOnlyMode((prev) => {
       const next = !prev;
-      if (next) {
-        if (viewerZoom <= 1) setViewerZoom(1.5);
-        setHoverZoneLabel('');
-      } else {
-        setIsPanning(false);
-        panDragRef.current = null;
-      }
+      if (next) setHoverZoneLabel('');
       return next;
     });
   };
 
   const handleViewportPointerDown = (e) => {
-    if (!panActive || viewerZoom <= 1) return;
+    if (!canPan || e.button > 0) return;
     const vp = viewportRef.current;
     if (!vp) return;
-    e.preventDefault();
+    didDragRef.current = false;
     vp.setPointerCapture?.(e.pointerId);
-    setIsPanning(true);
     panDragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       startScrollLeft: vp.scrollLeft,
       startScrollTop: vp.scrollTop,
+      dragging: false,
     };
   };
 
@@ -155,9 +160,19 @@ export default function CakeViewer({
     const drag = panDragRef.current;
     const vp = viewportRef.current;
     if (!drag || !vp || drag.pointerId !== e.pointerId) return;
-    e.preventDefault();
-    vp.scrollLeft = drag.startScrollLeft - (e.clientX - drag.startX);
-    vp.scrollTop = drag.startScrollTop - (e.clientY - drag.startY);
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.dragging && Math.hypot(dx, dy) > 4) {
+      drag.dragging = true;
+      didDragRef.current = true;
+      setIsPanning(true);
+      setHoverZoneLabel('');
+    }
+    if (drag.dragging) {
+      e.preventDefault();
+      vp.scrollLeft = drag.startScrollLeft - dx;
+      vp.scrollTop = drag.startScrollTop - dy;
+    }
   };
 
   const handleViewportPointerUp = (e) => {
@@ -168,6 +183,9 @@ export default function CakeViewer({
     }
     panDragRef.current = null;
     setIsPanning(false);
+    setTimeout(() => {
+      didDragRef.current = false;
+    }, 0);
   };
 
   const handleToggleBurnAnimation = () => {
@@ -205,7 +223,7 @@ export default function CakeViewer({
   };
 
   const handleSvgMouseMove = (e) => {
-    if (panActive) {
+    if (panOnlyMode || isPanning) {
       if (hoverZoneLabel) setHoverZoneLabel('');
       return;
     }
@@ -228,7 +246,7 @@ export default function CakeViewer({
   };
 
   const handleSvgClick = (e) => {
-    if (panActive) return;
+    if (panOnlyMode || didDragRef.current) return;
     const zoneEl = e.target?.closest?.('.paint-zone');
     const zoneId = zoneEl?.getAttribute?.('data-zone');
     if (zoneId && ALLOWED_ZONE_IDS.has(zoneId)) {
@@ -266,6 +284,31 @@ export default function CakeViewer({
               {state.activeColorName}
             </span>
           </div>
+
+          <div
+            className="inline-flex items-center rounded-xl bg-white/95 border border-sand p-0.5 shadow-sm"
+            role="group"
+            aria-label="Cake view mode"
+          >
+            {[
+              { id: 'dual', label: 'Dual' },
+              { id: 'top', label: 'Top' },
+              { id: 'side', label: 'Side' },
+            ].map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setState((prev) => ({ ...prev, viewMode: v.id }))}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition ${
+                  state.viewMode === v.id
+                    ? 'bg-espresso text-white shadow-sm'
+                    : 'text-taupe hover:text-espresso hover:bg-cream'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -278,7 +321,7 @@ export default function CakeViewer({
             title="Zoom cake preview"
             onClick={() => setZoomControlsOpen((prev) => !prev)}
             className={`inline-flex items-center justify-center p-1.5 rounded-lg transition ${
-              zoomControlsOpen || viewerZoom > 1 || panActive
+              zoomControlsOpen || viewerZoom > 1 || panOnlyMode
                 ? 'bg-espresso text-white'
                 : 'text-espresso hover:bg-cream'
             }`}
@@ -310,13 +353,18 @@ export default function CakeViewer({
               </button>
               <button
                 type="button"
-                aria-pressed={panActive}
-                aria-label="Move zoomed image with palm"
-                title="Drag zoomed cake around"
-                disabled={viewerZoom <= 1 && !panActive}
+                aria-pressed={panOnlyMode}
+                aria-label="Pan-only mode (lock zone painting while moving)"
+                title={
+                  viewerZoom > 1
+                    ? panOnlyMode
+                      ? 'Pan-only ON (click to allow zone painting too)'
+                      : 'Lock painting while dragging (dragging already moves zoomed view)'
+                    : 'Zoom in and pan cake'
+                }
                 onClick={handleTogglePan}
-                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition disabled:opacity-35 disabled:cursor-not-allowed ${
-                  panActive
+                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition ${
+                  panOnlyMode
                     ? 'bg-terracotta text-white shadow-sm'
                     : 'text-espresso hover:bg-cream'
                 }`}
@@ -328,33 +376,8 @@ export default function CakeViewer({
         </div>
 
         <div
-          className="absolute top-2 right-2 z-30 inline-flex items-center rounded-xl bg-white/95 backdrop-blur-sm border border-sand p-1 shadow-md"
-          role="group"
-          aria-label="Cake view mode"
-        >
-          {[
-            { id: 'dual', label: 'Dual' },
-            { id: 'top', label: 'Top' },
-            { id: 'side', label: 'Side' },
-          ].map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => setState((prev) => ({ ...prev, viewMode: v.id }))}
-              className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition ${
-                state.viewMode === v.id
-                  ? 'bg-espresso text-white shadow-sm'
-                  : 'text-taupe hover:text-espresso hover:bg-cream'
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
-
-        <div
           className={`pointer-events-none transition-opacity duration-150 absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-espresso/90 text-porcelain text-[10px] font-semibold shadow-md whitespace-nowrap ${
-            hoverZoneLabel && !panActive ? 'opacity-100' : 'opacity-0'
+            hoverZoneLabel && !panOnlyMode && !isPanning ? 'opacity-100' : 'opacity-0'
           }`}
         >
           Click to paint {hoverZoneLabel || 'Cake Base'} → {state.activeColorName}
@@ -367,7 +390,7 @@ export default function CakeViewer({
           onPointerUp={handleViewportPointerUp}
           onPointerCancel={handleViewportPointerUp}
           className={`flex-1 overflow-auto flex touch-none ${
-            panActive && viewerZoom > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
+            canPan ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
           }`}
         >
           <div
@@ -379,7 +402,7 @@ export default function CakeViewer({
               minHeight: `${viewerZoom * 100}%`,
             }}
             className={`relative m-auto px-2 py-3 sm:px-4 sm:py-4 flex items-center justify-center transition-[width,min-width,min-height] duration-200 ${
-              !panActive ? 'mode-fill' : ''
+              !panOnlyMode ? 'mode-fill' : ''
             }`}
           >
             <div
