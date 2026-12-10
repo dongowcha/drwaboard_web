@@ -2,7 +2,7 @@ import {
   FIXED_BOARD_COLOR,
   MONTH_NAMES,
   STYLE_A_EXTRA_COLOR_PRICE,
-} from '../constants/cakeOptions';
+} from '../constants/cakeOptions.js';
 import {
   buildEmbeddedFontCss,
   formatColorLabel,
@@ -10,7 +10,7 @@ import {
   loadSvgImage,
   ordinalSuffix,
   toIsoDate,
-} from './colorAndFormat';
+} from './colorAndFormat.js';
 
 export function buildWhatsAppSummary({
   state,

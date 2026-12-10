@@ -12,15 +12,15 @@ import {
   TEXT_SWATCHES,
   WHITE_HEX,
   ZONES,
-} from '../constants/cakeOptions';
+} from '../constants/cakeOptions.js';
 import {
   getBorderMeta,
   getColorName,
   getDaysInMonth,
   toIsoDate,
-} from '../utils/colorAndFormat';
-import { BorderStyleThumbnail } from '../utils/svgPiping';
-import MiniColorControl from './MiniColorControl';
+} from '../utils/colorAndFormat.js';
+import { BorderStyleThumbnail } from '../utils/svgPiping.jsx';
+import MiniColorControl from './MiniColorControl.jsx';
 
 export default function StepsAccordion({
   state,

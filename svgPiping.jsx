@@ -5,7 +5,7 @@ import {
   SIZES,
   WEEKDAY_LABELS,
   WHITE_HEX,
-} from '../constants/cakeOptions';
+} from '../constants/cakeOptions.js';
 import {
   escapeXml,
   getDaysInMonth,
@@ -13,7 +13,7 @@ import {
   getPaleBaseColor,
   shadeHex,
   tintWithWhite,
-} from './colorAndFormat';
+} from './colorAndFormat.js';
 
 function heartPoint(t, cx, cy, scale) {
   const x = 16 * Math.pow(Math.sin(t), 3);

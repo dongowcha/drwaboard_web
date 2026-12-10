@@ -11,7 +11,7 @@ import {
   STYLE_A_SINGLE_LOCKED_WHITE_IDS,
   STYLE_B_DEFAULT_NOZZLES,
   WHITE_HEX,
-} from './constants/cakeOptions';
+} from './constants/cakeOptions.js';
 import {
   calculateCakePricing,
   createDefaultState,
@@ -22,14 +22,14 @@ import {
   getPaleBaseColor,
   isMultiColorZones,
   ordinalSuffix,
-} from './utils/colorAndFormat';
-import { buildWhatsAppSummary, exportPngSpec } from './utils/exportHelpers';
-import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping';
-import AddonsSection from './components/AddonsSection';
-import CakeViewer from './components/CakeViewer';
-import StepsAccordion from './components/StepsAccordion';
-import StudioHeader from './components/StudioHeader';
-import SwatchSidebar from './components/SwatchSidebar';
+} from './utils/colorAndFormat.js';
+import { buildWhatsAppSummary, exportPngSpec } from './utils/exportHelpers.js';
+import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping.jsx';
+import AddonsSection from './components/AddonsSection.jsx';
+import CakeViewer from './components/CakeViewer.jsx';
+import StepsAccordion from './components/StepsAccordion.jsx';
+import StudioHeader from './components/StudioHeader.jsx';
+import SwatchSidebar from './components/SwatchSidebar.jsx';
 
 export default function BurnAwayBoard() {
   const [state, setState] = useState(createDefaultState);

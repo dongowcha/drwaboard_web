@@ -8,7 +8,7 @@ import {
   STYLE_A_FIXED_NOZZLES,
   WHITE_HEX,
   ZONES,
-} from '../constants/cakeOptions';
+} from '../constants/cakeOptions.js';
 
 const embeddedFontCssCache = new Map();
 

@@ -1,6 +1,6 @@
 import { ShoppingCart } from 'lucide-react';
-import { BOW_SWATCHES, CURATED_FONTS, TEXT_SWATCHES } from '../constants/cakeOptions';
-import MiniColorControl from './MiniColorControl';
+import { BOW_SWATCHES, CURATED_FONTS, TEXT_SWATCHES } from '../constants/cakeOptions.js';
+import MiniColorControl from './MiniColorControl.jsx';
 
 export default function AddonsSection({
   state,

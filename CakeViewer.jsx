@@ -5,7 +5,7 @@ import {
   STYLE_A_SINGLE_GROUPED_IDS,
   VIEWER_ZOOM_LEVELS,
   ZONES,
-} from '../constants/cakeOptions';
+} from '../constants/cakeOptions.js';
 
 export default function CakeViewer({
   state,

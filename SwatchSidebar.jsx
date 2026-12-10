@@ -1,4 +1,4 @@
-import { BUTTERCREAM_PALETTE } from '../constants/cakeOptions';
+import { BUTTERCREAM_PALETTE } from '../constants/cakeOptions.js';
 
 export default function SwatchSidebar({ activeColor, onSelectSwatch }) {
   return (
