@@ -1,4 +1,3 @@
-// src/components/CakeViewer.jsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hand, Lock, ZoomIn } from 'lucide-react';
 import {
@@ -7,6 +6,7 @@ import {
   VIEWER_ZOOM_LEVELS,
   ZONES,
 } from '../constants/cakeOptions.js';
+import { getText } from '../i18n/translations.js';
 
 export default function CakeViewer({
   state,
@@ -23,6 +23,7 @@ export default function CakeViewer({
   canvasRef,
   strokesRef,
   resetSignal,
+  lang = 'en',
 }) {
   const [hoverZoneLabel, setHoverZoneLabel] = useState('');
   const [isBurning, setIsBurning] = useState(false);
@@ -42,6 +43,21 @@ export default function CakeViewer({
   const canZoomOut = zoomIndex > 0;
   const canZoomIn = zoomIndex < VIEWER_ZOOM_LEVELS.length - 1;
   const canPan = viewerZoom > 1;
+
+  const getLocalizedZoneLabel = useCallback(
+    (zoneId, fallbackLabel = '') => {
+      const map = {
+        base: getText(lang, 'zoneBase'),
+        crown: getText(lang, 'zoneCrown'),
+        middle: getText(lang, 'zoneMiddle'),
+        rim: getText(lang, 'zoneRim'),
+        bottom: getText(lang, 'zoneBottom'),
+        swags: getText(lang, 'zoneSwags'),
+      };
+      return map[zoneId] || fallbackLabel;
+    },
+    [lang]
+  );
 
   const stopBurnAnimation = useCallback(() => {
     if (burnAnimRef.current) {
@@ -234,11 +250,11 @@ export default function CakeViewer({
       return;
     }
     if (isStyleASingle && STYLE_A_SINGLE_GROUPED_IDS.has(zoneId)) {
-      setHoverZoneLabel('Crown + Rim + Bottom (+ Auto Pale Base)');
+      setHoverZoneLabel(getText(lang, 'hoverGroupedLabel'));
       return;
     }
     const found = ZONES.find((z) => z.id === zoneId);
-    setHoverZoneLabel(found ? found.label : '');
+    setHoverZoneLabel(found ? getLocalizedZoneLabel(found.id, found.label) : '');
   };
 
   const handleSvgMouseLeave = () => {
@@ -275,7 +291,7 @@ export default function CakeViewer({
 
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <div className="hidden sm:flex items-center gap-1">
-            <span className="text-[10px] text-taupe">Paint:</span>
+            <span className="text-[10px] text-taupe">{getText(lang, 'viewerPaintLabel')}</span>
             <span
               className="w-3.5 h-3.5 rounded-full border border-espresso/20 shadow-inner inline-block"
               style={{ background: state.activeColor }}
@@ -291,9 +307,9 @@ export default function CakeViewer({
             aria-label="Cake view mode"
           >
             {[
-              { id: 'dual', label: 'Dual' },
-              { id: 'top', label: 'Top' },
-              { id: 'side', label: 'Side' },
+              { id: 'dual', label: getText(lang, 'viewModeDual') },
+              { id: 'top', label: getText(lang, 'viewModeTop') },
+              { id: 'side', label: getText(lang, 'viewModeSide') },
             ].map((v) => (
               <button
                 key={v.id}
@@ -317,8 +333,8 @@ export default function CakeViewer({
           <button
             type="button"
             aria-expanded={zoomControlsOpen}
-            aria-label="Toggle zoom buttons"
-            title="Zoom cake preview"
+            aria-label={getText(lang, 'toggleZoomAria')}
+            title={getText(lang, 'toggleZoomTitle')}
             onClick={() => setZoomControlsOpen((prev) => !prev)}
             className={`inline-flex items-center justify-center p-1.5 rounded-lg transition ${
               zoomControlsOpen || viewerZoom > 1 || panOnlyMode
@@ -333,8 +349,8 @@ export default function CakeViewer({
             <div className="inline-flex items-center gap-0.5 pl-1 border-l border-sand/80">
               <button
                 type="button"
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={getText(lang, 'zoomOutAria')}
+                title={getText(lang, 'zoomOutAria')}
                 disabled={!canZoomOut}
                 onClick={handleZoomOut}
                 className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed"
@@ -343,8 +359,8 @@ export default function CakeViewer({
               </button>
               <button
                 type="button"
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={getText(lang, 'zoomInAria')}
+                title={getText(lang, 'zoomInAria')}
                 disabled={!canZoomIn}
                 onClick={handleZoomIn}
                 className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed"
@@ -354,13 +370,13 @@ export default function CakeViewer({
               <button
                 type="button"
                 aria-pressed={panOnlyMode}
-                aria-label="Pan-only mode (lock zone painting while moving)"
+                aria-label={getText(lang, 'panAria')}
                 title={
                   viewerZoom > 1
                     ? panOnlyMode
-                      ? 'Pan-only ON (click to allow zone painting too)'
-                      : 'Lock painting while dragging (dragging already moves zoomed view)'
-                    : 'Zoom in and pan cake'
+                      ? getText(lang, 'panTitleZoomedOn')
+                      : getText(lang, 'panTitleZoomedOff')
+                    : getText(lang, 'panTitleDefault')
                 }
                 onClick={handleTogglePan}
                 className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition ${
@@ -380,7 +396,10 @@ export default function CakeViewer({
             hoverZoneLabel && !panOnlyMode && !isPanning ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          Click to paint {hoverZoneLabel || 'Cake Base'} → {state.activeColorName}
+          {getText(lang, 'hoverPaintPrompt', {
+            zoneLabel: hoverZoneLabel || getText(lang, 'zoneBase'),
+            colorName: state.activeColorName,
+          })}
         </div>
 
         <div
@@ -413,7 +432,7 @@ export default function CakeViewer({
               {state.viewMode !== 'side' && (
                 <div className="w-full flex flex-col items-center min-w-0">
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-taupe mb-0.5">
-                    Top View
+                    {getText(lang, 'topViewHeading')}
                   </span>
                   <div
                     style={{
@@ -436,7 +455,7 @@ export default function CakeViewer({
               {state.viewMode !== 'top' && (
                 <div className="w-full flex flex-col items-center min-w-0">
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-taupe mb-0.5">
-                    Side Elevation
+                    {getText(lang, 'sideViewHeading')}
                   </span>
                   <div
                     style={{
@@ -468,7 +487,7 @@ export default function CakeViewer({
       <div className="border-t border-sand bg-porcelain/90 px-2.5 sm:px-3.5 py-2 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold text-espresso inline-flex items-center gap-1 shrink-0">
-            <span aria-hidden="true">🔥</span> Burn
+            <span aria-hidden="true">🔥</span> {getText(lang, 'burnLabel')}
           </span>
           <input
             type="range"
@@ -479,7 +498,7 @@ export default function CakeViewer({
               stopBurnAnimation();
               setState((prev) => ({ ...prev, burnPct: Number(e.target.value) }));
             }}
-            aria-label="Burn away progress"
+            aria-label={getText(lang, 'burnAria')}
             className="flex-1 min-w-[80px] h-1.5 cursor-pointer accent-terracotta"
           />
           <span className="font-mono text-[11px] font-bold text-terracotta w-8 text-right">
@@ -491,30 +510,36 @@ export default function CakeViewer({
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso hover:bg-terracotta text-porcelain text-[10px] font-semibold transition shrink-0"
           >
             <span>{isBurning ? '⏸' : state.burnPct >= 99 ? '↺' : '▶'}</span>
-            <span>{isBurning ? 'Pause' : state.burnPct >= 99 ? 'Reset' : 'Burn'}</span>
+            <span>
+              {isBurning
+                ? getText(lang, 'burnPause')
+                : state.burnPct >= 99
+                  ? getText(lang, 'burnReset')
+                  : getText(lang, 'burnPlay')}
+            </span>
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sand/70">
           <span className="text-[9px] font-bold uppercase tracking-wider text-taupe mr-0.5 hidden sm:inline">
-            Tap zone to paint:
+            {getText(lang, 'tapZoneToPaint')}
           </span>
           {isStyleASingle ? (
             <>
               <button
                 type="button"
                 onClick={() => onPaintZone('crown')}
-                title={`Paint Crown, Rim & Bottom together with ${state.activeColorName} (auto-updates pale Cake Base)`}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: state.activeColorName })}
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                   style={{ background: state.zones.crown }}
                 />
-                <span>Crown + Rim + Bottom</span>
+                <span>{getText(lang, 'tapGroupedBtn')}</span>
               </button>
               <span
-                title="Fixed to a pale tint of the chosen piping colour in Style A Single Color"
+                title={getText(lang, 'lockedBaseTitle')}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
               >
                 <Lock className="w-2.5 h-2.5 shrink-0" />
@@ -522,32 +547,38 @@ export default function CakeViewer({
                   className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                   style={{ background: effectiveBaseColor }}
                 />
-                <span>Base: Auto Pale</span>
+                <span>{getText(lang, 'lockedBaseText')}</span>
               </span>
               <span
-                title="Fixed white in Style A Single Color"
+                title={getText(lang, 'lockedWhiteTitle')}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
               >
                 <Lock className="w-2.5 h-2.5 shrink-0" />
-                <span>Middle &amp; Swags: White</span>
+                <span>{getText(lang, 'lockedWhiteText')}</span>
               </span>
             </>
           ) : (
-            ZONES.map((z) => (
-              <button
-                key={z.id}
-                type="button"
-                onClick={() => onPaintZone(z.id)}
-                title={`Paint ${z.label} with ${state.activeColorName}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: state.zones[z.id] }}
-                />
-                <span>{z.label}</span>
-              </button>
-            ))
+            ZONES.map((z) => {
+              const label = getLocalizedZoneLabel(z.id, z.label);
+              return (
+                <button
+                  key={z.id}
+                  type="button"
+                  onClick={() => onPaintZone(z.id)}
+                  title={getText(lang, 'tapZoneBtnTitle', {
+                    zoneLabel: label,
+                    activeColorName: state.activeColorName,
+                  })}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: state.zones[z.id] }}
+                  />
+                  <span>{label}</span>
+                </button>
+              );
+            })
           )}
         </div>
       </div>
