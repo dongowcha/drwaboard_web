@@ -12,7 +12,7 @@ import {
   WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
-import { getText, TRANSLATIONS } from '../i18n/translations.js';
+import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
 import {
   getBorderMeta,
   getColorName,
@@ -55,6 +55,12 @@ export default function StepsAccordion({
     state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const daysInSelectedMonth = getDaysInMonth(state.calendar.year, state.calendar.month);
   const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
+  const activeColorLabel = getLocalizedColorName(lang, state.activeColor, state.activeColorName);
+  const crownColorLabel = getLocalizedColorName(
+    lang,
+    state.zones.crown,
+    getColorName(state.zones.crown)
+  );
 
   const activeLayerMeta =
     BORDER_LAYER_TABS.find((t) => t.key === activeBorderTab) || BORDER_LAYER_TABS[0];
@@ -401,7 +407,7 @@ export default function StepsAccordion({
                                   className="w-2 h-2 rounded-full border border-espresso/20"
                                   style={{ background: hex }}
                                 />
-                                {getColorName(hex)}
+                                {getLocalizedColorName(lang, hex, getColorName(hex))}
                               </span>
                             ))
                           )}
@@ -526,8 +532,8 @@ export default function StepsAccordion({
                   className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 text-[10px] font-semibold text-espresso transition"
                 >
                   {isStyleASingle
-                    ? getText(lang, 'paintGroupedBtn', state.activeColorName)
-                    : getText(lang, 'paintAllBtn', state.activeColorName)}
+                    ? getText(lang, 'paintGroupedBtn', activeColorLabel)
+                    : getText(lang, 'paintAllBtn', activeColorLabel)}
                 </button>
               </div>
 
@@ -548,7 +554,7 @@ export default function StepsAccordion({
                     </div>
                     <span className="inline-flex items-center gap-1.5 shrink-0">
                       <span className="text-[10px] font-mono text-espresso font-semibold">
-                        {getColorName(state.zones.crown)}
+                        {crownColorLabel}
                       </span>
                       <span
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20"
@@ -589,7 +595,7 @@ export default function StepsAccordion({
                         key={z.id}
                         type="button"
                         onClick={() => onPaintZone(z.id)}
-                        title={getText(lang, 'paintZoneTitle', zLabel, state.activeColorName)}
+                        title={getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)}
                         className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
                       >
                         <span className="text-[11px] font-semibold text-espresso truncate">
