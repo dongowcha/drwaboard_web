@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
+
+export default function StudioHeader({ pricing, onReset }) {
+  const [priceOpen, setPriceOpen] = useState(false);
+  const priceWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!priceOpen) return undefined;
+    const onOutside = (e) => {
+      if (priceWrapRef.current && !priceWrapRef.current.contains(e.target)) {
+        setPriceOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPriceOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [priceOpen]);
+
+  return (
+    <header className="relative z-40 border-b border-sand/70">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-serif text-sm sm:text-xl font-bold tracking-tight text-espresso leading-tight truncate">
+            Twenty Nine Cake Studio
+          </h1>
+          <p className="text-[10px] sm:text-xs text-taupe font-medium tracking-wide truncate">
+            Burn Away Cake Draw Board &amp; Customizer
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+          <div className="relative" ref={priceWrapRef}>
+            <button
+              type="button"
+              aria-expanded={priceOpen}
+              onClick={() => setPriceOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-sand hover:border-terracotta shadow-sm transition"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider text-taupe hidden sm:inline">
+                Total
+              </span>
+              <span className="font-mono text-xs sm:text-sm font-bold text-espresso">
+                HK${pricing.total.toLocaleString()}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-taupe transition-transform duration-200 ${
+                  priceOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {priceOpen && (
+              <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-sand shadow-card p-4 z-50 space-y-3">
+                <div className="flex items-center justify-between border-b border-sand pb-2">
+                  <span className="font-serif text-sm font-bold text-espresso">Itemized Estimate</span>
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-taupe">HKD</span>
+                </div>
+                <div className="space-y-1.5 text-xs text-espresso">
+                  {pricing.items.map((item, idx) => (
+                    <div key={idx} className="flex items-start justify-between gap-2">
+                      <span className="text-taupe">{item.label}</span>
+                      <span className="font-mono font-semibold text-espresso shrink-0">
+                        HK${item.amount.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2 border-t border-sand flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-taupe">
+                    Estimated Total
+                  </span>
+                  <span className="font-mono text-base font-bold text-terracotta">
+                    HK${pricing.total.toLocaleString()}
+                  </span>
+                </div>
+                <p className="text-[11px] text-taupe bg-cream/70 rounded-lg px-2.5 py-1.5 border border-sand/60">
+                  🔥 Burn away cake comes with a complimentary box of matches.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onReset}
+            title="Reset design to defaults"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/40 text-xs font-semibold text-espresso transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Reset</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
