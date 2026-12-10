@@ -3,7 +3,6 @@ import {
   ALLOWED_ZONE_IDS,
   FONT_LINK_HREF,
   FLAVOURS,
-  MONTH_NAMES,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   STYLE_A_FIXED_NOZZLES,
@@ -12,6 +11,7 @@ import {
   STYLE_B_DEFAULT_NOZZLES,
   WHITE_HEX,
 } from './constants/cakeOptions.js';
+import { getText, TRANSLATIONS } from './i18n/translations.js';
 import {
   calculateCakePricing,
   createDefaultState,
@@ -33,6 +33,7 @@ import SwatchSidebar from './components/SwatchSidebar.jsx';
 
 export default function BurnAwayBoard() {
   const [state, setState] = useState(createDefaultState);
+  const [lang, setLang] = useState('en');
   const [toasts, setToasts] = useState([]);
   const [resetSignal, setResetSignal] = useState(0);
 
@@ -76,20 +77,25 @@ export default function BurnAwayBoard() {
     }
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh-HK' ? 'zh-Hant-HK' : 'en';
+  }, [lang]);
+
   const pricing = useMemo(
-    () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors),
-    [state, extraColorCount, extraColorCost, tintedColors]
+    () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
+    [state, extraColorCount, extraColorCost, tintedColors, lang]
   );
 
-  const shapeTitle = state.shape === 'heart' ? 'Heart' : 'Round';
+  const shapeTitle =
+    state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const styleLabel =
     state.shape === 'heart'
-      ? 'Fixed Heart Piping'
+      ? getText(lang, 'styleFixedHeart')
       : isStyleASingle
-        ? 'Style A (Single Color & Fixed Shell Nozzle)'
+        ? getText(lang, 'styleASingle')
         : isStyleAMulti
-          ? 'Style A (Multi-Color & Fixed Shell Nozzle)'
-          : 'Style B (Tall Lambeth)';
+          ? getText(lang, 'styleAMulti')
+          : getText(lang, 'styleBRound');
   const activeFlavour = FLAVOURS.find((f) => f.id === state.flavour) || FLAVOURS[0];
   const crownMeta = getBorderMeta(isRoundA ? 'shell' : state.crownStyle);
   const middleMeta = getBorderMeta(isRoundA ? 'shell' : state.middleStyle);
@@ -97,27 +103,38 @@ export default function BurnAwayBoard() {
   const bottomBorderMeta = getBorderMeta(isRoundA ? 'shell' : state.bottomBorderStyle);
 
   const colorModeBadgeText = isStyleASingle
-    ? 'Single Color • Fixed Shell'
+    ? getText(lang, 'badgeStyleASingle')
     : isStyleAMulti
       ? extraColorCost > 0
-        ? `Multi-Color (+HK$${extraColorCost}) • Fixed Shell`
-        : 'Multi-Color (+$20/extra) • Fixed Shell'
+        ? getText(lang, 'badgeStyleAMultiWithCost', extraColorCost)
+        : getText(lang, 'badgeStyleAMultiBase', STYLE_A_EXTRA_COLOR_PRICE)
       : isMultiColor
-        ? 'Multi-Color (Inquire)'
-        : '1-Color Standard';
+        ? getText(lang, 'badgeMultiColorInquire')
+        : getText(lang, 'badgeOneColorStandard');
 
   const topLayerSummary = useMemo(() => {
     if (state.topMode === 'calendar') {
-      const monthName = MONTH_NAMES[state.calendar.month];
-      return `${monthName} ${state.calendar.year} Calendar (${state.calendar.font}${
-        state.calendar.heartEnabled ? `, Heart on ${ordinalSuffix(state.calendar.day)}` : ''
-      })`;
+      const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
+      const monthName = monthNames[state.calendar.month];
+      const dayOrdinal =
+        lang === 'zh-HK' ? `${state.calendar.day}日` : ordinalSuffix(state.calendar.day);
+      return getText(lang, 'topSummaryCalendar', {
+        monthName,
+        year: state.calendar.year,
+        font: state.calendar.font,
+        heartEnabled: state.calendar.heartEnabled,
+        dayOrdinal,
+      });
     }
     if (state.topMode === 'message') {
-      return `Message: "${state.topMsg.text.replace(/\n/g, ' / ')}" (${state.topMsg.font}, ${state.topMsg.size}px)`;
+      return getText(lang, 'topSummaryMessage', {
+        text: state.topMsg.text,
+        font: state.topMsg.font,
+        size: state.topMsg.size,
+      });
     }
-    return `Uploaded Top Photo${state.topImageName ? ` (${state.topImageName})` : ''}`;
-  }, [state.topMode, state.calendar, state.topMsg, state.topImageName]);
+    return getText(lang, 'topSummaryPhoto', { fileName: state.topImageName });
+  }, [state.topMode, state.calendar, state.topMsg, state.topImageName, lang]);
 
   const paintZone = useCallback((zoneId) => {
     if (!ALLOWED_ZONE_IDS.has(zoneId)) return;
@@ -189,8 +206,8 @@ export default function BurnAwayBoard() {
     });
     pushToast(
       isStyleASingle
-        ? `Applied ${state.activeColorName} to Crown, Rim & Bottom (Pale base auto-matched; Middle & Swags white)`
-        : `Applied ${state.activeColorName} to all piping`
+        ? getText(lang, 'toastAppliedGrouped', state.activeColorName)
+        : getText(lang, 'toastAppliedAll', state.activeColorName)
     );
   };
 
@@ -323,10 +340,10 @@ export default function BurnAwayBoard() {
       const dataUrl = String(reader.result || '');
       if (target === 'top') {
         setState((prev) => ({ ...prev, topImage: dataUrl, topImageName: file.name }));
-        pushToast('Top wafer photo loaded');
+        pushToast(getText(lang, 'toastWaferLoaded'));
       } else {
         setState((prev) => ({ ...prev, revealImage: dataUrl, revealImageName: file.name }));
-        pushToast('Hidden reveal photo loaded');
+        pushToast(getText(lang, 'toastRevealLoaded'));
       }
     };
     reader.readAsDataURL(file);
@@ -335,7 +352,11 @@ export default function BurnAwayBoard() {
   const handleResetDesign = () => {
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
-    pushToast('Design reset to defaults');
+    pushToast(getText(lang, 'toastReset'));
+  };
+
+  const handleToggleLang = () => {
+    setLang((prev) => (prev === 'en' ? 'zh-HK' : 'en'));
   };
 
   const topSvgInner = useMemo(() => buildTopViewInnerSvg(state), [state]);
@@ -415,16 +436,18 @@ export default function BurnAwayBoard() {
 
   const handleAddToWixCart = () => {
     if (window.parent === window) {
-      pushToast('Open this Draw Board on your Wix site to add directly to cart.');
+      pushToast(getText(lang, 'toastWixFallback'));
       return;
     }
+
+    const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
 
     const payload = {
       type: 'TWENTYNINE_ADD_CUSTOM_CAKE',
       spec: {
         shape: state.shape,
         size: state.size,
-        flavour: activeFlavour.name,
+        flavour: flavourDisplayName,
         pipingStyle: styleLabel,
         extraColorCount,
         addons: {
@@ -436,21 +459,24 @@ export default function BurnAwayBoard() {
           ganache: state.addons.ganache,
         },
         summaryLines: [
-          { label: 'Shape & Size', value: `${shapeTitle} ${state.size}` },
-          { label: 'Flavour', value: activeFlavour.name },
-          { label: 'Piping Style', value: styleLabel },
-          { label: 'Top Design', value: topLayerSummary },
+          { label: getText(lang, 'wixShapeSize'), value: `${shapeTitle} ${state.size}` },
+          { label: getText(lang, 'wixFlavour'), value: flavourDisplayName },
+          { label: getText(lang, 'wixPipingStyle'), value: styleLabel },
+          { label: getText(lang, 'wixTopDesign'), value: topLayerSummary },
           {
-            label: 'Colours',
+            label: getText(lang, 'wixColours'),
             value: `Base ${getColorName(effectiveBaseColor)} / Crown ${getColorName(state.zones.crown)} / Middle ${getColorName(effectiveMiddleColor)} / Rim ${getColorName(state.zones.rim)} / Bottom ${getColorName(state.zones.bottom)} / Swags ${getColorName(effectiveSwagColor)}`,
           },
-          { label: 'Add-Ons', value: pricing.addonLabels.join('; ') || 'None' },
+          {
+            label: getText(lang, 'wixAddons'),
+            value: pricing.addonLabels.join('; ') || getText(lang, 'wixNone'),
+          },
         ],
       },
     };
 
     window.parent.postMessage(payload, '*');
-    pushToast('Sending custom cake to your Wix Cart…');
+    pushToast(getText(lang, 'toastWixSending'));
   };
 
   return (
@@ -466,7 +492,12 @@ export default function BurnAwayBoard() {
       `}</style>
 
       <div className="relative z-30 bg-porcelain border-b border-sand shadow-editorial">
-        <StudioHeader pricing={pricing} onReset={handleResetDesign} />
+        <StudioHeader
+          pricing={pricing}
+          onReset={handleResetDesign}
+          lang={lang}
+          onToggleLang={handleToggleLang}
+        />
 
         <section className="relative z-20 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-2.5">
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(320px,4.3fr)_minmax(0,6.2fr)_minmax(120px,1.5fr)] gap-3 items-stretch">
@@ -493,6 +524,7 @@ export default function BurnAwayBoard() {
               onUpdateCalendar={updateCalendar}
               onQuickDateChange={handleQuickDateChange}
               onPhotoUpload={handlePhotoUpload}
+              lang={lang}
             />
 
             <CakeViewer
@@ -510,11 +542,13 @@ export default function BurnAwayBoard() {
               canvasRef={canvasRef}
               strokesRef={strokesRef}
               resetSignal={resetSignal}
+              lang={lang}
             />
 
             <SwatchSidebar
               activeColor={state.activeColor}
               onSelectSwatch={selectSwatch}
+              lang={lang}
             />
           </div>
         </section>
@@ -529,6 +563,7 @@ export default function BurnAwayBoard() {
         styleLabel={styleLabel}
         topLayerSummary={topLayerSummary}
         onAddToCart={handleAddToWixCart}
+        lang={lang}
       />
 
       <div className="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
@@ -544,3 +579,4 @@ export default function BurnAwayBoard() {
     </div>
   );
 }
+```[cite: 11]
