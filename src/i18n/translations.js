@@ -1,6 +1,28 @@
 export const TRANSLATIONS = {
   en: {
-    langToggleLabel: '繁體中文',
+    colorNames: {
+      '#fffdf7': 'Pure Ivory',
+      '#f7ecd5': 'Vanilla Cream',
+      '#f7c8d6': 'Baby Pink',
+      '#d98fa0': 'Dusty Rose',
+      '#f9c6b0': 'Blush Peach',
+      '#f9e596': 'Butter Yellow',
+      '#f6d55c': 'Lemon Cream',
+      '#c8dfb4': 'Pistachio',
+      '#9bb899': 'Sage Mist',
+      '#bfe7d8': 'Mint Frost',
+      '#b5dcfa': 'Baby Blue',
+      '#8eb6e6': 'Periwinkle',
+      '#d8c4ec': 'Lilac Dream',
+      '#b39cd0': 'Lavender',
+      '#e7d0b5': 'Champagne',
+      '#c8b4a0': 'Earl Grey',
+      '#8f6d56': 'Warm Mocha',
+      '#c94c5a': 'Berry Rose',
+      '#82314a': 'Burgundy',
+      '#3b3430': 'Espresso',
+    },
+      langToggleLabel: '繁體中文',
     langToggleTitle: 'Switch language to Traditional Chinese',
     studioTitle: 'Twenty Nine Cake Studio',
     studioSubtitle: 'Burn Away Cake Draw Board & Customizer',
@@ -228,6 +250,28 @@ export const TRANSLATIONS = {
   },
 
   'zh-HK': {
+    colorNames: {
+      '#fffdf7': '純象牙白',
+      '#f7ecd5': '雲呢拿忌廉',
+      '#f7c8d6': '嬰兒粉紅',
+      '#d98fa0': '乾燥玫瑰粉',
+      '#f9c6b0': '蜜桃腮紅',
+      '#f9e596': '牛油淡黃',
+      '#f6d55c': '檸檬忌廉黃',
+      '#c8dfb4': '開心果綠',
+      '#9bb899': '鼠尾草霧綠',
+      '#bfe7d8': '薄荷霜綠',
+      '#b5dcfa': '嬰兒粉藍',
+      '#8eb6e6': '長春花藍',
+      '#d8c4ec': '丁香夢紫',
+      '#b39cd0': '薰衣草紫',
+      '#e7d0b5': '香檳米金',
+      '#c8b4a0': '伯爵茶棕',
+      '#8f6d56': '暖摩卡啡',
+      '#c94c5a': '莓果玫紅',
+      '#82314a': '勃艮第酒紅',
+      '#3b3430': '特濃咖啡棕',
+    },
     langToggleLabel: 'English',
     langToggleTitle: '切換至英文介面',
     studioTitle: 'Twenty Nine Cake Studio',
@@ -469,5 +513,11 @@ export function getText(lang, key, ...args) {
     return resolved(...args);
   }
   return resolved ?? '';
+  export function getLocalizedColorName(lang, hex, fallbackName = '') {
+  const key = String(hex || '').trim().toLowerCase();
+  const dict = TRANSLATIONS[lang]?.colorNames || TRANSLATIONS.en.colorNames;
+  if (dict[key]) return dict[key];
+  return fallbackName || String(hex || '').toUpperCase();
+}
 }
 
