@@ -6,13 +6,13 @@ import {
   CURATED_FONTS,
   FLAVOURS,
   HEART_SWATCHES,
-  MONTH_NAMES,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   TEXT_SWATCHES,
   WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
+import { getText, TRANSLATIONS } from '../i18n/translations.js';
 import {
   getBorderMeta,
   getColorName,
@@ -45,33 +45,60 @@ export default function StepsAccordion({
   onUpdateCalendar,
   onQuickDateChange,
   onPhotoUpload,
+  lang = 'en',
 }) {
   const [activeStep, setActiveStep] = useState(3);
   const [activeBorderTab, setActiveBorderTab] = useState('crownStyle');
 
   const toggleStep = (stepNum) => setActiveStep((prev) => (prev === stepNum ? null : stepNum));
-  const shapeTitle = state.shape === 'heart' ? 'Heart' : 'Round';
+  const shapeTitle =
+    state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const daysInSelectedMonth = getDaysInMonth(state.calendar.year, state.calendar.month);
+  const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
 
   const activeLayerMeta =
     BORDER_LAYER_TABS.find((t) => t.key === activeBorderTab) || BORDER_LAYER_TABS[0];
 
+  const getLayerLabel = (zoneId, fallback) => {
+    const map = {
+      crown: getText(lang, 'layerCrownLabel'),
+      middle: getText(lang, 'layerMiddleLabel'),
+      rim: getText(lang, 'layerRimLabel'),
+      bottom: getText(lang, 'layerBottomLabel'),
+      base: getText(lang, 'zoneBase'),
+      swags: getText(lang, 'zoneSwags'),
+    };
+    return map[zoneId] || fallback;
+  };
+
+  const getLayerSub = (key, fallback) => {
+    const map = {
+      crownStyle: getText(lang, 'layerCrownSub'),
+      middleStyle: getText(lang, 'layerMiddleSub'),
+      rimStyle: getText(lang, 'layerRimSub'),
+      bottomBorderStyle: getText(lang, 'layerBottomSub'),
+    };
+    return map[key] || fallback;
+  };
+
+  const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
+
   const step1SummaryBadge = `${shapeTitle} ${state.size} • HK$${pricing.basePrice.toLocaleString()}`;
-  const step2SummaryBadge = activeFlavour.name;
+  const step2SummaryBadge = flavourDisplayName;
   const step3SummaryBadge =
     state.shape === 'heart'
-      ? 'Heart Piping'
+      ? getText(lang, 'step3BadgeHeart')
       : isStyleASingle
-        ? 'Style A • Single'
+        ? getText(lang, 'step3BadgeStyleASingle')
         : isStyleAMulti
-          ? 'Style A • Multi'
-          : 'Style B • Lambeth';
+          ? getText(lang, 'step3BadgeStyleAMulti')
+          : getText(lang, 'step3BadgeStyleB');
   const step4SummaryBadge =
     state.topMode === 'calendar'
-      ? `${MONTH_NAMES[state.calendar.month].slice(0, 3)} ${state.calendar.day}`
+      ? `${monthNames[state.calendar.month]} ${state.calendar.day}`
       : state.topMode === 'message'
-        ? 'Message'
-        : 'Photo';
+        ? getText(lang, 'tabMessage')
+        : getText(lang, 'tabPhoto');
 
   return (
     <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:max-h-[580px] xl:overflow-y-auto xl:pr-0.5">
@@ -87,7 +114,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              Step 1. Shape &amp; Size
+              {getText(lang, 'step1Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -115,7 +142,7 @@ export default function StepsAccordion({
                 }`}
               >
                 <span className="w-3.5 h-3.5 rounded-full bg-amber-400 border border-amber-500/40 inline-block" />
-                <span>Round Shape</span>
+                <span>{getText(lang, 'roundShapeBtn')}</span>
               </button>
               <button
                 type="button"
@@ -127,7 +154,7 @@ export default function StepsAccordion({
                 }`}
               >
                 <span className="text-rose-400 text-sm leading-none">♥</span>
-                <span>Heart Shape</span>
+                <span>{getText(lang, 'heartShapeBtn')}</span>
               </button>
             </div>
 
@@ -151,7 +178,9 @@ export default function StepsAccordion({
                         HK${s.price.toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-[10px] text-taupe mt-0.5 capitalize">{s.serves}</p>
+                    <p className="text-[10px] text-taupe mt-0.5 capitalize">
+                      {getText(lang, 'servesLabel', s.serves)}
+                    </p>
                   </button>
                 );
               })}
@@ -172,7 +201,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              Step 2. Cake Flavour
+              {getText(lang, 'step2Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -191,6 +220,8 @@ export default function StepsAccordion({
           <div className="p-3.5 space-y-2">
             {FLAVOURS.map((f, idx) => {
               const active = f.id === state.flavour;
+              const fName = getText(lang, `flavourNames.${f.id}`) || f.name;
+              const fDesc = getText(lang, `flavourDescs.${f.id}`) || f.desc;
               return (
                 <button
                   key={f.id}
@@ -204,7 +235,7 @@ export default function StepsAccordion({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-espresso">
-                      {idx + 1}. {f.name}
+                      {idx + 1}. {fName}
                     </span>
                     <span
                       className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
@@ -214,7 +245,7 @@ export default function StepsAccordion({
                       {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                     </span>
                   </div>
-                  <p className="text-[11px] text-taupe mt-0.5 leading-snug">{f.desc}</p>
+                  <p className="text-[11px] text-taupe mt-0.5 leading-snug">{fDesc}</p>
                 </button>
               );
             })}
@@ -234,7 +265,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              Step 3. Piping Layers &amp; Colours
+              {getText(lang, 'step3Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -256,10 +287,10 @@ export default function StepsAccordion({
                 <span className="text-rose-500 text-base leading-none mt-0.5">♥</span>
                 <div>
                   <p className="text-xs font-bold text-espresso">
-                    Heart Side Swags: Fixed Double-Tier #32
+                    {getText(lang, 'heartSwagsNoticeTitle')}
                   </p>
                   <p className="text-[11px] text-taupe mt-0.5">
-                    Customize Crown, Middle, Rim, and Bottom Border nozzles below.
+                    {getText(lang, 'heartSwagsNoticeDesc')}
                   </p>
                 </div>
               </div>
@@ -269,13 +300,13 @@ export default function StepsAccordion({
                   {[
                     {
                       id: 'A',
-                      title: 'Round Style A',
-                      desc: 'Fixed Shell (#21) borders + fluted swags.',
+                      title: getText(lang, 'roundStyleATitle'),
+                      desc: getText(lang, 'roundStyleADesc'),
                     },
                     {
                       id: 'B',
-                      title: 'Round Style B',
-                      desc: 'Tall Lambeth: #28 / E08 borders & #3 stringwork.',
+                      title: getText(lang, 'roundStyleBTitle'),
+                      desc: getText(lang, 'roundStyleBDesc'),
                     },
                   ].map((st) => (
                     <button
@@ -298,13 +329,11 @@ export default function StepsAccordion({
                   <div className="p-2.5 rounded-xl bg-cream/65 border border-sand space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                        Style A Option
+                        {getText(lang, 'styleAOptionLabel')}
                       </span>
                       {isStyleAMulti && (
                         <span className="font-mono text-[10px] font-bold text-terracotta">
-                          {extraColorCount > 0
-                            ? `${tintedColors.length} colours (+HK$${extraColorCost})`
-                            : `${tintedColors.length || 1} colour (+HK$0)`}
+                          {getText(lang, 'styleAMultiCountCost', tintedColors.length, extraColorCost)}
                         </span>
                       )}
                     </div>
@@ -320,11 +349,15 @@ export default function StepsAccordion({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-bold text-espresso">Single Color</span>
-                          <span className="font-mono text-[9px] font-bold text-taupe">Incl.</span>
+                          <span className="text-[11px] font-bold text-espresso">
+                            {getText(lang, 'styleASingleBtn')}
+                          </span>
+                          <span className="font-mono text-[9px] font-bold text-taupe">
+                            {getText(lang, 'includedTag')}
+                          </span>
                         </div>
                         <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                          Shell fixed. Base auto pale; Middle &amp; Swags white.
+                          {getText(lang, 'styleASingleDesc')}
                         </p>
                       </button>
 
@@ -338,13 +371,15 @@ export default function StepsAccordion({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-bold text-espresso">Multi-Color</span>
+                          <span className="text-[11px] font-bold text-espresso">
+                            {getText(lang, 'styleAMultiBtn')}
+                          </span>
                           <span className="font-mono text-[9px] font-bold text-terracotta">
-                            +$20/clr
+                            {getText(lang, 'perExtraColorTag', STYLE_A_EXTRA_COLOR_PRICE)}
                           </span>
                         </div>
                         <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                          Shell fixed. Unlock all zones (+$20 per extra colour).
+                          {getText(lang, 'styleAMultiDesc')}
                         </p>
                       </button>
                     </div>
@@ -353,7 +388,9 @@ export default function StepsAccordion({
                       <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-sand/70 text-[10px]">
                         <div className="flex items-center gap-1 flex-wrap">
                           {tintedColors.length === 0 ? (
-                            <span className="font-mono text-taupe">White only (+HK$0)</span>
+                            <span className="font-mono text-taupe">
+                              {getText(lang, 'whiteOnlyTag', STYLE_A_EXTRA_COLOR_PRICE)}
+                            </span>
                           ) : (
                             tintedColors.map((hex) => (
                               <span
@@ -370,7 +407,9 @@ export default function StepsAccordion({
                           )}
                         </div>
                         <span className="font-mono font-bold text-terracotta shrink-0">
-                          {extraColorCount > 0 ? `+HK$${extraColorCost}` : '1st incl.'}
+                          {extraColorCount > 0
+                            ? `+HK$${extraColorCost}`
+                            : getText(lang, 'firstColorInclTag')}
                         </span>
                       </div>
                     )}
@@ -382,11 +421,11 @@ export default function StepsAccordion({
             <div className="pt-2.5 border-t border-sand/80 space-y-2">
               <div className="flex items-center justify-between gap-1.5 flex-wrap">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-taupe inline-flex items-center gap-1">
-                  <span>Nozzle Style</span>
+                  <span>{getText(lang, 'nozzleStyleLabel')}</span>
                   {isNozzleLocked && (
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-cream border border-sand text-[9px] font-semibold text-espresso normal-case">
                       <Lock className="w-2.5 h-2.5 text-terracotta" />
-                      Shell #21
+                      {getText(lang, 'shellFixedBadge')}
                     </span>
                   )}
                 </span>
@@ -402,6 +441,8 @@ export default function StepsAccordion({
                   const meta = getBorderMeta(isNozzleLocked ? 'shell' : state[tab.key]);
                   const dotColor =
                     tab.zoneId === 'middle' ? effectiveMiddleColor : state.zones[tab.zoneId];
+                  const tabLabel = getLayerLabel(tab.zoneId, tab.label);
+                  const tabSub = getLayerSub(tab.key, tab.sub);
                   return (
                     <button
                       key={tab.key}
@@ -414,7 +455,7 @@ export default function StepsAccordion({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold truncate">{tab.label}</span>
+                        <span className="text-[10px] font-bold truncate">{tabLabel}</span>
                         <span
                           className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
                           style={{ background: dotColor }}
@@ -425,7 +466,7 @@ export default function StepsAccordion({
                           isActive ? 'text-amber-100' : 'text-taupe'
                         }`}
                       >
-                        {tab.sub} • {meta.name}
+                        {tabSub} • {meta.name}
                       </div>
                     </button>
                   );
@@ -477,7 +518,7 @@ export default function StepsAccordion({
             <div className="pt-2.5 border-t border-sand/80 space-y-2">
               <div className="flex items-center justify-between gap-1.5 flex-wrap">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                  Zone Colours
+                  {getText(lang, 'zoneColoursLabel')}
                 </span>
                 <button
                   type="button"
@@ -485,8 +526,8 @@ export default function StepsAccordion({
                   className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 text-[10px] font-semibold text-espresso transition"
                 >
                   {isStyleASingle
-                    ? `Paint Grouped (${state.activeColorName})`
-                    : `Paint All (${state.activeColorName})`}
+                    ? getText(lang, 'paintGroupedBtn', state.activeColorName)
+                    : getText(lang, 'paintAllBtn', state.activeColorName)}
                 </button>
               </div>
 
@@ -499,10 +540,10 @@ export default function StepsAccordion({
                   >
                     <div className="min-w-0">
                       <span className="block text-[11px] font-bold text-espresso">
-                        Crown + Rim + Bottom
+                        {getText(lang, 'groupedZonesTitle')}
                       </span>
                       <span className="block text-[9px] text-taupe">
-                        Grouped &amp; auto-tints Cake Base
+                        {getText(lang, 'groupedZonesDesc')}
                       </span>
                     </div>
                     <span className="inline-flex items-center gap-1.5 shrink-0">
@@ -520,7 +561,7 @@ export default function StepsAccordion({
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
                       <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
                         <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span>Auto Pale</span>
+                        <span>{getText(lang, 'autoPaleLabel')}</span>
                       </span>
                       <span
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
@@ -530,7 +571,7 @@ export default function StepsAccordion({
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
                       <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
                         <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span>Mid &amp; Swags</span>
+                        <span>{getText(lang, 'midAndSwagsLabel')}</span>
                       </span>
                       <span
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
@@ -541,35 +582,39 @@ export default function StepsAccordion({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
-                  {ZONES.map((z) => (
-                    <button
-                      key={z.id}
-                      type="button"
-                      onClick={() => onPaintZone(z.id)}
-                      title={`Click to paint ${z.label} with ${state.activeColorName}`}
-                      className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
-                    >
-                      <span className="text-[11px] font-semibold text-espresso truncate">
-                        {z.label}
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: state.zones[z.id] }}
-                      />
-                    </button>
-                  ))}
+                  {ZONES.map((z) => {
+                    const zLabel = getLayerLabel(z.id, z.label);
+                    return (
+                      <button
+                        key={z.id}
+                        type="button"
+                        onClick={() => onPaintZone(z.id)}
+                        title={getText(lang, 'paintZoneTitle', zLabel, state.activeColorName)}
+                        className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
+                      >
+                        <span className="text-[11px] font-semibold text-espresso truncate">
+                          {zLabel}
+                        </span>
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                          style={{ background: state.zones[z.id] }}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
               {isStyleAMulti ? (
                 <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-                  1st colour included; each extra colour adds{' '}
-                  <strong>+HK${STYLE_A_EXTRA_COLOR_PRICE}</strong> (now{' '}
-                  <strong>+HK${extraColorCost}</strong>).
+                  {getText(lang, 'styleAMultiPricingNote', {
+                    price: STYLE_A_EXTRA_COLOR_PRICE,
+                    cost: extraColorCost,
+                  })}
                 </p>
               ) : !isStyleASingle && isMultiColor ? (
                 <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-                  Multi-color custom design — inquire Twenty Nine Cake Studio for a quote.
+                  {getText(lang, 'multiColorInquireNote')}
                 </p>
               ) : null}
             </div>
@@ -589,7 +634,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              Step 4. Burn Away Top &amp; Reveal
+              {getText(lang, 'step4Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -608,14 +653,14 @@ export default function StepsAccordion({
           <div className="p-3.5 space-y-4">
             <div className="space-y-2.5">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
-                Top Wafer Paper Layer
+                {getText(lang, 'topWaferLayerLabel')}
               </span>
 
               <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-cream border border-sand/80">
                 {[
-                  { id: 'calendar', label: 'Calendar' },
-                  { id: 'message', label: 'Message' },
-                  { id: 'photo', label: 'Photo' },
+                  { id: 'calendar', label: getText(lang, 'tabCalendar') },
+                  { id: 'message', label: getText(lang, 'tabMessage') },
+                  { id: 'photo', label: getText(lang, 'tabPhoto') },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -636,7 +681,7 @@ export default function StepsAccordion({
                 <div className="p-3 rounded-xl bg-porcelain border border-sand space-y-2.5">
                   <div>
                     <label className="block text-[10px] font-bold text-espresso mb-1">
-                      Quick Date Picker
+                      {getText(lang, 'quickDatePicker')}
                     </label>
                     <input
                       type="date"
@@ -655,14 +700,14 @@ export default function StepsAccordion({
                   <div className="grid grid-cols-12 gap-1.5">
                     <div className="col-span-5">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Month
+                        {getText(lang, 'monthLabel')}
                       </label>
                       <select
                         value={state.calendar.month}
                         onChange={(e) => onUpdateCalendar({ month: Number(e.target.value) })}
                         className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
-                        {MONTH_NAMES.map((m, idx) => (
+                        {monthNames.map((m, idx) => (
                           <option key={m} value={idx}>
                             {m}
                           </option>
@@ -671,7 +716,7 @@ export default function StepsAccordion({
                     </div>
                     <div className="col-span-4">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Year
+                        {getText(lang, 'yearLabel')}
                       </label>
                       <select
                         value={state.calendar.year}
@@ -687,7 +732,7 @@ export default function StepsAccordion({
                     </div>
                     <div className="col-span-3">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Day
+                        {getText(lang, 'dayLabel')}
                       </label>
                       <select
                         value={state.calendar.day}
@@ -706,7 +751,7 @@ export default function StepsAccordion({
                   <div className="pt-2 border-t border-sand/70 space-y-2">
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
                       <span className="text-[11px] font-semibold text-espresso inline-flex items-center gap-1">
-                        <span className="text-rose-500">♡</span> Heart on special date
+                        <span className="text-rose-500">♡</span> {getText(lang, 'heartOnDateLabel')}
                       </span>
                       <input
                         type="checkbox"
@@ -720,7 +765,9 @@ export default function StepsAccordion({
                         state.calendar.heartEnabled ? '' : 'opacity-40 pointer-events-none'
                       }`}
                     >
-                      <span className="block text-[10px] text-taupe font-medium">Heart Colour</span>
+                      <span className="block text-[10px] text-taupe font-medium">
+                        {getText(lang, 'heartColorLabel')}
+                      </span>
                       <MiniColorControl
                         swatches={HEART_SWATCHES}
                         value={state.calendar.heartColor}
@@ -732,7 +779,7 @@ export default function StepsAccordion({
                   <div className="pt-2 border-t border-sand/70 space-y-2">
                     <div>
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Calendar Heading Font
+                        {getText(lang, 'calendarFontLabel')}
                       </label>
                       <select
                         value={state.calendar.font}
@@ -748,7 +795,7 @@ export default function StepsAccordion({
                     </div>
                     <div className="space-y-1">
                       <span className="block text-[10px] text-taupe font-medium">
-                        Calendar Text Colour
+                        {getText(lang, 'calendarTextColorLabel')}
                       </span>
                       <MiniColorControl
                         swatches={TEXT_SWATCHES}
@@ -764,7 +811,7 @@ export default function StepsAccordion({
                 <div className="p-3 rounded-xl bg-porcelain border border-sand space-y-2.5">
                   <div>
                     <label className="block text-[10px] font-bold text-espresso mb-1">
-                      Top Wafer Message (Multi-line)
+                      {getText(lang, 'topMessageLabel')}
                     </label>
                     <textarea
                       rows={2}
@@ -775,14 +822,14 @@ export default function StepsAccordion({
                           topMsg: { ...prev.topMsg, text: e.target.value },
                         }))
                       }
-                      placeholder="Make a Wish!"
+                      placeholder={getText(lang, 'topMessagePlaceholder')}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs text-espresso focus:outline-none focus:border-terracotta"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Message Font
+                        {getText(lang, 'messageFontLabel')}
                       </label>
                       <select
                         value={state.topMsg.font}
@@ -804,7 +851,7 @@ export default function StepsAccordion({
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
-                          Size
+                          {getText(lang, 'sizeLabel')}
                         </label>
                         <span className="font-mono text-[10px] font-bold text-terracotta">
                           {state.topMsg.size}px
@@ -826,7 +873,9 @@ export default function StepsAccordion({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <span className="block text-[10px] text-taupe font-medium">Text Colour</span>
+                    <span className="block text-[10px] text-taupe font-medium">
+                      {getText(lang, 'textColorLabel')}
+                    </span>
                     <MiniColorControl
                       swatches={TEXT_SWATCHES}
                       value={state.topMsg.color}
@@ -844,11 +893,11 @@ export default function StepsAccordion({
               {state.topMode === 'photo' && (
                 <div className="p-3 rounded-xl bg-porcelain border border-sand space-y-2">
                   <p className="text-[10px] text-taupe leading-snug">
-                    Upload a custom photo for the top burn-away wafer paper (clipped inside the piping border).
+                    {getText(lang, 'topPhotoHint')}
                   </p>
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
-                      <span>{state.topImageName || 'Choose Top Photo…'}</span>
+                      <span>{state.topImageName || getText(lang, 'chooseTopPhotoBtn')}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -868,7 +917,7 @@ export default function StepsAccordion({
                         }
                         className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
                       >
-                        Remove
+                        {getText(lang, 'removeBtn')}
                       </button>
                     )}
                   </div>
@@ -879,17 +928,17 @@ export default function StepsAccordion({
             <div className="space-y-2.5 pt-3 border-t border-sand">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                  Hidden Reveal Layer
+                  {getText(lang, 'revealLayerLabel')}
                 </span>
                 <span className="text-[10px] text-terracotta font-semibold">
-                  Shown when burned 🔥
+                  {getText(lang, 'revealShownBadge')}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-cream border border-sand/80">
                 {[
-                  { id: 'message', label: 'Reveal Message' },
-                  { id: 'photo', label: 'Reveal Photo' },
+                  { id: 'message', label: getText(lang, 'tabRevealMessage') },
+                  { id: 'photo', label: getText(lang, 'tabRevealPhoto') },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -910,7 +959,7 @@ export default function StepsAccordion({
                 <div className="p-3 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2.5">
                   <div>
                     <label className="block text-[10px] font-bold text-espresso mb-1">
-                      Hidden Reveal Message
+                      {getText(lang, 'revealMessageLabel')}
                     </label>
                     <textarea
                       rows={2}
@@ -921,14 +970,14 @@ export default function StepsAccordion({
                           revealMsg: { ...prev.revealMsg, text: e.target.value },
                         }))
                       }
-                      placeholder="Happy Birthday!"
+                      placeholder={getText(lang, 'revealMessagePlaceholder')}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs text-espresso focus:outline-none focus:border-terracotta"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
-                        Reveal Font
+                        {getText(lang, 'revealFontLabel')}
                       </label>
                       <select
                         value={state.revealMsg.font}
@@ -950,7 +999,7 @@ export default function StepsAccordion({
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
-                          Size
+                          {getText(lang, 'sizeLabel')}
                         </label>
                         <span className="font-mono text-[10px] font-bold text-terracotta">
                           {state.revealMsg.size}px
@@ -973,7 +1022,7 @@ export default function StepsAccordion({
                   </div>
                   <div className="space-y-1">
                     <span className="block text-[10px] text-taupe font-medium">
-                      Reveal Text Colour
+                      {getText(lang, 'revealTextColorLabel')}
                     </span>
                     <MiniColorControl
                       swatches={TEXT_SWATCHES}
@@ -990,11 +1039,11 @@ export default function StepsAccordion({
               ) : (
                 <div className="p-3 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2">
                   <p className="text-[10px] text-taupe leading-snug">
-                    Upload the hidden surprise photo revealed after the top paper burns away.
+                    {getText(lang, 'revealPhotoHint')}
                   </p>
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
-                      <span>{state.revealImageName || 'Choose Reveal Photo…'}</span>
+                      <span>{state.revealImageName || getText(lang, 'chooseRevealPhotoBtn')}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1018,7 +1067,7 @@ export default function StepsAccordion({
                         }
                         className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
                       >
-                        Remove
+                        {getText(lang, 'removeBtn')}
                       </button>
                     )}
                   </div>
