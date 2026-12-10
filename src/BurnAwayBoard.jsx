@@ -11,7 +11,14 @@ import {
   STYLE_B_DEFAULT_NOZZLES,
   WHITE_HEX,
 } from './constants/cakeOptions.js';
-import { getText, TRANSLATIONS } from './i18n/translations.js';
+import { getLocalizedColorName, getText, TRANSLATIONS } from './i18n/translations.js';
+
+// Inside BurnAwayBoard():
+const localizedActiveColorName = getLocalizedColorName(
+  lang,
+  state.activeColor,
+  state.activeColorName
+);
 import {
   calculateCakePricing,
   createDefaultState,
