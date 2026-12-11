@@ -140,7 +140,6 @@ export default function BurnAwayBoard() {
     () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
     [state, extraColorCount, extraColorCost, tintedColors, lang]
   );
-
   const shapeTitle =
     state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const styleLabel =
