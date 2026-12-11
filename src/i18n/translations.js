@@ -520,5 +520,5 @@ export function getLocalizedColorName(lang, hex, fallbackName = '') {
   const dict = TRANSLATIONS[lang]?.colorNames || TRANSLATIONS.en.colorNames;
   return dict?.[key] || fallbackName || key.toUpperCase();
 }
-}
+
 
