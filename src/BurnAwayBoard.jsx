@@ -487,7 +487,7 @@ export default function BurnAwayBoard() {
   void handleCopySpec;
   void handleDownloadPng;
 
-  const handleAddToWixCart = () => {
+const handleAddToWixCart = () => {
     if (isAddingToCart) return;
 
     if (window.parent === window) {
