@@ -66,6 +66,12 @@ export default function BurnAwayBoard() {
     return isMultiColorZones(state.zones);
   }, [isStyleASingle, isStyleAMulti, state.zones]);
 
+  // Initialize pricing early before any dependent callbacks or hooks
+  const pricing = useMemo(
+    () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
+    [state, extraColorCount, extraColorCost, tintedColors, lang]
+  );
+
   const pushToast = useCallback((text) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-2), { id, text }]);
@@ -136,10 +142,6 @@ export default function BurnAwayBoard() {
     };
   }, [lang, pushToast]);
 
-  const pricing = useMemo(
-    () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
-    [state, extraColorCount, extraColorCost, tintedColors, lang]
-  );
   const shapeTitle =
     state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const styleLabel =
@@ -423,7 +425,7 @@ export default function BurnAwayBoard() {
   const topSvgInner = useMemo(() => buildTopViewInnerSvg(state), [state]);
   const sideSvgInner = useMemo(() => buildSideViewInnerSvg(state), [state]);
 
-  const handleCopySpec = async () => {
+  const handleCopySpec = useCallback(async () => {
     const summary = buildWhatsAppSummary({
       state,
       pricing,
@@ -459,9 +461,29 @@ export default function BurnAwayBoard() {
       ta.remove();
       pushToast('Full WhatsApp summary copied!');
     }
-  };
+  }, [
+    state,
+    pricing,
+    shapeTitle,
+    styleLabel,
+    activeFlavour,
+    isStyleASingle,
+    isStyleAMulti,
+    isMultiColor,
+    tintedColors,
+    extraColorCount,
+    extraColorCost,
+    effectiveBaseColor,
+    effectiveMiddleColor,
+    effectiveSwagColor,
+    crownMeta,
+    middleMeta,
+    rimMeta,
+    bottomBorderMeta,
+    pushToast,
+  ]);
 
-  const handleDownloadPng = async () => {
+  const handleDownloadPng = useCallback(async () => {
     try {
       await exportPngSpec({
         state,
@@ -490,12 +512,33 @@ export default function BurnAwayBoard() {
     } catch {
       pushToast('Could not export PNG — please try again');
     }
-  };
+  }, [
+    state,
+    pricing,
+    shapeTitle,
+    styleLabel,
+    activeFlavour,
+    colorModeBadgeText,
+    isStyleASingle,
+    effectiveBaseColor,
+    effectiveMiddleColor,
+    effectiveSwagColor,
+    crownMeta,
+    middleMeta,
+    rimMeta,
+    bottomBorderMeta,
+    tintedColors,
+    extraColorCount,
+    extraColorCost,
+    topSvgInner,
+    sideSvgInner,
+    pushToast,
+  ]);
 
   void handleCopySpec;
   void handleDownloadPng;
 
-  const handleAddToWixCart = () => {
+  const handleAddToWixCart = useCallback(() => {
     if (isAddingToCart) return;
 
     if (window.parent === window) {
@@ -557,7 +600,33 @@ export default function BurnAwayBoard() {
           : 'No response from cart — please check your connection or refresh.'
       );
     }, 12000);
-  };
+  }, [
+    isAddingToCart,
+    pushToast,
+    lang,
+    activeFlavour,
+    shapeTitle,
+    state.size,
+    state.shape,
+    state.addons.flower,
+    state.addons.bow,
+    state.addons.plaque,
+    state.addons.alphabet,
+    state.addons.caramel,
+    state.addons.ganache,
+    state.zones.crown,
+    state.zones.rim,
+    state.zones.bottom,
+    pricing.total,
+    pricing.letterCount,
+    pricing.addonLabels,
+    styleLabel,
+    extraColorCount,
+    topLayerSummary,
+    effectiveBaseColor,
+    effectiveMiddleColor,
+    effectiveSwagColor,
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-porcelain text-espresso antialiased">
