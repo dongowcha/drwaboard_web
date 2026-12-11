@@ -16,8 +16,18 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       return (
-        <div style={{ padding: 20, fontFamily: 'monospace', color: '#991b1b', background: '#fef2f2', minHeight: '100vh' }}>
-          <h2 style={{ fontSize: 16, fontWeight: 'bold', marginBottom: 8 }}>Draw Board Runtime Error</h2>
+        <div
+          style={{
+            padding: 20,
+            fontFamily: 'monospace',
+            color: '#991b1b',
+            background: '#fef2f2',
+            minHeight: '100vh',
+          }}
+        >
+          <h2 style={{ fontSize: 16, fontWeight: 'bold', marginBottom: 8 }}>
+            Draw Board Runtime Error
+          </h2>
           <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
             {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
           </pre>
