@@ -26,7 +26,6 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
           {BUTTERCREAM_PALETTE.map((p) => {
             const active = p.hex.toLowerCase() === activeColor.toLowerCase();
             const localizedName = getLocalizedColorName(lang, p.hex, p.name);
-            const shortLabel = lang === 'zh-HK' ? localizedName : localizedName.split(' ')[0];
             return (
               <button
                 key={p.hex}
@@ -44,7 +43,7 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
                   style={{ background: p.hex }}
                 />
                 <span className="text-[8px] font-medium text-taupe truncate w-full text-center leading-tight">
-                  {shortLabel}
+                  {localizedName.split(' ')[0]}
                 </span>
               </button>
             );
