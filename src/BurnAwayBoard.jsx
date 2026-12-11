@@ -12,13 +12,6 @@ import {
   WHITE_HEX,
 } from './constants/cakeOptions.js';
 import { getLocalizedColorName, getText, TRANSLATIONS } from './i18n/translations.js';
-
-// Inside BurnAwayBoard():
-const localizedActiveColorName = getLocalizedColorName(
-  lang,
-  state.activeColor,
-  state.activeColorName
-);
 import {
   calculateCakePricing,
   createDefaultState,
@@ -43,11 +36,17 @@ export default function BurnAwayBoard() {
   const [lang, setLang] = useState('en');
   const [toasts, setToasts] = useState([]);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const cartTimeoutRef = useRef(null);
   const [resetSignal, setResetSignal] = useState(0);
 
+  const cartTimeoutRef = useRef(null);
   const canvasRef = useRef(null);
   const strokesRef = useRef([]);
+
+  const localizedActiveColorName = getLocalizedColorName(
+    lang,
+    state.activeColor,
+    state.activeColorName
+  );
 
   const isRoundA = state.shape === 'round' && state.pipingStyle === 'A';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
@@ -89,6 +88,44 @@ export default function BurnAwayBoard() {
   useEffect(() => {
     document.documentElement.lang = lang === 'zh-HK' ? 'zh-Hant-HK' : 'en';
   }, [lang]);
+
+  // Listen for Add-to-Cart confirmation or error sent back from Wix page code
+  useEffect(() => {
+    const onWixMessage = (event) => {
+      const data = event.data;
+      if (!data || data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
+
+      if (cartTimeoutRef.current) {
+        clearTimeout(cartTimeoutRef.current);
+        cartTimeoutRef.current = null;
+      }
+      setIsAddingToCart(false);
+
+      if (data.ok) {
+        pushToast(
+          lang === 'zh-HK'
+            ? '已將自訂蛋糕加入購物車！'
+            : 'Custom cake added to your Wix Cart!'
+        );
+      } else {
+        pushToast(
+          data.error ||
+            (lang === 'zh-HK'
+              ? '未能加入購物車，請重試。'
+              : 'Could not add cake to cart. Please try again.')
+        );
+      }
+    };
+
+    window.addEventListener('message', onWixMessage);
+    return () => {
+      window.removeEventListener('message', onWixMessage);
+      if (cartTimeoutRef.current) {
+        clearTimeout(cartTimeoutRef.current);
+        cartTimeoutRef.current = null;
+      }
+    };
+  }, [lang, pushToast]);
 
   const pricing = useMemo(
     () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
@@ -148,7 +185,8 @@ export default function BurnAwayBoard() {
   const paintZone = useCallback((zoneId) => {
     if (!ALLOWED_ZONE_IDS.has(zoneId)) return;
     setState((prev) => {
-      const singleA = prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
+      const singleA =
+        prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
 
       if (singleA) {
         if (zoneId === 'base' || STYLE_A_SINGLE_LOCKED_WHITE_IDS.has(zoneId)) {
@@ -191,7 +229,8 @@ export default function BurnAwayBoard() {
 
   const applySingleColorPreset = () => {
     setState((prev) => {
-      const singleA = prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
+      const singleA =
+        prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
       return {
         ...prev,
         zones: singleA
@@ -214,10 +253,10 @@ export default function BurnAwayBoard() {
       };
     });
     pushToast(
-    isStyleASingle
-      ? getText(lang, 'toastAppliedGrouped', localizedActiveColorName)
-      : getText(lang, 'toastAppliedAll', localizedActiveColorName)
-  );
+      isStyleASingle
+        ? getText(lang, 'toastAppliedGrouped', localizedActiveColorName)
+        : getText(lang, 'toastAppliedAll', localizedActiveColorName)
+    );
   };
 
   const handleStyleAColorOption = (option) => {
@@ -359,6 +398,11 @@ export default function BurnAwayBoard() {
   };
 
   const handleResetDesign = () => {
+    if (cartTimeoutRef.current) {
+      clearTimeout(cartTimeoutRef.current);
+      cartTimeoutRef.current = null;
+    }
+    setIsAddingToCart(false);
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
     pushToast(getText(lang, 'toastReset'));
@@ -444,6 +488,8 @@ export default function BurnAwayBoard() {
   void handleDownloadPng;
 
   const handleAddToWixCart = () => {
+    if (isAddingToCart) return;
+
     if (window.parent === window) {
       pushToast(getText(lang, 'toastWixFallback'));
       return;
@@ -484,8 +530,19 @@ export default function BurnAwayBoard() {
       },
     };
 
+    setIsAddingToCart(true);
     window.parent.postMessage(payload, '*');
     pushToast(getText(lang, 'toastWixSending'));
+
+    if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
+    cartTimeoutRef.current = setTimeout(() => {
+      setIsAddingToCart(false);
+      pushToast(
+        lang === 'zh-HK'
+          ? '購物車未有回應，請檢查連線或重新載入頁面。'
+          : 'No response from cart — please check your connection or refresh.'
+      );
+    }, 12000);
   };
 
   return (
@@ -572,6 +629,7 @@ export default function BurnAwayBoard() {
         styleLabel={styleLabel}
         topLayerSummary={topLayerSummary}
         onAddToCart={handleAddToWixCart}
+        isAddingToCart={isAddingToCart}
         lang={lang}
       />
 
