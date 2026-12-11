@@ -95,6 +95,7 @@ export default function BurnAwayBoard() {
       const data = event.data;
       if (!data || data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
 
+      console.log('[Hop 1] Received result from Wix:', data);
       if (cartTimeoutRef.current) {
         clearTimeout(cartTimeoutRef.current);
         cartTimeoutRef.current = null;
