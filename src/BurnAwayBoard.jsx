@@ -649,8 +649,7 @@ export default function BurnAwayBoard() {
         />
 
         <section className="relative z-20 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-2.5">
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(310px,3.9fr)_minmax(0,5.6fr)_minmax(240px,2.5fr)] gap-3 items-stretch">
-            <StepsAccordion
+<div className="grid grid-cols-1 xl:grid-cols-[minmax(310px,3.9fr)_minmax(0,5.6fr)_minmax(240px,2.5fr)] gap-3 items-stretch">            <StepsAccordion
               state={state}
               setState={setState}
               pricing={pricing}
