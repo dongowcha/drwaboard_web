@@ -513,11 +513,12 @@ export function getText(lang, key, ...args) {
     return resolved(...args);
   }
   return resolved ?? '';
-  export function getLocalizedColorName(lang, hex, fallbackName = '') {
+}
+
+export function getLocalizedColorName(lang, hex, fallbackName = '') {
   const key = String(hex || '').trim().toLowerCase();
   const dict = TRANSLATIONS[lang]?.colorNames || TRANSLATIONS.en.colorNames;
-  if (dict[key]) return dict[key];
-  return fallbackName || String(hex || '').toUpperCase();
+  return dict?.[key] || fallbackName || key.toUpperCase();
 }
 }
 
