@@ -500,6 +500,9 @@ export default function BurnAwayBoard() {
     const payload = {
       type: 'TWENTYNINE_ADD_CUSTOM_CAKE',
       spec: {
+        title: `Custom Burn Away Cake (${shapeTitle} ${state.size})`,
+        total: pricing.total,
+        currency: 'HKD',
         shape: state.shape,
         size: state.size,
         flavour: flavourDisplayName,
@@ -532,6 +535,9 @@ export default function BurnAwayBoard() {
 
     setIsAddingToCart(true);
     window.parent.postMessage(payload, '*');
+    if (window.top && window.top !== window.parent) {
+      window.top.postMessage(payload, '*');
+    }
     pushToast(getText(lang, 'toastWixSending'));
 
     if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
