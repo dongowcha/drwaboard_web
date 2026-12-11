@@ -42,6 +42,8 @@ export default function BurnAwayBoard() {
   const [state, setState] = useState(createDefaultState);
   const [lang, setLang] = useState('en');
   const [toasts, setToasts] = useState([]);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const cartTimeoutRef = useRef(null);
   const [resetSignal, setResetSignal] = useState(0);
 
   const canvasRef = useRef(null);
