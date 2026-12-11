@@ -3,7 +3,7 @@ import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en' }) {
   return (
-    <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:max-h-[580px]">
+    <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
       <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
         <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
           {getText(lang, 'swatchesTitle')}
@@ -21,8 +21,8 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
         </label>
       </div>
 
-      <div className="p-2 overflow-y-auto flex-1">
-        <div className="grid grid-cols-5 sm:grid-cols-10 xl:grid-cols-2 gap-1.5">
+      <div className="p-2">
+        <div className="grid grid-cols-5 gap-1.5">
           {BUTTERCREAM_PALETTE.map((p) => {
             const active = p.hex.toLowerCase() === activeColor.toLowerCase();
             const localizedName = getLocalizedColorName(lang, p.hex, p.name);
