@@ -89,13 +89,11 @@ export default function BurnAwayBoard() {
     document.documentElement.lang = lang === 'zh-HK' ? 'zh-Hant-HK' : 'en';
   }, [lang]);
 
-  // Listen for Add-to-Cart confirmation or error sent back from Wix page code
   useEffect(() => {
     const onWixMessage = (event) => {
       const data = event.data;
       if (!data || data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
 
-      console.log('[Hop 1] Received result from Wix:', data);
       if (cartTimeoutRef.current) {
         clearTimeout(cartTimeoutRef.current);
         cartTimeoutRef.current = null;
@@ -488,13 +486,7 @@ export default function BurnAwayBoard() {
   void handleCopySpec;
   void handleDownloadPng;
 
-const handleAddToWixCart = () => {
-    console.log('[Hop 1] Add to Cart clicked', {
-      isAddingToCart,
-      inIframe: window.parent !== window,
-      total: pricing.total,
-    });
-
+  const handleAddToWixCart = () => {
     if (isAddingToCart) return;
 
     if (window.parent === window) {
@@ -541,7 +533,6 @@ const handleAddToWixCart = () => {
     };
 
     setIsAddingToCart(true);
-    console.log('[Hop 1] Posting payload to parent/top:', payload);
     window.parent.postMessage(payload, '*');
     if (window.top && window.top !== window.parent) {
       window.top.postMessage(payload, '*');
@@ -550,7 +541,6 @@ const handleAddToWixCart = () => {
 
     if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
     cartTimeoutRef.current = setTimeout(() => {
-      console.warn('[Hop 1] Timed out waiting for TWENTYNINE_ADD_CUSTOM_CAKE_RESULT from Wix');
       setIsAddingToCart(false);
       pushToast(
         lang === 'zh-HK'
