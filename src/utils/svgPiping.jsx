@@ -513,15 +513,25 @@ function renderBow(x, y, scale, color) {
     </g>`;
 }
 
-const FLOWER_VARIANT_PATTERN = ['pink', 'cream', 'pink', 'pink', 'cream'];
+const FLOWER_SLOT_PATTERN = [0, 1, 0, 0, 1];
 
-function renderMiniBloom(x, y, variant = 'pink', scale = 1, rotDeg = 0) {
+function isLightWhiteFlower(hex) {
+  const lower = String(hex || '').trim().toLowerCase();
+  return (
+    lower === '#ffffff' ||
+    lower === '#fff' ||
+    lower === '#fffdf7' ||
+    lower === WHITE_HEX.toLowerCase()
+  );
+}
+
+function renderMiniBloom(x, y, hex = '#F7C8D6', scale = 1, rotDeg = 0) {
   const tx = Number(x).toFixed(1);
   const ty = Number(y).toFixed(1);
   const sc = Number(scale).toFixed(2);
   const rot = Number(rotDeg).toFixed(1);
 
-  if (variant === 'cream') {
+  if (isLightWhiteFlower(hex)) {
     return `
       <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
         <ellipse cx="0.8" cy="1.6" rx="7.2" ry="6.2" fill="rgba(74, 48, 42, 0.16)"/>
@@ -532,15 +542,21 @@ function renderMiniBloom(x, y, variant = 'pink', scale = 1, rotDeg = 0) {
         <circle cx="3.3" cy="2.0" r="3.0" fill="#DCE6C6"/>
         <circle cx="0.0" cy="3.4" r="2.8" fill="#F3F4E4"/>
         <circle cx="-1.3" cy="-0.5" r="2.7" fill="#FAFBF2"/>
-        <circle cx="1.7" cy="0.4" r="2.5" fill="#F6F7EA"/>
+        <circle cx="1.7" cy="0.4" r="2.5" fill="#FFFFFF"/>
         <circle cx="0.1" cy="-0.1" r="1.3" fill="#C9D8AD" opacity="0.88"/>
       </g>`;
   }
 
+  const outerFill = shadeHex(hex, -8);
+  const outerStroke = shadeHex(hex, -24);
+  const midFill = tintWithWhite(hex, 0.24);
+  const innerFill = tintWithWhite(hex, 0.56);
+  const centerDot = shadeHex(hex, -26);
+
   return `
     <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
       <ellipse cx="0.9" cy="1.8" rx="8.4" ry="7.1" fill="rgba(74, 48, 42, 0.18)"/>
-      <g fill="#F29B91" stroke="#E07E74" stroke-width="0.45">
+      <g fill="${outerFill}" stroke="${outerStroke}" stroke-width="0.48">
         <circle cx="0" cy="-4.8" r="3.2"/>
         <circle cx="4.2" cy="-2.5" r="3.2"/>
         <circle cx="4.4" cy="2.2" r="3.2"/>
@@ -548,7 +564,7 @@ function renderMiniBloom(x, y, variant = 'pink', scale = 1, rotDeg = 0) {
         <circle cx="-4.3" cy="2.4" r="3.2"/>
         <circle cx="-4.3" cy="-2.4" r="3.2"/>
       </g>
-      <g fill="#F9B8AE">
+      <g fill="${midFill}">
         <circle cx="0" cy="-3.0" r="2.4"/>
         <circle cx="2.7" cy="-1.3" r="2.3"/>
         <circle cx="2.5" cy="1.9" r="2.3"/>
@@ -556,18 +572,26 @@ function renderMiniBloom(x, y, variant = 'pink', scale = 1, rotDeg = 0) {
         <circle cx="-2.7" cy="1.6" r="2.3"/>
         <circle cx="-2.6" cy="-1.5" r="2.3"/>
       </g>
-      <circle cx="0" cy="0" r="2.2" fill="#FDE0D9"/>
-      <circle cx="0.3" cy="0.3" r="1.1" fill="#DF7A6F" opacity="0.72"/>
+      <circle cx="0" cy="0" r="2.2" fill="${innerFill}"/>
+      <circle cx="0.3" cy="0.3" r="1.1" fill="${centerDot}" opacity="0.72"/>
     </g>`;
 }
 
-function renderTopViewFlowers(cx, cy, isHeart) {
+function getFlowerColorsFromAddons(addons) {
+  const c1 = addons?.flowerColor1 || '#F7C8D6';
+  const c2 = addons?.flowerColorMode === 'double' ? addons?.flowerColor2 || WHITE_HEX : c1;
+  return [c1, c2];
+}
+
+function renderTopViewFlowers(cx, cy, isHeart, addons) {
+  const [color1, color2] = getFlowerColorsFromAddons(addons);
   const pts = isHeart
     ? sampleHeartPath(cx, cy + 4, 6.72, 24)
     : sampleCirclePath(cx, cy, 108, 26);
 
   const items = pts.map((p, i) => {
-    const variant = FLOWER_VARIANT_PATTERN[i % FLOWER_VARIANT_PATTERN.length];
+    const slot = FLOWER_SLOT_PATTERN[i % FLOWER_SLOT_PATTERN.length];
+    const bloomHex = slot === 0 ? color1 : color2;
     const radialNudge = i % 3 === 0 ? 2.6 : i % 3 === 1 ? -2.2 : 0.4;
     const dx = p.x - cx;
     const dy = p.y - cy;
@@ -576,17 +600,18 @@ function renderTopViewFlowers(cx, cy, isHeart) {
     const fy = p.y + (dy / dist) * radialNudge;
     const baseScale = isHeart ? 0.88 : 0.96;
     const scale =
-      variant === 'pink'
+      slot === 0
         ? baseScale + (i % 3) * 0.08
         : baseScale - 0.08 + (i % 2) * 0.08;
     const rot = (i * 53) % 360;
-    return renderMiniBloom(fx, fy, variant, scale, rot);
+    return renderMiniBloom(fx, fy, bloomHex, scale, rot);
   });
 
   return `<g class="addon-flowers-top" pointer-events="none">${items.join('')}</g>`;
 }
 
-function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB }) {
+function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB, addons }) {
+  const [color1, color2] = getFlowerColorsFromAddons(addons);
   const topCrownY = topY - stackStep * 2 + 1;
   const topPts = sampleSideArc(leftX + 5, rightX - 5, topCrownY, 2.5, 12);
   const bottomPts = sampleSideArc(leftX + 4, rightX - 4, botY + 1, isRoundB ? 5 : 6, 12);
@@ -594,21 +619,23 @@ function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB 
   const topBlooms = topPts.map((p, i) => {
     const u = i / (topPts.length - 1);
     const depth = Math.sin(u * Math.PI);
-    const variant = FLOWER_VARIANT_PATTERN[i % FLOWER_VARIANT_PATTERN.length];
+    const slot = FLOWER_SLOT_PATTERN[i % FLOWER_SLOT_PATTERN.length];
+    const bloomHex = slot === 0 ? color1 : color2;
     const staggerY = i % 2 === 0 ? -2.0 : 1.4;
-    const scale = (variant === 'pink' ? 0.94 : 0.84) * (0.78 + depth * 0.24);
+    const scale = (slot === 0 ? 0.94 : 0.84) * (0.78 + depth * 0.24);
     const rot = (i * 39) % 360;
-    return renderMiniBloom(p.x, p.y + staggerY, variant, scale, rot);
+    return renderMiniBloom(p.x, p.y + staggerY, bloomHex, scale, rot);
   });
 
   const bottomBlooms = bottomPts.map((p, i) => {
     const u = i / (bottomPts.length - 1);
     const depth = Math.sin(u * Math.PI);
-    const variant = FLOWER_VARIANT_PATTERN[(i + 2) % FLOWER_VARIANT_PATTERN.length];
+    const slot = FLOWER_SLOT_PATTERN[(i + 2) % FLOWER_SLOT_PATTERN.length];
+    const bloomHex = slot === 0 ? color1 : color2;
     const staggerY = i % 2 === 0 ? 1.4 : -1.6;
-    const scale = (variant === 'pink' ? 0.94 : 0.84) * (0.8 + depth * 0.22);
+    const scale = (slot === 0 ? 0.94 : 0.84) * (0.8 + depth * 0.22);
     const rot = (i * 61) % 360;
-    return renderMiniBloom(p.x, p.y + staggerY, variant, scale, rot);
+    return renderMiniBloom(p.x, p.y + staggerY, bloomHex, scale, rot);
   });
 
   return `<g class="addon-flowers-side" pointer-events="none">${topBlooms.join('')}${bottomBlooms.join('')}</g>`;
@@ -828,7 +855,7 @@ export function buildTopViewInnerSvg(state) {
   content += '</g>';
 
   if (state.addons.flower) {
-    content += renderTopViewFlowers(cx, cy, isHeart);
+    content += renderTopViewFlowers(cx, cy, isHeart, state.addons);
   }
   if (state.addons.bow) {
     content += renderBow(cx, cy + (isHeart ? 98 : 110), 0.95, state.addons.bowColor);
@@ -1049,7 +1076,15 @@ export function buildSideViewInnerSvg(state) {
   });
 
   if (state.addons.flower) {
-    content += renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB });
+    content += renderSideViewFlowers({
+      leftX,
+      rightX,
+      topY,
+      botY,
+      stackStep,
+      isRoundB,
+      addons: state.addons,
+    });
   }
   if (state.addons.bow) {
     content += renderBow(leftX + cakeW * 0.25, topY + 46, 0.9, state.addons.bowColor);
