@@ -26,6 +26,7 @@ export const RIBBON_BOW_SWATCHES = [
 ];
 
 export const BOW_SWATCHES = RIBBON_BOW_SWATCHES.map((s) => s.hex);
+export const BOW_SWATCHES = RIBBON_BOW_SWATCHES.map((s) => s.hex);
 export const FLOWER_SINGLE_PRICE = 60;
 export const FLOWER_DOUBLE_PRICE = 90;
 
