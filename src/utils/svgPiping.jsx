@@ -385,6 +385,17 @@ function renderClosedStarE08Units(pts, size, color) {
     .join('');
 }
 
+function renderWhitePearlDot(x, y, radius) {
+  const r = Number(radius);
+  return `
+    <g pointer-events="none">
+      <circle cx="${(x + 0.35).toFixed(1)}" cy="${(y + 0.65).toFixed(1)}" r="${(r * 1.04).toFixed(2)}" fill="rgba(43, 38, 35, 0.16)"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#F6F3EC" stroke="#C8C0B4" stroke-width="0.72"/>
+      <circle cx="${(x - r * 0.16).toFixed(1)}" cy="${(y - r * 0.16).toFixed(1)}" r="${(r * 0.68).toFixed(2)}" fill="#FFFFFF"/>
+      <circle cx="${(x - r * 0.34).toFixed(1)}" cy="${(y - r * 0.34).toFixed(1)}" r="${(r * 0.28).toFixed(2)}" fill="#FFFFFF" opacity="0.95"/>
+    </g>`;
+}
+
 function renderTinyNozzle3Border(
   anchors,
   depth,
@@ -392,7 +403,7 @@ function renderTinyNozzle3Border(
   closed,
   color,
   scale = 1,
-  { includeStrands = true, includeDots = true } = {}
+  { includeStrands = true, includeDots = true, pearlMode = false } = {}
 ) {
   const dark = shadeHex(color, -20);
   const light = shadeHex(color, 18);
@@ -400,8 +411,8 @@ function renderTinyNozzle3Border(
   const thinOuter = (2.6 * scale).toFixed(2);
   const thinFill = (1.85 * scale).toFixed(2);
   const thinLight = (0.7 * scale).toFixed(2);
-  const dotR = (2.5 * scale).toFixed(2);
-  const midDotR = (2.0 * scale).toFixed(2);
+  const dotR = (pearlMode ? 2.95 : 2.5) * scale;
+  const midDotR = (pearlMode ? 2.3 : 2.0) * scale;
   let strands = '';
   let dots = '';
 
@@ -441,19 +452,27 @@ function renderTinyNozzle3Border(
     if (includeDots) {
       const bx = 0.25 * p0.x + 0.5 * c2x + 0.25 * p1.x;
       const by = 0.25 * p0.y + 0.5 * c2y + 0.25 * p1.y;
-      dots += `
-        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10" fill="transparent"/>
-        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${midDotR}" fill="${color}" stroke="${dark}" stroke-width="0.65"/>
-        <circle cx="${(bx - 0.5 * scale).toFixed(1)}" cy="${(by - 0.5 * scale).toFixed(1)}" r="${(0.65 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+      if (pearlMode) {
+        dots += renderWhitePearlDot(bx, by, midDotR);
+      } else {
+        dots += `
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10" fill="transparent"/>
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${midDotR.toFixed(2)}" fill="${color}" stroke="${dark}" stroke-width="0.65"/>
+          <circle cx="${(bx - 0.5 * scale).toFixed(1)}" cy="${(by - 0.5 * scale).toFixed(1)}" r="${(0.65 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+      }
     }
   }
 
   if (includeDots) {
     anchors.forEach((p) => {
-      dots += `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent"/>
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${color}" stroke="${dark}" stroke-width="0.72"/>
-        <circle cx="${(p.x - 0.6 * scale).toFixed(1)}" cy="${(p.y - 0.6 * scale).toFixed(1)}" r="${(0.8 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+      if (pearlMode) {
+        dots += renderWhitePearlDot(p.x, p.y, dotR);
+      } else {
+        dots += `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR.toFixed(2)}" fill="${color}" stroke="${dark}" stroke-width="0.72"/>
+          <circle cx="${(p.x - 0.6 * scale).toFixed(1)}" cy="${(p.y - 0.6 * scale).toFixed(1)}" r="${(0.8 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+      }
     });
   }
 
@@ -1038,7 +1057,7 @@ export function buildSideViewInnerSvg(state) {
     : isRoundB
       ? WHITE_HEX
       : z.base;
-  const swagColor = isStyleASingle ? WHITE_HEX : z.swags;
+  const swagColor = isStyleASingle || isRoundB ? WHITE_HEX : z.swags;
   const middleColor = isStyleASingle || isRoundB ? WHITE_HEX : z.middle;
 
   // In Style B: crown, rim, bottom border piping, and side-swag strings share one color group (z.crown)
@@ -1153,15 +1172,15 @@ export function buildSideViewInnerSvg(state) {
       ${renderVerticalE08Drop(rightX - 6, topY + 52, 0.88, WHITE_HEX)}
     </g>`;
 
-    // 4. Side swag dots — separated from lines so they can be colored independently
-    content += `<g class="paint-zone" data-zone="swags">${renderTinyNozzle3Border(
+    // 4. Side swag pearls — locked to white pearl finish
+    content += `<g>${renderTinyNozzle3Border(
       stringAnchors,
       32,
       -1,
       false,
-      swagColor,
+      WHITE_HEX,
       1.05,
-      { includeStrands: false, includeDots: true }
+      { includeStrands: false, includeDots: true, pearlMode: true }
     )}</g>`;
   } else {
     content += '<g class="paint-zone" data-zone="swags">';
