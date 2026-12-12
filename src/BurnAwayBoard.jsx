@@ -31,7 +31,9 @@ import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
 import SwatchSidebar from './components/SwatchSidebar.jsx';
 
-const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
+// Style B: crown, rim, bottom border piping & side-swag strings share one color group;
+// side-swag dots ('swags') are colored independently; body, middle, upper swag & shells stay white.
+const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'bottom']);
 const STYLE_B_LOCKED_WHITE_IDS = new Set(['base', 'middle']);
 const STYLE_B_LOCKED_SHELL_KEYS = new Set(['crownStyle', 'middleStyle', 'rimStyle']);
 
@@ -64,6 +66,8 @@ export default function BurnAwayBoard() {
       ? WHITE_HEX
       : state.zones.base;
   const effectiveMiddleColor = isStyleASingle || isRoundB ? WHITE_HEX : state.zones.middle;
+  const effectiveRimColor = isRoundB ? state.zones.crown : state.zones.rim;
+  const effectiveBottomColor = isRoundB ? state.zones.crown : state.zones.bottom;
   const effectiveSwagColor = isStyleASingle ? WHITE_HEX : state.zones.swags;
 
   const effectiveZones = useMemo(
@@ -71,9 +75,18 @@ export default function BurnAwayBoard() {
       ...state.zones,
       base: effectiveBaseColor,
       middle: effectiveMiddleColor,
+      rim: effectiveRimColor,
+      bottom: effectiveBottomColor,
       swags: effectiveSwagColor,
     }),
-    [state.zones, effectiveBaseColor, effectiveMiddleColor, effectiveSwagColor]
+    [
+      state.zones,
+      effectiveBaseColor,
+      effectiveMiddleColor,
+      effectiveRimColor,
+      effectiveBottomColor,
+      effectiveSwagColor,
+    ]
   );
 
   const renderState = useMemo(
@@ -95,10 +108,10 @@ export default function BurnAwayBoard() {
   const extraColorCount = isStyleAMulti ? Math.max(0, tintedColors.length - 1) : 0;
   const extraColorCost = extraColorCount * STYLE_A_EXTRA_COLOR_PRICE;
   const isMultiColor = useMemo(() => {
-    if (isStyleASingle || isRoundB) return false;
+    if (isStyleASingle) return false;
     if (isStyleAMulti) return true;
     return isMultiColorZones(effectiveZones);
-  }, [isStyleASingle, isRoundB, isStyleAMulti, effectiveZones]);
+  }, [isStyleASingle, isStyleAMulti, effectiveZones]);
 
   // Initialize pricing early before any dependent callbacks or hooks
   const pricing = useMemo(
@@ -257,6 +270,7 @@ export default function BurnAwayBoard() {
         if (STYLE_B_LOCKED_WHITE_IDS.has(zoneId)) {
           return prev;
         }
+        // Group 1: crown, rim, bottom border piping & side-swag strings
         if (STYLE_B_GROUPED_IDS.has(zoneId)) {
           return {
             ...prev,
@@ -266,8 +280,19 @@ export default function BurnAwayBoard() {
               middle: WHITE_HEX,
               crown: prev.activeColor,
               rim: prev.activeColor,
-              swags: prev.activeColor,
               bottom: prev.activeColor,
+            },
+          };
+        }
+        // Group 2: side-swag dots (colored independently from strings)
+        if (zoneId === 'swags') {
+          return {
+            ...prev,
+            zones: {
+              ...prev.zones,
+              base: WHITE_HEX,
+              middle: WHITE_HEX,
+              swags: prev.activeColor,
             },
           };
         }
@@ -416,7 +441,10 @@ export default function BurnAwayBoard() {
             middle: WHITE_HEX,
             crown: groupedColor,
             rim: groupedColor,
-            swags: groupedColor,
+            swags:
+              prev.zones.swags && prev.zones.swags.toLowerCase() !== WHITE_HEX.toLowerCase()
+                ? prev.zones.swags
+                : groupedColor,
             bottom: groupedColor,
           },
         };
@@ -470,7 +498,10 @@ export default function BurnAwayBoard() {
           middle: WHITE_HEX,
           crown: groupedColor,
           rim: groupedColor,
-          swags: groupedColor,
+          swags:
+            prev.zones.swags && prev.zones.swags.toLowerCase() !== WHITE_HEX.toLowerCase()
+              ? prev.zones.swags
+              : groupedColor,
           bottom: groupedColor,
         },
       };
@@ -665,7 +696,14 @@ export default function BurnAwayBoard() {
         extraColorCount,
         addons: {
           flower: state.addons.flower,
+          flowerColorMode: state.addons.flower ? state.addons.flowerColorMode || 'single' : null,
+          flowerColor1: state.addons.flower ? getColorName(state.addons.flowerColor1) : null,
+          flowerColor2:
+            state.addons.flower && state.addons.flowerColorMode === 'double'
+              ? getColorName(state.addons.flowerColor2)
+              : null,
           bow: state.addons.bow,
+          bowColor: state.addons.bow ? getColorName(state.addons.bowColor) : null,
           plaque: state.addons.plaque,
           alphabetLetters: state.addons.alphabet ? pricing.letterCount : 0,
           caramel: state.addons.caramel,
@@ -678,7 +716,9 @@ export default function BurnAwayBoard() {
           { label: getText(lang, 'wixTopDesign'), value: topLayerSummary },
           {
             label: getText(lang, 'wixColours'),
-            value: `Base ${getColorName(effectiveBaseColor)} / Crown ${getColorName(state.zones.crown)} / Middle ${getColorName(effectiveMiddleColor)} / Rim ${getColorName(state.zones.rim)} / Bottom ${getColorName(state.zones.bottom)} / Swags ${getColorName(effectiveSwagColor)}`,
+            value: isRoundB
+              ? `Body, Upper Swag & Shells ${getColorName(WHITE_HEX)} / Crown, Rim, Border & Strings ${getColorName(state.zones.crown)} / Side Swag Dots ${getColorName(effectiveSwagColor)}`
+              : `Base ${getColorName(effectiveBaseColor)} / Crown ${getColorName(state.zones.crown)} / Middle ${getColorName(effectiveMiddleColor)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)} / Swags ${getColorName(effectiveSwagColor)}`,
           },
           {
             label: getText(lang, 'wixAddons'),
@@ -710,17 +750,20 @@ export default function BurnAwayBoard() {
     lang,
     activeFlavour,
     shapeTitle,
+    isRoundB,
     state.size,
     state.shape,
     state.addons.flower,
+    state.addons.flowerColorMode,
+    state.addons.flowerColor1,
+    state.addons.flowerColor2,
     state.addons.bow,
+    state.addons.bowColor,
     state.addons.plaque,
     state.addons.alphabet,
     state.addons.caramel,
     state.addons.ganache,
     state.zones.crown,
-    state.zones.rim,
-    state.zones.bottom,
     pricing.total,
     pricing.letterCount,
     pricing.addonLabels,
@@ -729,6 +772,8 @@ export default function BurnAwayBoard() {
     topLayerSummary,
     effectiveBaseColor,
     effectiveMiddleColor,
+    effectiveRimColor,
+    effectiveBottomColor,
     effectiveSwagColor,
   ]);
 
