@@ -28,9 +28,11 @@ export default function StepsAccordion({
   pricing,
   activeFlavour,
   isRoundA,
+  isRoundB = false,
   isStyleASingle,
   isStyleAMulti,
   isNozzleLocked,
+  lockedShellKeys,
   isMultiColor,
   tintedColors,
   extraColorCount,
@@ -64,6 +66,11 @@ export default function StepsAccordion({
 
   const activeLayerMeta =
     BORDER_LAYER_TABS.find((t) => t.key === activeBorderTab) || BORDER_LAYER_TABS[0];
+
+  const isLayerLocked = (layerKey) =>
+    isNozzleLocked || (isRoundB && Boolean(lockedShellKeys?.has(layerKey)));
+
+  const activeLayerLocked = isLayerLocked(activeLayerMeta.key);
 
   const getLayerLabel = (zoneId, fallback) => {
     const map = {
@@ -428,7 +435,7 @@ export default function StepsAccordion({
               <div className="flex items-center justify-between gap-1.5 flex-wrap">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-taupe inline-flex items-center gap-1">
                   <span>{getText(lang, 'nozzleStyleLabel')}</span>
-                  {isNozzleLocked && (
+                  {activeLayerLocked && (
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-cream border border-sand text-[9px] font-semibold text-espresso normal-case">
                       <Lock className="w-2.5 h-2.5 text-terracotta" />
                       {getText(lang, 'shellFixedBadge')}
@@ -436,15 +443,16 @@ export default function StepsAccordion({
                   )}
                 </span>
                 <span className="text-[10px] font-mono text-terracotta font-semibold">
-                  {getBorderMeta(isNozzleLocked ? 'shell' : state[activeLayerMeta.key]).name} (
-                  {getBorderMeta(isNozzleLocked ? 'shell' : state[activeLayerMeta.key]).nozzle})
+                  {getBorderMeta(activeLayerLocked ? 'shell' : state[activeLayerMeta.key]).name} (
+                  {getBorderMeta(activeLayerLocked ? 'shell' : state[activeLayerMeta.key]).nozzle})
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5">
                 {BORDER_LAYER_TABS.map((tab) => {
                   const isActive = activeBorderTab === tab.key;
-                  const meta = getBorderMeta(isNozzleLocked ? 'shell' : state[tab.key]);
+                  const tabLocked = isLayerLocked(tab.key);
+                  const meta = getBorderMeta(tabLocked ? 'shell' : state[tab.key]);
                   const dotColor =
                     tab.zoneId === 'middle' ? effectiveMiddleColor : state.zones[tab.zoneId];
                   const tabLabel = getLayerLabel(tab.zoneId, tab.label);
@@ -461,7 +469,10 @@ export default function StepsAccordion({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold truncate">{tabLabel}</span>
+                        <span className="text-[10px] font-bold truncate inline-flex items-center gap-1">
+                          {tabLocked && <Lock className="w-2.5 h-2.5 shrink-0 opacity-80" />}
+                          <span className="truncate">{tabLabel}</span>
+                        </span>
                         <span
                           className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
                           style={{ background: dotColor }}
@@ -481,12 +492,12 @@ export default function StepsAccordion({
 
               <div
                 className={`grid grid-cols-4 gap-1.5 ${
-                  isNozzleLocked ? 'opacity-55 pointer-events-none select-none' : ''
+                  activeLayerLocked ? 'opacity-55 pointer-events-none select-none' : ''
                 }`}
-                aria-disabled={isNozzleLocked}
+                aria-disabled={activeLayerLocked}
               >
                 {BORDER_STYLES.map((b) => {
-                  const active = (isNozzleLocked ? 'shell' : state[activeLayerMeta.key]) === b.id;
+                  const active = (activeLayerLocked ? 'shell' : state[activeLayerMeta.key]) === b.id;
                   const thumbColor =
                     activeLayerMeta.zoneId === 'middle'
                       ? effectiveMiddleColor
@@ -495,7 +506,7 @@ export default function StepsAccordion({
                     <button
                       key={b.id}
                       type="button"
-                      disabled={isNozzleLocked}
+                      disabled={activeLayerLocked}
                       onClick={() =>
                         setState((prev) => ({
                           ...prev,
@@ -531,7 +542,7 @@ export default function StepsAccordion({
                   onClick={onApplySingleColorPreset}
                   className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 text-[10px] font-semibold text-espresso transition"
                 >
-                  {isStyleASingle
+                  {isStyleASingle || isRoundB
                     ? getText(lang, 'paintGroupedBtn', activeColorLabel)
                     : getText(lang, 'paintAllBtn', activeColorLabel)}
                 </button>
@@ -586,6 +597,63 @@ export default function StepsAccordion({
                     </div>
                   </div>
                 </div>
+              ) : isRoundB ? (
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onPaintZone('crown')}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-[11px] font-bold text-espresso">
+                        {lang === 'zh-HK'
+                          ? '群組唧花顏色（頂冠／邊緣／側邊垂飾／底邊）'
+                          : 'Grouped Piping (Crown, Rim, Side Swags & Border)'}
+                      </span>
+                      <span className="block text-[9px] text-taupe">
+                        {lang === 'zh-HK'
+                          ? '點選以同步套用至四個唧花區域'
+                          : 'Tap to paint all 4 piping zones together'}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-mono text-espresso font-semibold">
+                        {crownColorLabel}
+                      </span>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-espresso/20"
+                        style={{ background: state.zones.crown }}
+                      />
+                    </span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                        <Lock className="w-2.5 h-2.5 shrink-0" />
+                        <span>
+                          {lang === 'zh-HK' ? '蛋糕底色（白色）' : 'Base (White)'}
+                        </span>
+                      </span>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                        style={{ background: WHITE_HEX }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                        <Lock className="w-2.5 h-2.5 shrink-0" />
+                        <span>
+                          {lang === 'zh-HK' ? '中層唧花（白色）' : 'Middle (White)'}
+                        </span>
+                      </span>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                        style={{ background: WHITE_HEX }}
+                      />
+                    </div>
+                  </div>
+                </div>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
                   {ZONES.map((z) => {
@@ -618,7 +686,7 @@ export default function StepsAccordion({
                     cost: extraColorCost,
                   })}
                 </p>
-              ) : !isStyleASingle && isMultiColor ? (
+              ) : !isStyleASingle && !isRoundB && isMultiColor ? (
                 <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
                   {getText(lang, 'multiColorInquireNote')}
                 </p>
