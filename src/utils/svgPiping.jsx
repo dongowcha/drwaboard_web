@@ -513,20 +513,105 @@ function renderBow(x, y, scale, color) {
     </g>`;
 }
 
-function renderFlower(x, y, r, color) {
-  const dark = shadeHex(color, -16);
-  let petals = '';
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    petals += `<circle cx="${(Math.cos(a) * r * 0.72).toFixed(1)}" cy="${(Math.sin(a) * r * 0.72).toFixed(1)}" r="${(r * 0.64).toFixed(1)}" fill="${color}" stroke="${dark}" stroke-width="0.6"/>`;
+const FLOWER_VARIANT_PATTERN = ['pink', 'cream', 'pink', 'pink', 'cream'];
+
+function renderMiniBloom(x, y, variant = 'pink', scale = 1, rotDeg = 0) {
+  const tx = Number(x).toFixed(1);
+  const ty = Number(y).toFixed(1);
+  const sc = Number(scale).toFixed(2);
+  const rot = Number(rotDeg).toFixed(1);
+
+  if (variant === 'cream') {
+    return `
+      <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
+        <ellipse cx="0.8" cy="1.6" rx="7.2" ry="6.2" fill="rgba(74, 48, 42, 0.16)"/>
+        <circle cx="-3.3" cy="-2.0" r="3.0" fill="#DCE6C6"/>
+        <circle cx="3.2" cy="-1.8" r="2.9" fill="#E6EED4"/>
+        <circle cx="0.2" cy="-3.7" r="2.8" fill="#F4F5E6"/>
+        <circle cx="-3.5" cy="1.9" r="2.9" fill="#EEF2DF"/>
+        <circle cx="3.3" cy="2.0" r="3.0" fill="#DCE6C6"/>
+        <circle cx="0.0" cy="3.4" r="2.8" fill="#F3F4E4"/>
+        <circle cx="-1.3" cy="-0.5" r="2.7" fill="#FAFBF2"/>
+        <circle cx="1.7" cy="0.4" r="2.5" fill="#F6F7EA"/>
+        <circle cx="0.1" cy="-0.1" r="1.3" fill="#C9D8AD" opacity="0.88"/>
+      </g>`;
   }
+
   return `
-    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
-      <ellipse cx="${(-r * 1.15).toFixed(1)}" cy="${(r * 0.45).toFixed(1)}" rx="${(r * 0.68).toFixed(1)}" ry="${(r * 0.34).toFixed(1)}" fill="#9BB899" transform="rotate(-24)"/>
-      <ellipse cx="${(r * 1.15).toFixed(1)}" cy="${(r * 0.45).toFixed(1)}" rx="${(r * 0.68).toFixed(1)}" ry="${(r * 0.34).toFixed(1)}" fill="#9BB899" transform="rotate(24)"/>
-      ${petals}
-      <circle cx="0" cy="0" r="${(r * 0.4).toFixed(1)}" fill="#F6D55C" stroke="#D9A938" stroke-width="0.4"/>
+    <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
+      <ellipse cx="0.9" cy="1.8" rx="8.4" ry="7.1" fill="rgba(74, 48, 42, 0.18)"/>
+      <g fill="#F29B91" stroke="#E07E74" stroke-width="0.45">
+        <circle cx="0" cy="-4.8" r="3.2"/>
+        <circle cx="4.2" cy="-2.5" r="3.2"/>
+        <circle cx="4.4" cy="2.2" r="3.2"/>
+        <circle cx="0.2" cy="4.8" r="3.2"/>
+        <circle cx="-4.3" cy="2.4" r="3.2"/>
+        <circle cx="-4.3" cy="-2.4" r="3.2"/>
+      </g>
+      <g fill="#F9B8AE">
+        <circle cx="0" cy="-3.0" r="2.4"/>
+        <circle cx="2.7" cy="-1.3" r="2.3"/>
+        <circle cx="2.5" cy="1.9" r="2.3"/>
+        <circle cx="-0.2" cy="2.9" r="2.3"/>
+        <circle cx="-2.7" cy="1.6" r="2.3"/>
+        <circle cx="-2.6" cy="-1.5" r="2.3"/>
+      </g>
+      <circle cx="0" cy="0" r="2.2" fill="#FDE0D9"/>
+      <circle cx="0.3" cy="0.3" r="1.1" fill="#DF7A6F" opacity="0.72"/>
     </g>`;
+}
+
+function renderTopViewFlowers(cx, cy, isHeart) {
+  const pts = isHeart
+    ? sampleHeartPath(cx, cy + 4, 6.72, 24)
+    : sampleCirclePath(cx, cy, 108, 26);
+
+  const items = pts.map((p, i) => {
+    const variant = FLOWER_VARIANT_PATTERN[i % FLOWER_VARIANT_PATTERN.length];
+    const radialNudge = i % 3 === 0 ? 2.6 : i % 3 === 1 ? -2.2 : 0.4;
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const fx = p.x + (dx / dist) * radialNudge;
+    const fy = p.y + (dy / dist) * radialNudge;
+    const baseScale = isHeart ? 0.88 : 0.96;
+    const scale =
+      variant === 'pink'
+        ? baseScale + (i % 3) * 0.08
+        : baseScale - 0.08 + (i % 2) * 0.08;
+    const rot = (i * 53) % 360;
+    return renderMiniBloom(fx, fy, variant, scale, rot);
+  });
+
+  return `<g class="addon-flowers-top" pointer-events="none">${items.join('')}</g>`;
+}
+
+function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB }) {
+  const topCrownY = topY - stackStep * 2 + 1;
+  const topPts = sampleSideArc(leftX + 5, rightX - 5, topCrownY, 2.5, 12);
+  const bottomPts = sampleSideArc(leftX + 4, rightX - 4, botY + 1, isRoundB ? 5 : 6, 12);
+
+  const topBlooms = topPts.map((p, i) => {
+    const u = i / (topPts.length - 1);
+    const depth = Math.sin(u * Math.PI);
+    const variant = FLOWER_VARIANT_PATTERN[i % FLOWER_VARIANT_PATTERN.length];
+    const staggerY = i % 2 === 0 ? -2.0 : 1.4;
+    const scale = (variant === 'pink' ? 0.94 : 0.84) * (0.78 + depth * 0.24);
+    const rot = (i * 39) % 360;
+    return renderMiniBloom(p.x, p.y + staggerY, variant, scale, rot);
+  });
+
+  const bottomBlooms = bottomPts.map((p, i) => {
+    const u = i / (bottomPts.length - 1);
+    const depth = Math.sin(u * Math.PI);
+    const variant = FLOWER_VARIANT_PATTERN[(i + 2) % FLOWER_VARIANT_PATTERN.length];
+    const staggerY = i % 2 === 0 ? 1.4 : -1.6;
+    const scale = (variant === 'pink' ? 0.94 : 0.84) * (0.8 + depth * 0.22);
+    const rot = (i * 61) % 360;
+    return renderMiniBloom(p.x, p.y + staggerY, variant, scale, rot);
+  });
+
+  return `<g class="addon-flowers-side" pointer-events="none">${topBlooms.join('')}${bottomBlooms.join('')}</g>`;
 }
 
 function renderCalendarSvg(calendar, cx, cy, isHeart) {
@@ -617,10 +702,15 @@ export function buildTopViewInnerSvg(state) {
   const cy = 176;
   const isHeart = state.shape === 'heart';
   const isRoundA = !isHeart && state.pipingStyle === 'A';
+  const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
 
-  const baseColor = isStyleASingle ? getPaleBaseColor(z.crown) : z.base;
-  const crownStyle = isRoundA ? 'shell' : state.crownStyle;
+  const baseColor = isStyleASingle
+    ? getPaleBaseColor(z.crown)
+    : isRoundB
+      ? WHITE_HEX
+      : z.base;
+  const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
 
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -13);
   const baseDark = shadeHex(baseColor, -11);
@@ -664,7 +754,7 @@ export function buildTopViewInnerSvg(state) {
 
   if (!isHeart) {
     content += `<circle ${
-      isStyleASingle ? '' : 'class="paint-zone" data-zone="base"'
+      isStyleASingle || isRoundB ? '' : 'class="paint-zone" data-zone="base"'
     } cx="${cx}" cy="${cy}" r="118" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
 
     content += renderStyledBorder({
@@ -738,11 +828,7 @@ export function buildTopViewInnerSvg(state) {
   content += '</g>';
 
   if (state.addons.flower) {
-    const fCol = shadeHex(z.crown, -7);
-    content += renderFlower(cx - 72, cy - 68, 8.8, fCol);
-    content += renderFlower(cx + 76, cy - 60, 7.6, '#FFFDF7');
-    content += renderFlower(cx + 68, cy + 72, 8.8, fCol);
-    content += renderFlower(cx - 74, cy + 68, 7.2, '#FCE5EC');
+    content += renderTopViewFlowers(cx, cy, isHeart);
   }
   if (state.addons.bow) {
     content += renderBow(cx, cy + (isHeart ? 98 : 110), 0.95, state.addons.bowColor);
@@ -782,13 +868,17 @@ export function buildSideViewInnerSvg(state) {
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
 
-  const baseColor = isStyleASingle ? getPaleBaseColor(z.crown) : z.base;
+  const baseColor = isStyleASingle
+    ? getPaleBaseColor(z.crown)
+    : isRoundB
+      ? WHITE_HEX
+      : z.base;
   const swagColor = isStyleASingle ? WHITE_HEX : z.swags;
-  const middleColor = isStyleASingle ? WHITE_HEX : z.middle;
+  const middleColor = isStyleASingle || isRoundB ? WHITE_HEX : z.middle;
 
-  const crownStyle = isRoundA ? 'shell' : state.crownStyle;
-  const middleStyle = isRoundA ? 'shell' : state.middleStyle;
-  const rimStyle = isRoundA ? 'shell' : state.rimStyle;
+  const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
+  const middleStyle = isRoundA || isRoundB ? 'shell' : state.middleStyle;
+  const rimStyle = isRoundA || isRoundB ? 'shell' : state.rimStyle;
   const bottomBorderStyle = isRoundA ? 'shell' : state.bottomBorderStyle;
 
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -14);
@@ -832,7 +922,7 @@ export function buildSideViewInnerSvg(state) {
       </g>`;
   } else {
     content += `
-      <path ${isStyleASingle ? '' : 'class="paint-zone" data-zone="base"'}
+      <path ${isStyleASingle || isRoundB ? '' : 'class="paint-zone" data-zone="base"'}
         d="M ${leftX} ${topY} L ${rightX} ${topY} L ${rightX} ${botY} Q 180 ${botY + 11} ${leftX} ${botY} Z"
         fill="url(#sideBodyGrad)" stroke="${baseDark}" stroke-width="1.5"/>`;
   }
@@ -914,7 +1004,7 @@ export function buildSideViewInnerSvg(state) {
     placement: 'side-top',
     color: middleColor,
     zoneId: 'middle',
-    interactive: !isStyleASingle,
+    interactive: !isStyleASingle && !isRoundB,
     leftX,
     rightX,
     y: topY + 2 - stackStep,
@@ -958,13 +1048,12 @@ export function buildSideViewInnerSvg(state) {
     unitScale: layerScale,
   });
 
+  if (state.addons.flower) {
+    content += renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB });
+  }
   if (state.addons.bow) {
     content += renderBow(leftX + cakeW * 0.25, topY + 46, 0.9, state.addons.bowColor);
     content += renderBow(rightX - cakeW * 0.25, topY + 46, 0.9, state.addons.bowColor);
-  }
-  if (state.addons.flower) {
-    content += renderFlower(leftX + 14, topY - stackStep * 2 - 4, 7.4, shadeHex(z.crown, -7));
-    content += renderFlower(rightX - 14, topY - stackStep * 2 - 4, 7.4, '#FFFDF7');
   }
   if (state.addons.plaque) {
     content += `
