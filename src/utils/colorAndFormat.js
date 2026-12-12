@@ -1,6 +1,8 @@
 import {
   BORDER_STYLES,
   BUTTERCREAM_PALETTE,
+  FLOWER_DOUBLE_PRICE,
+  FLOWER_SINGLE_PRICE,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   STYLE_A_FIXED_NOZZLES,
@@ -10,6 +12,11 @@ import {
 import { getText } from '../i18n/translations.js';
 
 export const EXTRA_COLOR_NAMES = {
+  '#ffffff': 'White',
+  '#f7c8d6': 'Baby Pink',
+  '#fce9a8': 'Pastel Yellow',
+  '#bfddf0': 'Antarctic Sea',
+  '#d8c2e8': 'Lilac',
   '#5a463f': 'Warm Cocoa',
   '#2b2623': 'Espresso Ink',
   '#3b312c': 'Dark Espresso',
@@ -23,6 +30,13 @@ export const EXTRA_COLOR_NAMES = {
   '#e88da1': 'Blush Rose',
   '#7fa8d9': 'Sky Blue',
   '#a87cc9': 'Orchid Lilac',
+  '#9c3d28': 'Burnt Sienna',
+  '#4f2e21': 'Dark Roast Cacao',
+  '#2e4a3e': 'Pine Forest',
+  '#2a476e': 'Midnight Cobalt',
+  '#5d3f7a': 'Royal Aubergine',
+  '#b8863b': 'Antique Ochre',
+  '#6e655f': 'Warm Charcoal',
 };
 
 export function tintWithWhite(hex, ratio = 0.68) {
@@ -122,6 +136,9 @@ export function createDefaultState() {
     burnPct: 0,
     addons: {
       flower: false,
+      flowerColorMode: 'single',
+      flowerColor1: '#F7C8D6',
+      flowerColor2: WHITE_HEX,
       bow: false,
       bowColor: '#D98FA0',
       plaque: false,
@@ -173,6 +190,7 @@ export function getColorName(hex) {
   const found = BUTTERCREAM_PALETTE.find((p) => p.hex.toLowerCase() === target);
   if (found) return found.name;
   if (PALE_PALETTE_NAMES[target]) return PALE_PALETTE_NAMES[target];
+  if (EXTRA_COLOR_NAMES[target]) return EXTRA_COLOR_NAMES[target];
   return target.toUpperCase();
 }
 
@@ -301,10 +319,24 @@ export function calculateCakePricing(state, extraColorCount, extraColorCost, tin
   }
 
   if (state.addons.flower) {
-    total += 60;
-    items.push({ label: getText(lang, 'flowerAddon'), amount: 60 });
-    addonLabels.push(getText(lang, 'flowerAddonWithPrice'));
+    const isDoubleFlower = state.addons.flowerColorMode === 'double';
+    const flowerPrice = isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
+    total += flowerPrice;
+
+    const c1Label = formatColorLabel(state.addons.flowerColor1 || '#F7C8D6');
+    const c2Label = formatColorLabel(state.addons.flowerColor2 || WHITE_HEX);
+    const flowerItemLabel = isDoubleFlower
+      ? lang === 'zh-HK'
+        ? `鮮花裝飾 — 雙色（${c1Label} + ${c2Label}）`
+        : `Flower Decoration — Double Color (${c1Label} + ${c2Label})`
+      : lang === 'zh-HK'
+        ? `鮮花裝飾 — 單色（${c1Label}）`
+        : `Flower Decoration — Single Color (${c1Label})`;
+
+    items.push({ label: flowerItemLabel, amount: flowerPrice });
+    addonLabels.push(`${flowerItemLabel} (+HK$${flowerPrice})`);
   }
+
   if (state.addons.bow) {
     total += 40;
     const bowColorLabel = formatColorLabel(state.addons.bowColor);
