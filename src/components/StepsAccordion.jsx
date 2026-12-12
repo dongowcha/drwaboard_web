@@ -366,8 +366,8 @@ export default function StepsAccordion({
                       </div>
                       <p className="text-[10px] text-taupe mt-0.5 leading-snug">
                         {lang === 'zh-HK'
-                          ? '頂冠、邊緣及底邊同色；蛋糕身與下層垂飾配淺色，中層及上層垂飾為白色'
-                          : 'Crown, rim & bottom match; auto pale body & lower swag, white middle & upper swag'}
+                          ? '頂冠、邊緣及底邊同色；蛋糕底色、中層唧花及上層垂飾鎖定白色'
+                          : 'Crown, rim & bottom match; cake base, middle piping & upper swags locked white'}
                       </p>
                     </button>
 
@@ -694,32 +694,14 @@ export default function StepsAccordion({
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                  {isHeartSingle ? (
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-taupe truncate">
                         <Lock className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">
-                          {isHeartSingle
-                            ? lang === 'zh-HK'
-                              ? '蛋糕身及下層垂飾'
-                              : 'Body & Lower Swag'
-                            : getText(lang, 'autoPaleLabel')}
-                        </span>
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: effectiveBaseColor }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
-                        <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">
-                          {isHeartSingle
-                            ? lang === 'zh-HK'
-                              ? '中層及上層垂飾'
-                              : 'Mid & Upper Swag'
-                            : getText(lang, 'midAndSwagsLabel')}
+                          {lang === 'zh-HK'
+                            ? '蛋糕底色、中層唧花及上層垂飾（白色）'
+                            : 'Cake Base, Middle Piping & Upper Swags (White)'}
                         </span>
                       </span>
                       <span
@@ -727,7 +709,30 @@ export default function StepsAccordion({
                         style={{ background: WHITE_HEX }}
                       />
                     </div>
-                  </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{getText(lang, 'autoPaleLabel')}</span>
+                        </span>
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                          style={{ background: effectiveBaseColor }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{getText(lang, 'midAndSwagsLabel')}</span>
+                        </span>
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                          style={{ background: WHITE_HEX }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : isRoundB ? (
                 <div className="space-y-1.5">
