@@ -899,11 +899,10 @@ export function buildTopViewInnerSvg(state) {
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
-  const isSingleColorMode = isStyleASingle || isHeartSingle;
 
-  const baseColor = isSingleColorMode
+  const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
-    : isRoundB
+    : isRoundB || isHeartSingle
       ? WHITE_HEX
       : z.base;
   const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
@@ -1068,9 +1067,9 @@ export function buildSideViewInnerSvg(state) {
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
   const isSingleColorMode = isStyleASingle || isHeartSingle;
 
-  const baseColor = isSingleColorMode
+  const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
-    : isRoundB
+    : isRoundB || isHeartSingle
       ? WHITE_HEX
       : z.base;
   const swagColor = isSingleColorMode || isRoundB ? WHITE_HEX : z.swags;
@@ -1219,7 +1218,7 @@ export function buildSideViewInnerSvg(state) {
   } else {
     // Heart shape cake:
     // - Upper side swag (tier1) grouped with middle piping ('middle') -> locked white in Single Color
-    // - Lower side swag (tier2) grouped with cake body ('base') -> auto pale tint in Single Color
+    // - Lower side swag (tier2) grouped with cake body ('base') -> locked white in Single Color
     const tier1 = [
       { x: leftX + 2, y: topY + 20 },
       { x: 180, y: topY + 24 },
