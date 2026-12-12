@@ -101,12 +101,13 @@ export const BUTTERCREAM_PALETTE = [
   { name: 'Lilac Dream', hex: '#D8C4EC' },
   { name: 'Lavender', hex: '#B39CD0' },
   { hex: '#5D3F7A', name: 'Royal Aubergine' },
-  { hex: '#4F2E21', name: 'Dark Roast Cacao' },
+  { name: 'Espresso', hex: '#3B3430' },
+  
       
   { name: 'Berry Rose', hex: '#C94C5A' },
   { name: 'Burgundy', hex: '#82314A' },
   { hex: '#9C3D28', name: 'Burnt Sienna' },
-  { name: 'Espresso', hex: '#3B3430' },
+  { hex: '#4F2E21', name: 'Dark Roast Cacao' },
 
   
  
