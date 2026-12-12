@@ -777,11 +777,11 @@ function renderTopViewFlowers(cx, cy, isHeart, addons) {
   return `<g class="addon-flowers-top" pointer-events="none">${items.join('')}</g>`;
 }
 
-function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, isRoundB, addons }) {
+function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, addons }) {
   const [color1, color2] = getFlowerColorsFromAddons(addons);
   const topCrownY = topY - stackStep * 2 + 1;
   const topPts = sampleSideArc(leftX + 5, rightX - 5, topCrownY, 2.5, 12);
-  const bottomPts = sampleSideArc(leftX + 4, rightX - 4, botY + 1, isRoundB ? 5 : 6, 12);
+  const bottomPts = sampleSideArc(leftX + 4, rightX - 4, botY + 1, 6, 12);
 
   const topBlooms = topPts.map((p, i) => {
     const u = i / (topPts.length - 1);
@@ -1082,13 +1082,14 @@ export function buildSideViewInnerSvg(state) {
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -14);
   const baseDark = shadeHex(baseColor, -11);
 
-  const cakeW = isRoundB ? 184 : 204;
-  const cakeH = isRoundB ? 136 : 120;
+  // Unified cake dimensions and height across Style A and Style B
+  const cakeW = 204;
+  const cakeH = 120;
   const leftX = 180 - cakeW / 2;
   const rightX = 180 + cakeW / 2;
-  const topY = isRoundB ? 122 : 136;
+  const topY = 136;
   const botY = topY + cakeH;
-  const stackStep = isRoundB ? 14 : 13;
+  const stackStep = 13;
 
   let content = `
     <defs>
@@ -1158,7 +1159,7 @@ export function buildSideViewInnerSvg(state) {
     const upperRibbonColor = WHITE_HEX;
     const upperRibbonDark = shadeHex(upperRibbonColor, -18);
     const upperRibbonLight = shadeHex(upperRibbonColor, 14);
-    const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 15, 2, 4);
+    const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 14, 2, 4);
     content += '<g>';
     for (let i = 0; i < ribbonAnchors.length - 1; i++) {
       const p0 = ribbonAnchors[i];
@@ -1174,39 +1175,39 @@ export function buildSideViewInnerSvg(state) {
     content += '</g>';
 
     const stringAnchors = [
-      { x: leftX + 3, y: topY + 52 },
-      { x: leftX + cakeW * 0.31, y: topY + 56 },
-      { x: leftX + cakeW * 0.69, y: topY + 56 },
-      { x: rightX - 3, y: topY + 52 },
+      { x: leftX + 3, y: topY + 48 },
+      { x: leftX + cakeW * 0.31, y: topY + 52 },
+      { x: leftX + cakeW * 0.69, y: topY + 52 },
+      { x: rightX - 3, y: topY + 48 },
     ];
 
     // 2. Side swag string lines — grouped with crown, rim, and bottom border piping
     content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
       stringAnchors,
-      32,
+      30,
       -1,
       false,
       z.crown,
-      1.05,
+      1.02,
       { includeStrands: true, includeDots: false }
     )}</g>`;
 
     // 3. Shells between strings — grouped with cake body, locked to white
     content += `<g>
-      ${renderVerticalE08Drop(leftX + 6, topY + 52, 0.88, WHITE_HEX)}
-      ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 56, 1.0, WHITE_HEX)}
-      ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 56, 1.0, WHITE_HEX)}
-      ${renderVerticalE08Drop(rightX - 6, topY + 52, 0.88, WHITE_HEX)}
+      ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
+      ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, WHITE_HEX)}
+      ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 52, 0.94, WHITE_HEX)}
+      ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, WHITE_HEX)}
     </g>`;
 
     // 4. Side swag pearls — locked to white pearl finish
     content += `<g>${renderTinyNozzle3Border(
       stringAnchors,
-      32,
+      30,
       -1,
       false,
       WHITE_HEX,
-      1.05,
+      1.02,
       { includeStrands: false, includeDots: true, pearlMode: true }
     )}</g>`;
   } else {
@@ -1226,7 +1227,7 @@ export function buildSideViewInnerSvg(state) {
     content += '</g>';
   }
 
-  const layerScale = isRoundB ? 0.98 : 0.95;
+  const layerScale = 0.95;
 
   content += renderStyledBorder({
     style: rimStyle,
@@ -1276,7 +1277,7 @@ export function buildSideViewInnerSvg(state) {
     leftX,
     rightX,
     y: botY + 2,
-    sag: isRoundB ? 5 : 6,
+    sag: 6,
     unitScale: layerScale,
   });
 
@@ -1287,7 +1288,6 @@ export function buildSideViewInnerSvg(state) {
       topY,
       botY,
       stackStep,
-      isRoundB,
       addons: state.addons,
     });
   }
@@ -1296,7 +1296,7 @@ export function buildSideViewInnerSvg(state) {
     const tailReach = botY - bowY + 16;
     content += renderShoulderSatinBow(leftX + 1, bowY - 4, -1, state.addons.bowColor, tailReach);
     content += renderShoulderSatinBow(rightX - 1, bowY - 4, 1, state.addons.bowColor, tailReach);
-    content += renderFrontSatinBow(180, bowY, isRoundB ? 1.02 : 1.08, state.addons.bowColor, tailReach);
+    content += renderFrontSatinBow(180, bowY, 1.08, state.addons.bowColor, tailReach);
   }
   if (state.addons.plaque) {
     content += `
