@@ -1211,7 +1211,9 @@ export function buildSideViewInnerSvg(state) {
       { includeStrands: false, includeDots: true, pearlMode: true }
     )}</g>`;
   } else {
-    content += '<g class="paint-zone" data-zone="swags">';
+    // Heart shape cake: separate the two side swag tiers into independent coloring groups
+    // - Upper side swag (tier1) grouped with middle piping ('middle')
+    // - Lower side swag (tier2) grouped with cake body ('base')
     const tier1 = [
       { x: leftX + 2, y: topY + 20 },
       { x: 180, y: topY + 24 },
@@ -1222,9 +1224,8 @@ export function buildSideViewInnerSvg(state) {
       { x: 180, y: topY + 64 },
       { x: rightX - 2, y: topY + 60 },
     ];
-    content += renderSwagBorder(tier1, 30, -1, false, swagColor);
-    content += renderSwagBorder(tier2, 30, -1, false, swagColor);
-    content += '</g>';
+    content += `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
+    content += `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
   }
 
   const layerScale = 0.95;
