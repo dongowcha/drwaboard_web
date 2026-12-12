@@ -220,6 +220,29 @@ export async function buildEmbeddedFontCss() {
   }
 }
 
+export function loadSvgImage(svgMarkup) {
+  return new Promise((resolve, reject) => {
+    if (typeof Image === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
+      reject(new Error('Image rendering is not supported in this environment'));
+      return;
+    }
+    const blob = new Blob([String(svgMarkup || '')], {
+      type: 'image/svg+xml;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url);
+      reject(err || new Error('Failed to load SVG image'));
+    };
+    img.src = url;
+  });
+}
+
 export function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
