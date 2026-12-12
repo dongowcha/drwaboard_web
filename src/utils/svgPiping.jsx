@@ -898,8 +898,10 @@ export function buildTopViewInnerSvg(state) {
   const isRoundA = !isHeart && state.pipingStyle === 'A';
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
+  const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
+  const isSingleColorMode = isStyleASingle || isHeartSingle;
 
-  const baseColor = isStyleASingle
+  const baseColor = isSingleColorMode
     ? getPaleBaseColor(z.crown)
     : isRoundB
       ? WHITE_HEX
@@ -960,7 +962,9 @@ export function buildTopViewInnerSvg(state) {
       cy,
     });
   } else {
-    content += `<path class="paint-zone" data-zone="base" d="${buildHeartPath(cx, cy + 4, 7.25)}" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
+    content += `<path ${
+      isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'
+    } d="${buildHeartPath(cx, cy + 4, 7.25)}" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
 
     content += renderStyledBorder({
       style: crownStyle,
@@ -1061,18 +1065,20 @@ export function buildSideViewInnerSvg(state) {
   const isRoundA = !isHeart && state.pipingStyle === 'A';
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
+  const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
+  const isSingleColorMode = isStyleASingle || isHeartSingle;
 
-  const baseColor = isStyleASingle
+  const baseColor = isSingleColorMode
     ? getPaleBaseColor(z.crown)
     : isRoundB
       ? WHITE_HEX
       : z.base;
-  const swagColor = isStyleASingle || isRoundB ? WHITE_HEX : z.swags;
-  const middleColor = isStyleASingle || isRoundB ? WHITE_HEX : z.middle;
+  const swagColor = isSingleColorMode || isRoundB ? WHITE_HEX : z.swags;
+  const middleColor = isSingleColorMode || isRoundB ? WHITE_HEX : z.middle;
 
-  // In Style B: crown, rim, bottom border piping, and side-swag strings share one color group (z.crown)
-  const rimColor = isRoundB ? z.crown : z.rim;
-  const bottomColor = isRoundB ? z.crown : z.bottom;
+  // In Style B and Single-Color modes: crown, rim, and bottom border piping share z.crown
+  const rimColor = isRoundB || isSingleColorMode ? z.crown : z.rim;
+  const bottomColor = isRoundB || isSingleColorMode ? z.crown : z.bottom;
 
   const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
   const middleStyle = isRoundA || isRoundB ? 'shell' : state.middleStyle;
@@ -1114,7 +1120,7 @@ export function buildSideViewInnerSvg(state) {
 
   if (isHeart) {
     content += `
-      <g class="paint-zone" data-zone="base">
+      <g ${isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'}>
         <path d="M ${leftX} ${topY} L ${rightX} ${topY} L ${rightX} ${botY} Q 180 ${botY + 14} ${leftX} ${botY} Z"
           fill="url(#sideBodyGrad)" stroke="${baseDark}" stroke-width="1.5"/>
         <path d="M 180 ${topY + 4} L 180 ${botY + 6}" stroke="${shadeHex(baseColor, -12)}" stroke-width="2" opacity="0.5"/>
@@ -1211,9 +1217,9 @@ export function buildSideViewInnerSvg(state) {
       { includeStrands: false, includeDots: true, pearlMode: true }
     )}</g>`;
   } else {
-    // Heart shape cake: separate the two side swag tiers into independent coloring groups
-    // - Upper side swag (tier1) grouped with middle piping ('middle')
-    // - Lower side swag (tier2) grouped with cake body ('base')
+    // Heart shape cake:
+    // - Upper side swag (tier1) grouped with middle piping ('middle') -> locked white in Single Color
+    // - Lower side swag (tier2) grouped with cake body ('base') -> auto pale tint in Single Color
     const tier1 = [
       { x: leftX + 2, y: topY + 20 },
       { x: 180, y: topY + 24 },
@@ -1224,8 +1230,12 @@ export function buildSideViewInnerSvg(state) {
       { x: 180, y: topY + 64 },
       { x: rightX - 2, y: topY + 60 },
     ];
-    content += `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
-    content += `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
+    content += isHeartSingle
+      ? `<g>${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`
+      : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
+    content += isHeartSingle
+      ? `<g>${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`
+      : `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
   }
 
   const layerScale = 0.95;
@@ -1248,7 +1258,7 @@ export function buildSideViewInnerSvg(state) {
     placement: 'side-top',
     color: middleColor,
     zoneId: 'middle',
-    interactive: !isStyleASingle && !isRoundB,
+    interactive: !isSingleColorMode && !isRoundB,
     leftX,
     rightX,
     y: topY + 2 - stackStep,
