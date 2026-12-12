@@ -36,10 +36,10 @@ export const STYLE_A_FIXED_NOZZLES = {
 };
 
 export const STYLE_B_DEFAULT_NOZZLES = {
-  crownStyle: 'closed28',
-  middleStyle: 'closedE08',
-  rimStyle: 'closed28',
-  bottomBorderStyle: 'closedE08',
+   crownStyle: 'shell',
+  middleStyle: 'shell',
+  rimStyle: 'shell',
+  bottomBorderStyle: 'shell',
 };
 
 export const STYLE_A_EXTRA_COLOR_PRICE = 20;
@@ -93,6 +93,13 @@ export const BUTTERCREAM_PALETTE = [
   { name: 'Berry Rose', hex: '#C94C5A' },
   { name: 'Burgundy', hex: '#82314A' },
   { name: 'Espresso', hex: '#3B3430' },
+  { hex: '#9C3D28', name: 'Burnt Sienna' },
+  { hex: '#4F2E21', name: 'Dark Roast Cacao' },
+  { hex: '#2E4A3E', name: 'Pine Forest' },
+  { hex: '#2A476E', name: 'Midnight Cobalt' },
+  { hex: '#5D3F7A', name: 'Royal Aubergine' },
+  { hex: '#B8863B', name: 'Antique Ochre' },
+  { hex: '#6E655F', name: 'Warm Charcoal' },
 ];
 
 export const TEXT_SWATCHES = ['#3B312C', '#C86D51', '#C94C5A', '#D67D94', '#5A7CA8', '#5E7C64', '#8A63A8', '#B8893A'];
