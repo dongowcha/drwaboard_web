@@ -22,7 +22,7 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
       </div>
 
       <div className="p-2">
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
           {BUTTERCREAM_PALETTE.map((p) => {
             const active = p.hex.toLowerCase() === activeColor.toLowerCase();
             const localizedName = getLocalizedColorName(lang, p.hex, p.name);
