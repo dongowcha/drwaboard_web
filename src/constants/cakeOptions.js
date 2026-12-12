@@ -1,3 +1,31 @@
+export const RIBBON_BOW_SWATCHES = [
+  // Top rack (left to right)
+  { hex: '#6D1B2A', name: 'Burgundy', zhName: '酒紅色' },
+  { hex: '#F4DDE3', name: 'Pearl Blush', zhName: '珍珠淡粉' },
+  { hex: '#F39EB0', name: 'Baby Pink', zhName: '嬰兒粉紅' },
+  { hex: '#EB7A8A', name: 'Coral Pink', zhName: '珊瑚粉紅' },
+  { hex: '#B8747E', name: 'Dusty Rose', zhName: '乾燥玫瑰' },
+  { hex: '#9E726D', name: 'Rose Taupe', zhName: '玫瑰可可' },
+  { hex: '#7B586E', name: 'Dusty Plum', zhName: '煙燻梅紫' },
+  { hex: '#7673B8', name: 'Periwinkle', zhName: '鳶尾藍紫' },
+  { hex: '#9D84BA', name: 'Soft Lilac', zhName: '柔霧紫丁香' },
+  { hex: '#7B92B8', name: 'Slate Blue', zhName: '霧霾藍' },
+  { hex: '#8EB3CC', name: 'Powder Blue', zhName: '粉霧天藍' },
+  { hex: '#1B3A63', name: 'Navy Blue', zhName: '深海軍藍' },
+  { hex: '#122336', name: 'Midnight Navy', zhName: '午夜藏青' },
+  // Bottom rack (left to right)
+  { hex: '#B9CDBB', name: 'Mint Sage', zhName: '薄荷鼠尾草綠' },
+  { hex: '#E8E388', name: 'Butter Yellow', zhName: '奶油淡黃' },
+  { hex: '#A5B96F', name: 'Matcha Green', zhName: '抹茶嫩綠' },
+  { hex: '#F7F5EE', name: 'Ivory White', zhName: '象牙白' },
+  { hex: '#C8C9CB', name: 'Silver Grey', zhName: '銀灰色' },
+  { hex: '#EFE4C8', name: 'Champagne Cream', zhName: '香檳米白' },
+  { hex: '#F0D3BE', name: 'Soft Peach', zhName: '蜜桃裸粉' },
+  { hex: '#E0A756', name: 'Honey Gold', zhName: '蜂蜜暖金' },
+  { hex: '#8D7D55', name: 'Antique Bronze', zhName: '古銅橄欖金' },
+];
+
+export const BOW_SWATCHES = RIBBON_BOW_SWATCHES.map((s) => s.hex);
 export const FLOWER_SINGLE_PRICE = 60;
 export const FLOWER_DOUBLE_PRICE = 90;
 
