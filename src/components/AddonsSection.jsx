@@ -1,10 +1,10 @@
 import { ShoppingCart } from 'lucide-react';
 import {
-  BOW_SWATCHES,
   CURATED_FONTS,
   FLOWER_DOUBLE_PRICE,
   FLOWER_SINGLE_PRICE,
   FLOWER_SWATCHES,
+  RIBBON_BOW_SWATCHES,
   TEXT_SWATCHES,
 } from '../constants/cakeOptions.js';
 import { getText } from '../i18n/translations.js';
@@ -34,6 +34,12 @@ export default function AddonsSection({
     state.addons.flower && isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
   const flowerColor1 = state.addons.flowerColor1 || FLOWER_SWATCHES[1].hex;
   const flowerColor2 = state.addons.flowerColor2 || FLOWER_SWATCHES[0].hex;
+
+  const activeBowSwatch =
+    RIBBON_BOW_SWATCHES.find(
+      (sw) => sw.hex.toLowerCase() === String(state.addons.bowColor || '').toLowerCase()
+    ) || RIBBON_BOW_SWATCHES[11];
+  const activeBowLabel = lang === 'zh-HK' ? activeBowSwatch.zhName : activeBowSwatch.name;
 
   return (
     <>
@@ -188,13 +194,19 @@ export default function AddonsSection({
               )}
             </div>
 
+            {/* Satin Ribbon Bow Decoration */}
             <div className="p-2.5 rounded-xl border border-sand bg-porcelain/60 space-y-2">
               <label className="flex items-center justify-between gap-2 cursor-pointer">
                 <div className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
                     checked={state.addons.bow}
-                    onChange={(e) => updateAddon({ bow: e.target.checked })}
+                    onChange={(e) =>
+                      updateAddon({
+                        bow: e.target.checked,
+                        bowColor: state.addons.bowColor || '#1B3A63',
+                      })
+                    }
                     className="w-4 h-4 rounded accent-terracotta"
                   />
                   <span className="text-xs sm:text-sm font-semibold text-espresso">
@@ -203,16 +215,46 @@ export default function AddonsSection({
                 </div>
                 <span className="font-mono text-xs font-bold text-terracotta">+HK$40</span>
               </label>
+
               {state.addons.bow && (
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-sand/60">
-                  <span className="text-[11px] text-taupe font-medium">
-                    {getText(lang, 'ribbonColorLabel')}
-                  </span>
-                  <MiniColorControl
-                    swatches={BOW_SWATCHES}
-                    value={state.addons.bowColor}
-                    onChange={(bowColor) => updateAddon({ bowColor })}
-                  />
+                <div className="space-y-2 pt-2 border-t border-sand/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-taupe font-medium">
+                      {getText(lang, 'ribbonColorLabel')}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-espresso">
+                      <span
+                        className="w-3 h-3 rounded-full border border-espresso/20 shrink-0"
+                        style={{ background: state.addons.bowColor }}
+                      />
+                      <span>{activeBowLabel}</span>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-11 gap-1.5">
+                    {RIBBON_BOW_SWATCHES.map((sw) => {
+                      const active =
+                        String(state.addons.bowColor || '').toLowerCase() === sw.hex.toLowerCase();
+                      const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                      return (
+                        <button
+                          key={`bow-ribbon-${sw.hex}`}
+                          type="button"
+                          title={`${label} (${sw.hex})`}
+                          aria-label={label}
+                          onClick={() => updateAddon({ bowColor: sw.hex })}
+                          className={`relative w-6 h-6 rounded-full border transition hover:scale-110 ${
+                            active
+                              ? 'border-terracotta ring-2 ring-terracotta ring-offset-1 scale-105'
+                              : 'border-espresso/20'
+                          }`}
+                          style={{
+                            background: `linear-gradient(135deg, ${sw.hex} 0%, ${sw.hex} 58%, rgba(255,255,255,0.42) 76%, ${sw.hex} 100%)`,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
