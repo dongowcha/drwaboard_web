@@ -74,26 +74,26 @@ export const FIXED_BOARD_COLOR = '#EFE7DC';
 
 export const BUTTERCREAM_PALETTE = [
   { name: 'Pure Ivory', hex: '#FFFDF7' },
+  { name: 'Vanilla Cream', hex: '#F7ECD5' },
+  { name: 'Champagne', hex: '#E7D0B5' },
   { hex: '#6E655F', name: 'Warm Charcoal' },
-   { hex: '#4F2E21', name: 'Dark Roast Cacao' },
-  { name: 'Espresso', hex: '#3B3430' },
   
-  { name: 'Smopoth Peach', hex: '#FFCEC7' },
+  { name: 'Smooth Peach', hex: '#FFCEC7' },
   { name: 'Dusty Rose', hex: '#D98FA0' },
   { name: 'Baby Pink', hex: '#F7C8D6' },
   { name: 'Blush Peach', hex: '#F9C6B0' },
   
+  { name: 'Pastel Yellow', hex: '#F6F0BC' },
   { name: 'Butter Yellow', hex: '#F9E596' },
   { name: 'Lemon Cream', hex: '#F6D55C' },
-  { name: 'Champagne', hex: '#E7D0B5' },
   { hex: '#B8863B', name: 'Antique Ochre' },
   
-  { name: 'Pistachio', hex: '#C8DFB4' },
-    { name: 'Sage Mist', hex: '#9BB899' },
-  { hex: '#2E4A3E', name: 'Pine Forest' },
   { name: 'Mint Frost', hex: '#BFE7D8' },
-  
-   { name: 'Antarctic Sea Ice', hex: '#D9FFFC' },
+  { name: 'Pistachio', hex: '#C8DFB4' },
+  { name: 'Sage Mist', hex: '#9BB899' },
+  { hex: '#2E4A3E', name: 'Pine Forest' },
+   
+  { name: 'Antarctic Sea Ice', hex: '#D9FFFC' },
   { name: 'Baby Blue', hex: '#B5DCFA' },
   { name: 'Periwinkle', hex: '#8EB6E6' },
   { hex: '#2A476E', name: 'Midnight Cobalt' },
@@ -101,13 +101,15 @@ export const BUTTERCREAM_PALETTE = [
   { name: 'Lilac Dream', hex: '#D8C4EC' },
   { name: 'Lavender', hex: '#B39CD0' },
   { hex: '#5D3F7A', name: 'Royal Aubergine' },
-   { name: 'Vanilla Cream', hex: '#F7ECD5' },
-  
-  { name: 'Earl Grey', hex: '#C8B4A0' },
-  { name: 'Warm Mocha', hex: '#8F6D56' },
+  { hex: '#4F2E21', name: 'Dark Roast Cacao' },
+      
   { name: 'Berry Rose', hex: '#C94C5A' },
   { name: 'Burgundy', hex: '#82314A' },
   { hex: '#9C3D28', name: 'Burnt Sienna' },
+  { name: 'Espresso', hex: '#3B3430' },
+
+  
+ 
  
 
 
