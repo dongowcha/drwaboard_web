@@ -201,6 +201,25 @@ export function escapeXml(str) {
     .replace(/"/g, '&quot;');
 }
 
+export async function buildEmbeddedFontCss() {
+  if (typeof document === 'undefined' || !document.fonts) return '';
+  try {
+    await document.fonts.ready;
+    const rules = [];
+    for (const fontFace of document.fonts) {
+      if (fontFace.status === 'loaded' && fontFace.family) {
+        const family = fontFace.family.replace(/^["']|["']$/g, '');
+        rules.push(
+          `/* loaded font: ${escapeXml(family)} (${fontFace.weight || '400'}, ${fontFace.style || 'normal'}) */`
+        );
+      }
+    }
+    return rules.join('\n');
+  } catch {
+    return '';
+  }
+}
+
 export function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
