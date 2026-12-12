@@ -4,9 +4,12 @@ import {
   ALLOWED_ZONE_IDS,
   STYLE_A_SINGLE_GROUPED_IDS,
   VIEWER_ZOOM_LEVELS,
+  WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
 import { getLocalizedColorName, getText } from '../i18n/translations.js';
+
+const STYLE_B_GROUPED_ZONE_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
 
 export default function CakeViewer({
   state,
@@ -16,6 +19,7 @@ export default function CakeViewer({
   colorModeBadgeText,
   isMultiColor,
   isStyleASingle,
+  isRoundB = false,
   effectiveBaseColor,
   topSvgInner,
   sideSvgInner,
@@ -252,6 +256,18 @@ export default function CakeViewer({
     }
     if (isStyleASingle && STYLE_A_SINGLE_GROUPED_IDS.has(zoneId)) {
       setHoverZoneLabel(getText(lang, 'hoverGroupedLabel'));
+      return;
+    }
+    if (isRoundB && STYLE_B_GROUPED_ZONE_IDS.has(zoneId)) {
+      setHoverZoneLabel(
+        lang === 'zh-HK'
+          ? '群組唧花（頂冠／邊緣／側邊垂飾／底邊）'
+          : 'Crown, Rim, Side Swags & Border'
+      );
+      return;
+    }
+    if (isRoundB && (zoneId === 'base' || zoneId === 'middle')) {
+      setHoverZoneLabel('');
       return;
     }
     const found = ZONES.find((z) => z.id === zoneId);
@@ -556,6 +572,35 @@ export default function CakeViewer({
               >
                 <Lock className="w-2.5 h-2.5 shrink-0" />
                 <span>{getText(lang, 'lockedWhiteText')}</span>
+              </span>
+            </>
+          ) : isRoundB ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onPaintZone('crown')}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: state.zones.crown }}
+                />
+                <span>
+                  {lang === 'zh-HK'
+                    ? '頂冠・邊緣・側邊垂飾・底邊'
+                    : 'Crown, Rim, Side Swags & Border'}
+                </span>
+              </button>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
+                <Lock className="w-2.5 h-2.5 shrink-0" />
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: WHITE_HEX }}
+                />
+                <span>
+                  {lang === 'zh-HK' ? '底色及中層固定白色' : 'Base & Middle Locked White'}
+                </span>
               </span>
             </>
           ) : (
