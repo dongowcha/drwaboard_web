@@ -1,5 +1,12 @@
 import { ShoppingCart } from 'lucide-react';
-import { BOW_SWATCHES, CURATED_FONTS, TEXT_SWATCHES } from '../constants/cakeOptions.js';
+import {
+  BOW_SWATCHES,
+  CURATED_FONTS,
+  FLOWER_DOUBLE_PRICE,
+  FLOWER_SINGLE_PRICE,
+  FLOWER_SWATCHES,
+  TEXT_SWATCHES,
+} from '../constants/cakeOptions.js';
 import { getText } from '../i18n/translations.js';
 import MiniColorControl from './MiniColorControl.jsx';
 
@@ -22,6 +29,11 @@ export default function AddonsSection({
     }));
 
   const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
+  const isDoubleFlower = state.addons.flowerColorMode === 'double';
+  const activeFlowerPrice =
+    state.addons.flower && isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
+  const flowerColor1 = state.addons.flowerColor1 || FLOWER_SWATCHES[1].hex;
+  const flowerColor2 = state.addons.flowerColor2 || FLOWER_SWATCHES[0].hex;
 
   return (
     <>
@@ -37,20 +49,144 @@ export default function AddonsSection({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-sand bg-porcelain/60 hover:border-terracotta/60 cursor-pointer transition">
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={state.addons.flower}
-                  onChange={(e) => updateAddon({ flower: e.target.checked })}
-                  className="w-4 h-4 rounded accent-terracotta"
-                />
-                <span className="text-xs sm:text-sm font-semibold text-espresso">
-                  {getText(lang, 'addonFlowerLabel')}
+            {/* Flower Decoration */}
+            <div className="p-2.5 rounded-xl border border-sand bg-porcelain/60 space-y-2">
+              <label className="flex items-center justify-between gap-2 cursor-pointer">
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={state.addons.flower}
+                    onChange={(e) =>
+                      updateAddon({
+                        flower: e.target.checked,
+                        flowerColorMode: state.addons.flowerColorMode || 'single',
+                        flowerColor1,
+                        flowerColor2,
+                      })
+                    }
+                    className="w-4 h-4 rounded accent-terracotta"
+                  />
+                  <span className="text-xs sm:text-sm font-semibold text-espresso">
+                    {getText(lang, 'addonFlowerLabel')}
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-bold text-terracotta">
+                  +HK${activeFlowerPrice}
                 </span>
-              </div>
-              <span className="font-mono text-xs font-bold text-terracotta">+HK$60</span>
-            </label>
+              </label>
+
+              {state.addons.flower && (
+                <div className="space-y-2.5 pt-2 border-t border-sand/60">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => updateAddon({ flowerColorMode: 'single' })}
+                      className={`px-2.5 py-1.5 rounded-lg text-left transition ${
+                        !isDoubleFlower
+                          ? 'border-2 border-terracotta bg-white shadow-sm'
+                          : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-espresso">
+                          {lang === 'zh-HK' ? '單色' : 'Single Color'}
+                        </span>
+                        <span className="font-mono text-[10px] font-bold text-taupe">
+                          +HK${FLOWER_SINGLE_PRICE}
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => updateAddon({ flowerColorMode: 'double' })}
+                      className={`px-2.5 py-1.5 rounded-lg text-left transition ${
+                        isDoubleFlower
+                          ? 'border-2 border-terracotta bg-white shadow-sm'
+                          : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-espresso">
+                          {lang === 'zh-HK' ? '雙色' : 'Double Color'}
+                        </span>
+                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                          +HK${FLOWER_DOUBLE_PRICE}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="block text-[11px] text-taupe font-medium">
+                      {isDoubleFlower
+                        ? lang === 'zh-HK'
+                          ? '花朵顏色 1（主色）'
+                          : 'Flower Color 1 (Primary)'
+                        : lang === 'zh-HK'
+                          ? '花朵顏色'
+                          : 'Flower Color'}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FLOWER_SWATCHES.map((sw) => {
+                        const active = flowerColor1.toLowerCase() === sw.hex.toLowerCase();
+                        const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                        return (
+                          <button
+                            key={`flower-c1-${sw.hex}`}
+                            type="button"
+                            onClick={() => updateAddon({ flowerColor1: sw.hex })}
+                            className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-semibold transition ${
+                              active
+                                ? 'border-2 border-terracotta bg-white text-espresso shadow-sm'
+                                : 'border border-sand bg-white/80 text-taupe hover:border-terracotta/60'
+                            }`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full border border-espresso/20 shrink-0"
+                              style={{ background: sw.hex }}
+                            />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {isDoubleFlower && (
+                    <div className="space-y-1">
+                      <span className="block text-[11px] text-taupe font-medium">
+                        {lang === 'zh-HK' ? '花朵顏色 2（配色）' : 'Flower Color 2 (Accent)'}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {FLOWER_SWATCHES.map((sw) => {
+                          const active = flowerColor2.toLowerCase() === sw.hex.toLowerCase();
+                          const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                          return (
+                            <button
+                              key={`flower-c2-${sw.hex}`}
+                              type="button"
+                              onClick={() => updateAddon({ flowerColor2: sw.hex })}
+                              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-semibold transition ${
+                                active
+                                  ? 'border-2 border-terracotta bg-white text-espresso shadow-sm'
+                                  : 'border border-sand bg-white/80 text-taupe hover:border-terracotta/60'
+                              }`}
+                            >
+                              <span
+                                className="w-3 h-3 rounded-full border border-espresso/20 shrink-0"
+                                style={{ background: sw.hex }}
+                              />
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="p-2.5 rounded-xl border border-sand bg-porcelain/60 space-y-2">
               <label className="flex items-center justify-between gap-2 cursor-pointer">
