@@ -112,7 +112,7 @@ function buildBurnPath(cx, cy, radius, steps = 56) {
   return `${d} Z`;
 }
 
-function renderStarRosette(x, y, r, color) {
+function renderStarRosette(x, y, r, color, scaleX = 1, scaleY = 1) {
   const dark = shadeHex(color, -22);
   const light = shadeHex(color, 18);
   let d = '';
@@ -120,15 +120,15 @@ function renderStarRosette(x, y, r, color) {
   for (let i = 0; i < spikes * 2; i++) {
     const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
     const rad = i % 2 === 0 ? r : r * 0.46;
-    const px = x + Math.cos(a) * rad;
-    const py = y + Math.sin(a) * rad;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
     d += i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
   }
   d += ' Z';
   return `
-    <g>
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scaleX.toFixed(2)},${scaleY.toFixed(2)})">
       <path d="${d}" fill="${color}" stroke="${dark}" stroke-width="0.72" stroke-linejoin="round"/>
-      <circle cx="${(x - r * 0.14).toFixed(1)}" cy="${(y - r * 0.14).toFixed(1)}" r="${(r * 0.24).toFixed(1)}" fill="${light}"/>
+      <circle cx="${(-r * 0.14).toFixed(1)}" cy="${(-r * 0.14).toFixed(1)}" r="${(r * 0.24).toFixed(1)}" fill="${light}"/>
     </g>`;
 }
 
@@ -236,7 +236,15 @@ function renderDropUnits(pts, size, color) {
     .join('');
 }
 
-function renderSwagBorder(anchors, depth, drapeSign, closed, color, scale = 1) {
+function renderSwagBorder(
+  anchors,
+  depth,
+  drapeSign,
+  closed,
+  color,
+  scale = 1,
+  { includeRosettes = true } = {}
+) {
   const dark = shadeHex(color, -21);
   const light = shadeHex(color, 17);
   const segCount = closed ? anchors.length : anchors.length - 1;
@@ -279,9 +287,11 @@ function renderSwagBorder(anchors, depth, drapeSign, closed, color, scale = 1) {
       <path d="${dIn}" fill="none" stroke="${light}" stroke-width="${swLight}" stroke-linecap="round"/>`;
   }
 
-  anchors.forEach((p) => {
-    rosettes += renderStarRosette(p.x, p.y, 5.8 * scale, color);
-  });
+  if (includeRosettes) {
+    anchors.forEach((p) => {
+      rosettes += renderStarRosette(p.x, p.y, 5.8 * scale, color);
+    });
+  }
 
   return arches + rosettes;
 }
@@ -1117,14 +1127,31 @@ export function buildSideViewInnerSvg(state) {
 
   if (isRoundA) {
     content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
-    const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 22, 2, 5);
-    content += renderSwagBorder(upperAnchors, 28, -1, false, swagColor);
-    [104, 142, 180, 218, 256].forEach((bx) => {
-      if (!isStyleASingle) {
-        content += `<circle cx="${bx}" cy="${topY + 80}" r="11" fill="transparent"/>`;
-      }
-      content += renderStarRosette(bx, topY + 80, 6.2, swagColor);
+
+    // Clean fluted upper swag right beneath the rim (no anchor rosettes, matching IMG_1540.jpg)
+    const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 13, 2, 3);
+    content += renderSwagBorder(upperAnchors, 24, -1, false, swagColor, 0.96, {
+      includeRosettes: false,
     });
+
+    // Two rows of stars on the cake body aligned beneath each swag trough (+ foreshortened side pairs)
+    const starRow1Y = topY + 48;
+    const starRow2Y = topY + 66;
+    const starColumns = [
+      { x: leftX + 6, r: 7.2, sx: 0.56, sy: 0.92 },
+      { x: leftX + cakeW * 0.25, r: 7.6, sx: 1, sy: 1 },
+      { x: leftX + cakeW * 0.75, r: 7.6, sx: 1, sy: 1 },
+      { x: rightX - 6, r: 7.2, sx: 0.56, sy: 0.92 },
+    ];
+
+    starColumns.forEach(({ x, r, sx, sy }) => {
+      if (!isStyleASingle) {
+        content += `<rect x="${(x - 11).toFixed(1)}" y="${(starRow1Y - 10).toFixed(1)}" width="22" height="${(starRow2Y - starRow1Y + 20).toFixed(1)}" rx="8" fill="transparent"/>`;
+      }
+      content += renderStarRosette(x, starRow1Y, r, swagColor, sx, sy);
+      content += renderStarRosette(x, starRow2Y, r, swagColor, sx, sy);
+    });
+
     content += '</g>';
   } else if (isRoundB) {
     // 1. Upper side swag garland — grouped with cake body, locked to white
@@ -1226,16 +1253,6 @@ export function buildSideViewInnerSvg(state) {
     sag: 0,
     unitScale: layerScale,
   });
-
-  if (isRoundA) {
-    const midStarPts = sampleSideArc(leftX + 8, rightX - 8, topY + 1 - stackStep, 0, 11);
-    const midStars = midStarPts
-      .map((p) => renderStarRosette(p.x, p.y, 4.4 * layerScale, middleColor))
-      .join('');
-    content += isStyleASingle
-      ? `<g>${midStars}</g>`
-      : `<g class="paint-zone" data-zone="middle">${midStars}</g>`;
-  }
 
   content += renderStyledBorder({
     style: crownStyle,
