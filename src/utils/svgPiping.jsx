@@ -385,14 +385,23 @@ function renderClosedStarE08Units(pts, size, color) {
     .join('');
 }
 
-function renderTinyNozzle3Border(anchors, depth, drapeSign, closed, color, scale = 1) {
+function renderTinyNozzle3Border(
+  anchors,
+  depth,
+  drapeSign,
+  closed,
+  color,
+  scale = 1,
+  { includeStrands = true, includeDots = true } = {}
+) {
   const dark = shadeHex(color, -20);
   const light = shadeHex(color, 18);
   const segCount = closed ? anchors.length : anchors.length - 1;
   const thinOuter = (2.6 * scale).toFixed(2);
   const thinFill = (1.85 * scale).toFixed(2);
   const thinLight = (0.7 * scale).toFixed(2);
-  const dotR = (2.1 * scale).toFixed(2);
+  const dotR = (2.5 * scale).toFixed(2);
+  const midDotR = (2.0 * scale).toFixed(2);
   let strands = '';
   let dots = '';
 
@@ -415,28 +424,40 @@ function renderTinyNozzle3Border(anchors, depth, drapeSign, closed, color, scale
     const c2x = mx + nx * d2 * drapeSign;
     const c2y = my + ny * d2 * drapeSign;
 
-    const path1 = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-    const path2 = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    if (includeStrands) {
+      const path1 = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      const path2 = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
 
-    strands += `
-      <path d="${path1}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
-      <path d="${path2}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
-      <path d="${path1}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
-      <path d="${path1}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
-      <path d="${path2}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
-      <path d="${path2}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
-      <path d="${path2}" fill="none" stroke="${light}" stroke-width="${thinLight}" stroke-linecap="round" opacity="0.85"/>`;
+      strands += `
+        <path d="${path1}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
+        <path d="${path2}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
+        <path d="${path1}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
+        <path d="${path1}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
+        <path d="${path2}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
+        <path d="${path2}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
+        <path d="${path2}" fill="none" stroke="${light}" stroke-width="${thinLight}" stroke-linecap="round" opacity="0.85"/>`;
+    }
 
-    const bx = 0.25 * p0.x + 0.5 * c2x + 0.25 * p1.x;
-    const by = 0.25 * p0.y + 0.5 * c2y + 0.25 * p1.y;
-    dots += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(1.5 * scale).toFixed(2)}" fill="${color}" stroke="${dark}" stroke-width="0.55"/>`;
+    if (includeDots) {
+      const bx = 0.25 * p0.x + 0.5 * c2x + 0.25 * p1.x;
+      const by = 0.25 * p0.y + 0.5 * c2y + 0.25 * p1.y;
+      dots += `
+        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10" fill="transparent"/>
+        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${midDotR}" fill="${color}" stroke="${dark}" stroke-width="0.65"/>
+        <circle cx="${(bx - 0.5 * scale).toFixed(1)}" cy="${(by - 0.5 * scale).toFixed(1)}" r="${(0.65 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+    }
   }
 
-  anchors.forEach((p) => {
-    dots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${color}" stroke="${dark}" stroke-width="0.65"/>`;
-  });
+  if (includeDots) {
+    anchors.forEach((p) => {
+      dots += `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent"/>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${color}" stroke="${dark}" stroke-width="0.72"/>
+        <circle cx="${(p.x - 0.6 * scale).toFixed(1)}" cy="${(p.y - 0.6 * scale).toFixed(1)}" r="${(0.8 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
+    });
+  }
 
-  return strands + dots;
+  return `${includeStrands ? strands : ''}${includeDots ? dots : ''}`;
 }
 
 function renderStyledBorder({
@@ -512,7 +533,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
 
   return `
     <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})" pointer-events="none">
-      {/* Subtle drop shadow behind loops & tails */}
       <g opacity="0.16" transform="translate(0, 2.6)">
         <path d="M -5 0 C -22 -14, -44 -14, -46 -2 C -47 8, -28 11, -5 4 Z" fill="#2B2623"/>
         <path d="M 5 0 C 22 -14, 44 -14, 46 -2 C 47 8, 28 11, 5 4 Z" fill="#2B2623"/>
@@ -520,7 +540,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
         <path d="M 4 4 C 28 18, 50 56, 68 ${t} L 61 ${(t + 4).toFixed(1)} C 44 58, 22 22, 0 7 Z" fill="#2B2623"/>
       </g>
 
-      {/* Long gracefully sweeping satin tails */}
       <path d="M -4 3 C -28 16, -50 54, -67 ${t} L -60 ${(t + 3.5).toFixed(1)} C -44 56, -22 21, -1 6 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M -4 4 C -26 17, -47 54, -63 ${(t + 1.5).toFixed(1)}"
@@ -531,7 +550,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
       <path d="M 4 4 C 26 17, 47 54, 63 ${(t + 1.5).toFixed(1)}"
         fill="none" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
 
-      {/* Left satin loop */}
       <path d="M -3 -1 C -19 -14, -44 -15, -46 -2 C -47 8, -26 11, -3 4 Z"
         fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
       <path d="M -8 -2 C -21 -9, -37 -9, -41 -2 C -41 2, -26 4, -8 2 Z"
@@ -539,7 +557,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
       <path d="M -7 -4 C -20 -11, -37 -11, -42 -4"
         fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
 
-      {/* Right satin loop */}
       <path d="M 3 -1 C 19 -14, 44 -15, 46 -2 C 47 8, 26 11, 3 4 Z"
         fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
       <path d="M 8 -2 C 21 -9, 37 -9, 41 -2 C 41 2, 26 4, 8 2 Z"
@@ -547,7 +564,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
       <path d="M 7 -4 C 20 -11, 37 -11, 42 -4"
         fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
 
-      {/* Folded satin center knot */}
       <rect x="-5.8" y="-4.2" width="11.6" height="9.4" rx="2.6" fill="${color}" stroke="${dark}" stroke-width="1"/>
       <path d="M -3.5 -2.2 L 3.5 -2.2" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.78"/>
       <path d="M -3.5 2.4 L 3.5 2.4" stroke="${deep}" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
@@ -565,20 +581,16 @@ function renderShoulderSatinBow(x, y, side, color, tailDrop = 114) {
 
   return `
     <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${side}, 1)" pointer-events="none">
-      {/* Outer flowing ribbon tail draping down onto cake board */}
       <path d="M 1 2 C 13 22, 16 68, 12 ${t} L 5 ${(t + 3).toFixed(1)} C 9 66, 7 24, -2 5 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
       <path d="M 1 4 C 10 24, 13 68, 9 ${(t + 1).toFixed(1)}"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.62"/>
-      {/* Second slightly shorter inner tail */}
       <path d="M 2 3 C 16 14, 24 38, 28 ${(t * 0.48).toFixed(1)} L 23 ${(t * 0.51).toFixed(1)} C 18 38, 11 18, 0 6 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.85" stroke-linejoin="round"/>
-      {/* Foreshortened side loop */}
       <path d="M 0 -2 C 11 -13, 18 -6, 15 3 C 12 9, 4 8, -1 3 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M 2 -4 C 9 -9, 13 -5, 12 0"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
-      {/* Side knot */}
       <rect x="-3.5" y="-3.5" width="7.2" height="8" rx="2" fill="${color}" stroke="${dark}" stroke-width="0.9"/>
     </g>`;
 }
@@ -593,7 +605,6 @@ function renderTopPerimeterBow(x, y, deg, scale, color) {
 
   return `
     <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${scale})" pointer-events="none">
-      {/* Outward-draping satin tails resting on cake board */}
       <path d="M -3 2 C -15 11, -24 22, -32 34 L -26 37 C -18 25, -10 15, 0 5 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
       <path d="M 3 2 C 15 11, 24 22, 32 34 L 26 37 C 18 25, 10 15, 0 5 Z"
@@ -603,7 +614,6 @@ function renderTopPerimeterBow(x, y, deg, scale, color) {
       <path d="M 3 3 C 13 12, 21 22, 29 35"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
 
-      {/* Wide elongated loops */}
       <path d="M -3 -1 C -16 -12, -37 -12, -39 -1 C -40 7, -22 10, -3 4 Z"
         fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M 3 -1 C 16 -12, 37 -12, 39 -1 C 40 7, 22 10, 3 4 Z"
@@ -617,7 +627,6 @@ function renderTopPerimeterBow(x, y, deg, scale, color) {
       <path d="M 7 -1 C 18 -6, 30 -6, 33 -1"
         fill="none" stroke="${deep}" stroke-width="0.8" opacity="0.35"/>
 
-      {/* Center satin knot */}
       <rect x="-5" y="-3.8" width="10" height="8.2" rx="2.3" fill="${color}" stroke="${dark}" stroke-width="0.95"/>
       <path d="M -3 -1.8 L 3 -1.8" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
     </g>`;
@@ -1032,6 +1041,10 @@ export function buildSideViewInnerSvg(state) {
   const swagColor = isStyleASingle ? WHITE_HEX : z.swags;
   const middleColor = isStyleASingle || isRoundB ? WHITE_HEX : z.middle;
 
+  // In Style B: crown, rim, bottom border piping, and side-swag strings share one color group (z.crown)
+  const rimColor = isRoundB ? z.crown : z.rim;
+  const bottomColor = isRoundB ? z.crown : z.bottom;
+
   const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
   const middleStyle = isRoundA || isRoundB ? 'shell' : state.middleStyle;
   const rimStyle = isRoundA || isRoundB ? 'shell' : state.rimStyle;
@@ -1083,8 +1096,8 @@ export function buildSideViewInnerSvg(state) {
         fill="url(#sideBodyGrad)" stroke="${baseDark}" stroke-width="1.5"/>`;
   }
 
-  content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
   if (isRoundA) {
+    content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
     const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 22, 2, 5);
     content += renderSwagBorder(upperAnchors, 28, -1, false, swagColor);
     [104, 142, 180, 218, 256].forEach((bx) => {
@@ -1093,11 +1106,14 @@ export function buildSideViewInnerSvg(state) {
       }
       content += renderStarRosette(bx, topY + 80, 6.2, swagColor);
     });
+    content += '</g>';
   } else if (isRoundB) {
-    const upperRibbonColor = tintWithWhite(swagColor, 0.35);
+    // 1. Upper side swag garland — grouped with cake body, locked to white
+    const upperRibbonColor = WHITE_HEX;
     const upperRibbonDark = shadeHex(upperRibbonColor, -18);
     const upperRibbonLight = shadeHex(upperRibbonColor, 14);
     const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 15, 2, 4);
+    content += '<g>';
     for (let i = 0; i < ribbonAnchors.length - 1; i++) {
       const p0 = ribbonAnchors[i];
       const p1 = ribbonAnchors[i + 1];
@@ -1105,11 +1121,11 @@ export function buildSideViewInnerSvg(state) {
       const my = (p0.y + p1.y) / 2 + 12;
       const dRib = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
       content += `
-        <path d="${dRib}" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round"/>
         <path d="${dRib}" fill="none" stroke="${upperRibbonDark}" stroke-width="9.5" stroke-linecap="round"/>
         <path d="${dRib}" fill="none" stroke="${upperRibbonColor}" stroke-width="7.8" stroke-linecap="round"/>
         <path d="${dRib}" fill="none" stroke="${upperRibbonLight}" stroke-width="1.6" stroke-linecap="round"/>`;
     }
+    content += '</g>';
 
     const stringAnchors = [
       { x: leftX + 3, y: topY + 52 },
@@ -1117,14 +1133,38 @@ export function buildSideViewInnerSvg(state) {
       { x: leftX + cakeW * 0.69, y: topY + 56 },
       { x: rightX - 3, y: topY + 52 },
     ];
-    content += renderTinyNozzle3Border(stringAnchors, 32, -1, false, swagColor, 1.05);
 
-    const dropColor = tintWithWhite(swagColor, 0.42);
-    content += renderVerticalE08Drop(leftX + 6, topY + 52, 0.88, dropColor);
-    content += renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 56, 1.0, dropColor);
-    content += renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 56, 1.0, dropColor);
-    content += renderVerticalE08Drop(rightX - 6, topY + 52, 0.88, dropColor);
+    // 2. Side swag string lines — grouped with crown, rim, and bottom border piping
+    content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
+      stringAnchors,
+      32,
+      -1,
+      false,
+      z.crown,
+      1.05,
+      { includeStrands: true, includeDots: false }
+    )}</g>`;
+
+    // 3. Shells between strings — grouped with cake body, locked to white
+    content += `<g>
+      ${renderVerticalE08Drop(leftX + 6, topY + 52, 0.88, WHITE_HEX)}
+      ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 56, 1.0, WHITE_HEX)}
+      ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 56, 1.0, WHITE_HEX)}
+      ${renderVerticalE08Drop(rightX - 6, topY + 52, 0.88, WHITE_HEX)}
+    </g>`;
+
+    // 4. Side swag dots — separated from lines so they can be colored independently
+    content += `<g class="paint-zone" data-zone="swags">${renderTinyNozzle3Border(
+      stringAnchors,
+      32,
+      -1,
+      false,
+      swagColor,
+      1.05,
+      { includeStrands: false, includeDots: true }
+    )}</g>`;
   } else {
+    content += '<g class="paint-zone" data-zone="swags">';
     const tier1 = [
       { x: leftX + 2, y: topY + 20 },
       { x: 180, y: topY + 24 },
@@ -1137,16 +1177,16 @@ export function buildSideViewInnerSvg(state) {
     ];
     content += renderSwagBorder(tier1, 30, -1, false, swagColor);
     content += renderSwagBorder(tier2, 30, -1, false, swagColor);
+    content += '</g>';
   }
-  content += '</g>';
 
   const layerScale = isRoundB ? 0.98 : 0.95;
 
   content += renderStyledBorder({
     style: rimStyle,
     placement: 'side-top',
-    color: z.rim,
-    zoneId: 'rim',
+    color: rimColor,
+    zoneId: isRoundB ? 'crown' : 'rim',
     interactive: true,
     leftX,
     rightX,
@@ -1194,8 +1234,8 @@ export function buildSideViewInnerSvg(state) {
   content += renderStyledBorder({
     style: bottomBorderStyle,
     placement: 'side-bottom',
-    color: z.bottom,
-    zoneId: 'bottom',
+    color: bottomColor,
+    zoneId: isRoundB ? 'crown' : 'bottom',
     interactive: true,
     leftX,
     rightX,
