@@ -492,12 +492,12 @@ export const TRANSLATIONS = {
 
     flavourNames: {
       'earl-grey': '伯爵茶',
-      'truffle-raspberry': '松露覆盆子',
+      'truffle-raspberry': '紅桑子朱古力',
       'cookie-cream': '曲奇忌廉',
     },
     flavourDescs: {
       'earl-grey': '伯爵茶戚風蛋糕配伯爵茶牛油忌廉',
-      'truffle-raspberry': '朱古力戚風蛋糕配覆盆子牛油忌廉',
+      'truffle-raspberry': '朱古力戚風蛋糕配紅桑子牛油忌廉',
       'cookie-cream': '雲呢拿戚風蛋糕配雲呢拿奧利奧碎牛油忌廉',
     },
     months: [
