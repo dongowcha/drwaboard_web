@@ -157,7 +157,7 @@ export const BUTTERCREAM_PALETTE = [
 
 export const TEXT_SWATCHES = ['#3B312C', '#C86D51', '#C94C5A', '#D67D94', '#5A7CA8', '#5E7C64', '#8A63A8', '#B8893A'];
 export const HEART_SWATCHES = ['#E05A73', '#C94C5A', '#E88DA1', '#C86D51', '#7FA8D9', '#A87CC9'];
-export const BOW_SWATCHES = ['#D98FA0', '#F7C8D6', '#B5DCFA', '#C94C5A', '#E7D0B5', '#3B3430'];
+
 
 export const ZONES = [
   { id: 'base', label: 'Cake Base' },
