@@ -500,16 +500,145 @@ function renderStyledBorder({
   return interactive ? `<g class="paint-zone" data-zone="${zoneId}">${inner}</g>` : `<g>${inner}</g>`;
 }
 
-function renderBow(x, y, scale, color) {
-  const dark = shadeHex(color, -20);
-  const light = shadeHex(color, 14);
+/**
+ * Large slender satin coquette bow matching Ref Photo 1 (IMG_1047.jpg):
+ * wide elongated satin loops + neat folded knot + long flowing tails reaching the cake board.
+ */
+function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
+  const dark = shadeHex(color, -24);
+  const deep = shadeHex(color, -34);
+  const sheen = tintWithWhite(color, 0.36);
+  const t = tailDrop;
+
   return `
-    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})">
-      <path d="M 0 0 C -14 -13, -24 5, -4 6.5 Z" fill="${color}" stroke="${dark}" stroke-width="1"/>
-      <path d="M 0 0 C 14 -13, 24 5, 4 6.5 Z" fill="${color}" stroke="${dark}" stroke-width="1"/>
-      <path d="M -2 4.5 L -12 22 L -5.5 19.5 L 0 6.5 Z" fill="${color}" stroke="${dark}" stroke-width="0.9"/>
-      <path d="M 2 4.5 L 12 22 L 5.5 19.5 L 0 6.5 Z" fill="${color}" stroke="${dark}" stroke-width="0.9"/>
-      <circle cx="0" cy="3.2" r="3.8" fill="${light}" stroke="${dark}" stroke-width="0.9"/>
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})" pointer-events="none">
+      {/* Subtle drop shadow behind loops & tails */}
+      <g opacity="0.16" transform="translate(0, 2.6)">
+        <path d="M -5 0 C -22 -14, -44 -14, -46 -2 C -47 8, -28 11, -5 4 Z" fill="#2B2623"/>
+        <path d="M 5 0 C 22 -14, 44 -14, 46 -2 C 47 8, 28 11, 5 4 Z" fill="#2B2623"/>
+        <path d="M -4 4 C -28 18, -50 56, -68 ${t} L -61 ${(t + 4).toFixed(1)} C -44 58, -22 22, 0 7 Z" fill="#2B2623"/>
+        <path d="M 4 4 C 28 18, 50 56, 68 ${t} L 61 ${(t + 4).toFixed(1)} C 44 58, 22 22, 0 7 Z" fill="#2B2623"/>
+      </g>
+
+      {/* Long gracefully sweeping satin tails */}
+      <path d="M -4 3 C -28 16, -50 54, -67 ${t} L -60 ${(t + 3.5).toFixed(1)} C -44 56, -22 21, -1 6 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M -4 4 C -26 17, -47 54, -63 ${(t + 1.5).toFixed(1)}"
+        fill="none" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
+
+      <path d="M 4 3 C 28 16, 50 54, 67 ${t} L 60 ${(t + 3.5).toFixed(1)} C 44 56, 22 21, 1 6 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M 4 4 C 26 17, 47 54, 63 ${(t + 1.5).toFixed(1)}"
+        fill="none" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
+
+      {/* Left satin loop */}
+      <path d="M -3 -1 C -19 -14, -44 -15, -46 -2 C -47 8, -26 11, -3 4 Z"
+        fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M -8 -2 C -21 -9, -37 -9, -41 -2 C -41 2, -26 4, -8 2 Z"
+        fill="${deep}" opacity="0.32"/>
+      <path d="M -7 -4 C -20 -11, -37 -11, -42 -4"
+        fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
+
+      {/* Right satin loop */}
+      <path d="M 3 -1 C 19 -14, 44 -15, 46 -2 C 47 8, 26 11, 3 4 Z"
+        fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M 8 -2 C 21 -9, 37 -9, 41 -2 C 41 2, 26 4, 8 2 Z"
+        fill="${deep}" opacity="0.32"/>
+      <path d="M 7 -4 C 20 -11, 37 -11, 42 -4"
+        fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
+
+      {/* Folded satin center knot */}
+      <rect x="-5.8" y="-4.2" width="11.6" height="9.4" rx="2.6" fill="${color}" stroke="${dark}" stroke-width="1"/>
+      <path d="M -3.5 -2.2 L 3.5 -2.2" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.78"/>
+      <path d="M -3.5 2.4 L 3.5 2.4" stroke="${deep}" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
+    </g>`;
+}
+
+/**
+ * Side-shoulder draped bow (left / right silhouette seen in IMG_1047.jpg).
+ * side = -1 (left shoulder) or +1 (right shoulder).
+ */
+function renderShoulderSatinBow(x, y, side, color, tailDrop = 114) {
+  const dark = shadeHex(color, -24);
+  const sheen = tintWithWhite(color, 0.36);
+  const t = tailDrop;
+
+  return `
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${side}, 1)" pointer-events="none">
+      {/* Outer flowing ribbon tail draping down onto cake board */}
+      <path d="M 1 2 C 13 22, 16 68, 12 ${t} L 5 ${(t + 3).toFixed(1)} C 9 66, 7 24, -2 5 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M 1 4 C 10 24, 13 68, 9 ${(t + 1).toFixed(1)}"
+        fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.62"/>
+      {/* Second slightly shorter inner tail */}
+      <path d="M 2 3 C 16 14, 24 38, 28 ${(t * 0.48).toFixed(1)} L 23 ${(t * 0.51).toFixed(1)} C 18 38, 11 18, 0 6 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.85" stroke-linejoin="round"/>
+      {/* Foreshortened side loop */}
+      <path d="M 0 -2 C 11 -13, 18 -6, 15 3 C 12 9, 4 8, -1 3 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M 2 -4 C 9 -9, 13 -5, 12 0"
+        fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+      {/* Side knot */}
+      <rect x="-3.5" y="-3.5" width="7.2" height="8" rx="2" fill="${color}" stroke="${dark}" stroke-width="0.9"/>
+    </g>`;
+}
+
+/**
+ * Top-view perimeter satin bow positioned tangentially along the rim with tails extending onto the board.
+ */
+function renderTopPerimeterBow(x, y, deg, scale, color) {
+  const dark = shadeHex(color, -24);
+  const deep = shadeHex(color, -34);
+  const sheen = tintWithWhite(color, 0.36);
+
+  return `
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${scale})" pointer-events="none">
+      {/* Outward-draping satin tails resting on cake board */}
+      <path d="M -3 2 C -15 11, -24 22, -32 34 L -26 37 C -18 25, -10 15, 0 5 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M 3 2 C 15 11, 24 22, 32 34 L 26 37 C 18 25, 10 15, 0 5 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+      <path d="M -3 3 C -13 12, -21 22, -29 35"
+        fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      <path d="M 3 3 C 13 12, 21 22, 29 35"
+        fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+
+      {/* Wide elongated loops */}
+      <path d="M -3 -1 C -16 -12, -37 -12, -39 -1 C -40 7, -22 10, -3 4 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M 3 -1 C 16 -12, 37 -12, 39 -1 C 40 7, 22 10, 3 4 Z"
+        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+      <path d="M -7 -3 C -18 -9, -31 -9, -35 -3"
+        fill="none" stroke="${sheen}" stroke-width="1.3" stroke-linecap="round" opacity="0.72"/>
+      <path d="M 7 -3 C 18 -9, 31 -9, 35 -3"
+        fill="none" stroke="${sheen}" stroke-width="1.3" stroke-linecap="round" opacity="0.72"/>
+      <path d="M -7 -1 C -18 -6, -30 -6, -33 -1"
+        fill="none" stroke="${deep}" stroke-width="0.8" opacity="0.35"/>
+      <path d="M 7 -1 C 18 -6, 30 -6, 33 -1"
+        fill="none" stroke="${deep}" stroke-width="0.8" opacity="0.35"/>
+
+      {/* Center satin knot */}
+      <rect x="-5" y="-3.8" width="10" height="8.2" rx="2.3" fill="${color}" stroke="${dark}" stroke-width="0.95"/>
+      <path d="M -3 -1.8 L 3 -1.8" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+    </g>`;
+}
+
+function renderTopViewBows(cx, cy, isHeart, color) {
+  if (isHeart) {
+    return `
+      <g class="addon-bows-top" pointer-events="none">
+        ${renderTopPerimeterBow(cx, cy + 100, 0, 0.92, color)}
+        ${renderTopPerimeterBow(cx - 94, cy - 36, 122, 0.85, color)}
+        ${renderTopPerimeterBow(cx + 94, cy - 36, -122, 0.85, color)}
+      </g>`;
+  }
+  const r = 114;
+  return `
+    <g class="addon-bows-top" pointer-events="none">
+      ${renderTopPerimeterBow(cx, cy + r, 0, 0.96, color)}
+      ${renderTopPerimeterBow(cx + r, cy, -90, 0.92, color)}
+      ${renderTopPerimeterBow(cx, cy - r, 180, 0.92, color)}
+      ${renderTopPerimeterBow(cx - r, cy, 90, 0.92, color)}
     </g>`;
 }
 
@@ -858,7 +987,7 @@ export function buildTopViewInnerSvg(state) {
     content += renderTopViewFlowers(cx, cy, isHeart, state.addons);
   }
   if (state.addons.bow) {
-    content += renderBow(cx, cy + (isHeart ? 98 : 110), 0.95, state.addons.bowColor);
+    content += renderTopViewBows(cx, cy, isHeart, state.addons.bowColor);
   }
   if (state.addons.plaque) {
     const py = isHeart ? cy + 70 : cy + 64;
@@ -1087,8 +1216,11 @@ export function buildSideViewInnerSvg(state) {
     });
   }
   if (state.addons.bow) {
-    content += renderBow(leftX + cakeW * 0.25, topY + 46, 0.9, state.addons.bowColor);
-    content += renderBow(rightX - cakeW * 0.25, topY + 46, 0.9, state.addons.bowColor);
+    const bowY = topY + 11;
+    const tailReach = botY - bowY + 16;
+    content += renderShoulderSatinBow(leftX + 1, bowY - 4, -1, state.addons.bowColor, tailReach);
+    content += renderShoulderSatinBow(rightX - 1, bowY - 4, 1, state.addons.bowColor, tailReach);
+    content += renderFrontSatinBow(180, bowY, isRoundB ? 1.02 : 1.08, state.addons.bowColor, tailReach);
   }
   if (state.addons.plaque) {
     content += `
