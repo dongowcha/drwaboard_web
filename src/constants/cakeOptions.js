@@ -1,3 +1,13 @@
+export const FLOWER_SINGLE_PRICE = 60;
+export const FLOWER_DOUBLE_PRICE = 90;
+
+export const FLOWER_SWATCHES = [
+  { hex: '#FFFFFF', name: 'White', zhName: '白色' },
+  { hex: '#F7C8D6', name: 'Baby Pink', zhName: '淺粉紅' },
+  { hex: '#FCE9A8', name: 'Pastel Yellow', zhName: '粉黃色' },
+  { hex: '#BFDDF0', name: 'Antarctic Sea', zhName: '南極冰藍' },
+  { hex: '#D8C2E8', name: 'Lilac', zhName: '丁香紫' },
+];
 export const SIZES = {
   round: [
     { id: '4"', label: '4"', serves: 'serves 1–3', price: 518, scale: 0.78 },
