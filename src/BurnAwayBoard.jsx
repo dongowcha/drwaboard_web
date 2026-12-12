@@ -31,6 +31,10 @@ import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
 import SwatchSidebar from './components/SwatchSidebar.jsx';
 
+const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
+const STYLE_B_LOCKED_WHITE_IDS = new Set(['base', 'middle']);
+const STYLE_B_LOCKED_SHELL_KEYS = new Set(['crownStyle', 'middleStyle', 'rimStyle']);
+
 export default function BurnAwayBoard() {
   const [state, setState] = useState(createDefaultState);
   const [lang, setLang] = useState('en');
@@ -49,27 +53,57 @@ export default function BurnAwayBoard() {
   );
 
   const isRoundA = state.shape === 'round' && state.pipingStyle === 'A';
+  const isRoundB = state.shape === 'round' && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isStyleAMulti = isRoundA && state.styleAColorOption === 'multi';
   const isNozzleLocked = isRoundA;
 
-  const effectiveBaseColor = isStyleASingle ? getPaleBaseColor(state.zones.crown) : state.zones.base;
-  const effectiveMiddleColor = isStyleASingle ? WHITE_HEX : state.zones.middle;
+  const effectiveBaseColor = isStyleASingle
+    ? getPaleBaseColor(state.zones.crown)
+    : isRoundB
+      ? WHITE_HEX
+      : state.zones.base;
+  const effectiveMiddleColor = isStyleASingle || isRoundB ? WHITE_HEX : state.zones.middle;
   const effectiveSwagColor = isStyleASingle ? WHITE_HEX : state.zones.swags;
 
-  const tintedColors = useMemo(() => getDistinctTintedColors(state.zones), [state.zones]);
+  const effectiveZones = useMemo(
+    () => ({
+      ...state.zones,
+      base: effectiveBaseColor,
+      middle: effectiveMiddleColor,
+      swags: effectiveSwagColor,
+    }),
+    [state.zones, effectiveBaseColor, effectiveMiddleColor, effectiveSwagColor]
+  );
+
+  const renderState = useMemo(
+    () => ({
+      ...state,
+      ...(isRoundB
+        ? {
+            crownStyle: 'shell',
+            middleStyle: 'shell',
+            rimStyle: 'shell',
+          }
+        : {}),
+      zones: effectiveZones,
+    }),
+    [state, isRoundB, effectiveZones]
+  );
+
+  const tintedColors = useMemo(() => getDistinctTintedColors(effectiveZones), [effectiveZones]);
   const extraColorCount = isStyleAMulti ? Math.max(0, tintedColors.length - 1) : 0;
   const extraColorCost = extraColorCount * STYLE_A_EXTRA_COLOR_PRICE;
   const isMultiColor = useMemo(() => {
-    if (isStyleASingle) return false;
+    if (isStyleASingle || isRoundB) return false;
     if (isStyleAMulti) return true;
-    return isMultiColorZones(state.zones);
-  }, [isStyleASingle, isStyleAMulti, state.zones]);
+    return isMultiColorZones(effectiveZones);
+  }, [isStyleASingle, isRoundB, isStyleAMulti, effectiveZones]);
 
   // Initialize pricing early before any dependent callbacks or hooks
   const pricing = useMemo(
-    () => calculateCakePricing(state, extraColorCount, extraColorCost, tintedColors, lang),
-    [state, extraColorCount, extraColorCost, tintedColors, lang]
+    () => calculateCakePricing(renderState, extraColorCount, extraColorCost, tintedColors, lang),
+    [renderState, extraColorCount, extraColorCost, tintedColors, lang]
   );
 
   const pushToast = useCallback((text) => {
@@ -153,9 +187,9 @@ export default function BurnAwayBoard() {
           ? getText(lang, 'styleAMulti')
           : getText(lang, 'styleBRound');
   const activeFlavour = FLAVOURS.find((f) => f.id === state.flavour) || FLAVOURS[0];
-  const crownMeta = getBorderMeta(isRoundA ? 'shell' : state.crownStyle);
-  const middleMeta = getBorderMeta(isRoundA ? 'shell' : state.middleStyle);
-  const rimMeta = getBorderMeta(isRoundA ? 'shell' : state.rimStyle);
+  const crownMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.crownStyle);
+  const middleMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.middleStyle);
+  const rimMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.rimStyle);
   const bottomBorderMeta = getBorderMeta(isRoundA ? 'shell' : state.bottomBorderStyle);
 
   const colorModeBadgeText = isStyleASingle
@@ -197,6 +231,7 @@ export default function BurnAwayBoard() {
     setState((prev) => {
       const singleA =
         prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
+      const roundB = prev.shape === 'round' && prev.pipingStyle === 'B';
 
       if (singleA) {
         if (zoneId === 'base' || STYLE_A_SINGLE_LOCKED_WHITE_IDS.has(zoneId)) {
@@ -213,6 +248,26 @@ export default function BurnAwayBoard() {
               bottom: prev.activeColor,
               middle: WHITE_HEX,
               swags: WHITE_HEX,
+            },
+          };
+        }
+      }
+
+      if (roundB) {
+        if (STYLE_B_LOCKED_WHITE_IDS.has(zoneId)) {
+          return prev;
+        }
+        if (STYLE_B_GROUPED_IDS.has(zoneId)) {
+          return {
+            ...prev,
+            zones: {
+              ...prev.zones,
+              base: WHITE_HEX,
+              middle: WHITE_HEX,
+              crown: prev.activeColor,
+              rim: prev.activeColor,
+              swags: prev.activeColor,
+              bottom: prev.activeColor,
             },
           };
         }
@@ -241,6 +296,7 @@ export default function BurnAwayBoard() {
     setState((prev) => {
       const singleA =
         prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
+      const roundB = prev.shape === 'round' && prev.pipingStyle === 'B';
       return {
         ...prev,
         zones: singleA
@@ -252,18 +308,27 @@ export default function BurnAwayBoard() {
               bottom: prev.activeColor,
               swags: WHITE_HEX,
             }
-          : {
-              base: WHITE_HEX,
-              crown: prev.activeColor,
-              middle: prev.activeColor,
-              rim: prev.activeColor,
-              bottom: prev.activeColor,
-              swags: prev.activeColor,
-            },
+          : roundB
+            ? {
+                base: WHITE_HEX,
+                middle: WHITE_HEX,
+                crown: prev.activeColor,
+                rim: prev.activeColor,
+                swags: prev.activeColor,
+                bottom: prev.activeColor,
+              }
+            : {
+                base: WHITE_HEX,
+                crown: prev.activeColor,
+                middle: prev.activeColor,
+                rim: prev.activeColor,
+                bottom: prev.activeColor,
+                swags: prev.activeColor,
+              },
       };
     });
     pushToast(
-      isStyleASingle
+      isStyleASingle || isRoundB
         ? getText(lang, 'toastAppliedGrouped', localizedActiveColorName)
         : getText(lang, 'toastAppliedAll', localizedActiveColorName)
     );
@@ -334,6 +399,28 @@ export default function BurnAwayBoard() {
           ...STYLE_A_FIXED_NOZZLES,
         };
       }
+      if (nextShape === 'round' && prev.pipingStyle === 'B') {
+        const groupedColor =
+          prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
+            ? prev.zones.crown
+            : prev.activeColor;
+        return {
+          ...next,
+          ...STYLE_B_DEFAULT_NOZZLES,
+          crownStyle: 'shell',
+          middleStyle: 'shell',
+          rimStyle: 'shell',
+          zones: {
+            ...prev.zones,
+            base: WHITE_HEX,
+            middle: WHITE_HEX,
+            crown: groupedColor,
+            rim: groupedColor,
+            swags: groupedColor,
+            bottom: groupedColor,
+          },
+        };
+      }
       return next;
     });
   };
@@ -365,10 +452,27 @@ export default function BurnAwayBoard() {
         };
       }
 
+      const groupedColor =
+        prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
+          ? prev.zones.crown
+          : prev.activeColor;
+
       return {
         ...prev,
         pipingStyle: 'B',
         ...STYLE_B_DEFAULT_NOZZLES,
+        crownStyle: 'shell',
+        middleStyle: 'shell',
+        rimStyle: 'shell',
+        zones: {
+          ...prev.zones,
+          base: WHITE_HEX,
+          middle: WHITE_HEX,
+          crown: groupedColor,
+          rim: groupedColor,
+          swags: groupedColor,
+          bottom: groupedColor,
+        },
       };
     });
   };
@@ -422,12 +526,12 @@ export default function BurnAwayBoard() {
     setLang((prev) => (prev === 'en' ? 'zh-HK' : 'en'));
   };
 
-  const topSvgInner = useMemo(() => buildTopViewInnerSvg(state), [state]);
-  const sideSvgInner = useMemo(() => buildSideViewInnerSvg(state), [state]);
+  const topSvgInner = useMemo(() => buildTopViewInnerSvg(renderState), [renderState]);
+  const sideSvgInner = useMemo(() => buildSideViewInnerSvg(renderState), [renderState]);
 
   const handleCopySpec = useCallback(async () => {
     const summary = buildWhatsAppSummary({
-      state,
+      state: renderState,
       pricing,
       shapeTitle,
       styleLabel,
@@ -462,7 +566,7 @@ export default function BurnAwayBoard() {
       pushToast('Full WhatsApp summary copied!');
     }
   }, [
-    state,
+    renderState,
     pricing,
     shapeTitle,
     styleLabel,
@@ -486,7 +590,7 @@ export default function BurnAwayBoard() {
   const handleDownloadPng = useCallback(async () => {
     try {
       await exportPngSpec({
-        state,
+        state: renderState,
         pricing,
         shapeTitle,
         styleLabel,
@@ -513,7 +617,7 @@ export default function BurnAwayBoard() {
       pushToast('Could not export PNG — please try again');
     }
   }, [
-    state,
+    renderState,
     pricing,
     shapeTitle,
     styleLabel,
@@ -649,15 +753,18 @@ export default function BurnAwayBoard() {
         />
 
         <section className="relative z-20 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-2.5">
-<div className="grid grid-cols-1 xl:grid-cols-[minmax(310px,3.9fr)_minmax(0,5.6fr)_minmax(240px,2.5fr)] gap-3 items-stretch">            <StepsAccordion
-              state={state}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(310px,3.9fr)_minmax(0,5.6fr)_minmax(240px,2.5fr)] gap-3 items-stretch">
+            <StepsAccordion
+              state={renderState}
               setState={setState}
               pricing={pricing}
               activeFlavour={activeFlavour}
               isRoundA={isRoundA}
+              isRoundB={isRoundB}
               isStyleASingle={isStyleASingle}
               isStyleAMulti={isStyleAMulti}
               isNozzleLocked={isNozzleLocked}
+              lockedShellKeys={STYLE_B_LOCKED_SHELL_KEYS}
               isMultiColor={isMultiColor}
               tintedColors={tintedColors}
               extraColorCount={extraColorCount}
@@ -676,13 +783,14 @@ export default function BurnAwayBoard() {
             />
 
             <CakeViewer
-              state={state}
+              state={renderState}
               setState={setState}
               shapeTitle={shapeTitle}
               styleLabel={styleLabel}
               colorModeBadgeText={colorModeBadgeText}
               isMultiColor={isMultiColor}
               isStyleASingle={isStyleASingle}
+              isRoundB={isRoundB}
               effectiveBaseColor={effectiveBaseColor}
               topSvgInner={topSvgInner}
               sideSvgInner={sideSvgInner}
@@ -703,7 +811,7 @@ export default function BurnAwayBoard() {
       </div>
 
       <AddonsSection
-        state={state}
+        state={renderState}
         setState={setState}
         pricing={pricing}
         shapeTitle={shapeTitle}
