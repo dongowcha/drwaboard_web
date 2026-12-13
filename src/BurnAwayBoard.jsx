@@ -375,15 +375,27 @@ const paintZone = useCallback((zoneId, colorOverride) => {
     });
   }, []);
 
-  const selectSwatch = (hex, name) => {
-    setState((prev) => ({
-      ...prev,
-      tool: 'fill',
-      activeColor: hex,
-      activeColorName: name || getColorName(hex),
-    }));
-  };
-
+ const selectSwatch = useCallback((hex, name) => {
+    const normalized = String(hex || '').trim().toLowerCase();
+    setState((prev) => {
+      const isAlreadySelected =
+        Boolean(prev.activeColor) &&
+        String(prev.activeColor).trim().toLowerCase() === normalized;
+      if (isAlreadySelected) {
+        return {
+          ...prev,
+          activeColor: null,
+          activeColorName: '',
+        };
+      }
+      return {
+        ...prev,
+        tool: 'fill',
+        activeColor: hex,
+        activeColorName: name || getColorName(hex),
+      };
+    });
+  }, []);
   const applySingleColorPreset = () => {
     setState((prev) => {
       const singleA =
