@@ -905,7 +905,7 @@ export function buildTopViewInnerSvg(state) {
     : isRoundB || isHeartSingle
       ? WHITE_HEX
       : z.base;
-  const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
+  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle;
 
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -13);
   const baseDark = shadeHex(baseColor, -11);
@@ -961,9 +961,9 @@ export function buildTopViewInnerSvg(state) {
       cy,
     });
   } else {
-    // Heart cake base: grouped with middle piping & upper side swags (locked to WHITE_HEX in Single Color)
+    // Heart cake body: locked to WHITE_HEX in Heart Single Color
     content += `<path ${
-      isHeartSingle ? '' : 'class="paint-zone" data-zone="middle"'
+      isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'
     } d="${buildHeartPath(cx, cy + 4, 7.25)}" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
 
     content += renderStyledBorder({
@@ -1067,23 +1067,24 @@ export function buildSideViewInnerSvg(state) {
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
 
-  // Heart Single Color groups cake base with middle piping & upper side swags (locked white)
-  const middleColor = isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : z.middle;
   const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
     : isRoundB || isHeartSingle
-      ? middleColor
+      ? WHITE_HEX
       : z.base;
+  const middleColor = isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : z.middle;
   const swagColor = isStyleASingle || isRoundB ? WHITE_HEX : z.swags;
 
-  // In Style B and Heart Single Color: crown, rim, and bottom border piping share z.crown
+  // Heart Single Color & Style B: crown, rim, and bottom border piping share z.crown;
+  // in Heart Single Color, lower swag (tier2) is also grouped with crown/rim/border.
   const rimColor = isRoundB || isHeartSingle ? z.crown : z.rim;
   const bottomColor = isRoundB || isHeartSingle ? z.crown : z.bottom;
+  const heartLowerSwagColor = isHeartSingle ? z.crown : swagColor;
 
-  const crownStyle = isRoundA || isRoundB ? 'shell' : state.crownStyle;
-  const middleStyle = isRoundA || isRoundB ? 'shell' : state.middleStyle;
-  const rimStyle = isRoundA || isRoundB ? 'shell' : state.rimStyle;
-  const bottomBorderStyle = isRoundA ? 'shell' : state.bottomBorderStyle;
+  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle;
+  const middleStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.middleStyle;
+  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.rimStyle;
+  const bottomBorderStyle = isRoundA || isHeartSingle ? 'shell' : state.bottomBorderStyle;
 
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -14);
   const baseDark = shadeHex(baseColor, -11);
@@ -1119,9 +1120,8 @@ export function buildSideViewInnerSvg(state) {
   `;
 
   if (isHeart) {
-    // Heart cake base: grouped with middle piping & upper side swags (locked to WHITE_HEX in Single Color)
     content += `
-      <g ${isHeartSingle ? '' : 'class="paint-zone" data-zone="middle"'}>
+      <g ${isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'}>
         <path d="M ${leftX} ${topY} L ${rightX} ${topY} L ${rightX} ${botY} Q 180 ${botY + 14} ${leftX} ${botY} Z"
           fill="url(#sideBodyGrad)" stroke="${baseDark}" stroke-width="1.5"/>
         <path d="M 180 ${topY + 4} L 180 ${botY + 6}" stroke="${shadeHex(baseColor, -12)}" stroke-width="2" opacity="0.5"/>
@@ -1136,13 +1136,11 @@ export function buildSideViewInnerSvg(state) {
   if (isRoundA) {
     content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
 
-    // Clean fluted upper swag right beneath the rim (no anchor rosettes, matching IMG_1540.jpg)
     const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 13, 2, 3);
     content += renderSwagBorder(upperAnchors, 24, -1, false, swagColor, 0.96, {
       includeRosettes: false,
     });
 
-    // Two rows of stars on the cake body aligned beneath each swag trough (+ foreshortened side pairs)
     const starRow1Y = topY + 48;
     const starRow2Y = topY + 66;
     const starColumns = [
@@ -1162,7 +1160,6 @@ export function buildSideViewInnerSvg(state) {
 
     content += '</g>';
   } else if (isRoundB) {
-    // 1. Upper side swag garland — grouped with cake body, locked to white
     const upperRibbonColor = WHITE_HEX;
     const upperRibbonDark = shadeHex(upperRibbonColor, -18);
     const upperRibbonLight = shadeHex(upperRibbonColor, 14);
@@ -1188,7 +1185,6 @@ export function buildSideViewInnerSvg(state) {
       { x: rightX - 3, y: topY + 48 },
     ];
 
-    // 2. Side swag string lines — grouped with crown, rim, and bottom border piping
     content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
       stringAnchors,
       30,
@@ -1199,7 +1195,6 @@ export function buildSideViewInnerSvg(state) {
       { includeStrands: true, includeDots: false }
     )}</g>`;
 
-    // 3. Shells between strings — grouped with cake body, locked to white
     content += `<g>
       ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
       ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, WHITE_HEX)}
@@ -1207,7 +1202,6 @@ export function buildSideViewInnerSvg(state) {
       ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, WHITE_HEX)}
     </g>`;
 
-    // 4. Side swag pearls — locked to white pearl finish
     content += `<g>${renderTinyNozzle3Border(
       stringAnchors,
       30,
@@ -1219,8 +1213,8 @@ export function buildSideViewInnerSvg(state) {
     )}</g>`;
   } else {
     // Heart shape cake:
-    // - Upper side swag (tier1) grouped with cake base & middle piping ('middle') -> locked white in Single Color
-    // - Lower side swag (tier2) uses 'base'
+    // - Upper side swag (tier1): locked white in Heart Single Color; grouped with middle piping in Heart Multi-Color
+    // - Lower side swag (tier2): grouped with crown/rim/border in Heart Single Color; grouped with cake body in Heart Multi-Color
     const tier1 = [
       { x: leftX + 2, y: topY + 20 },
       { x: 180, y: topY + 24 },
@@ -1232,9 +1226,12 @@ export function buildSideViewInnerSvg(state) {
       { x: rightX - 2, y: topY + 60 },
     ];
     content += isHeartSingle
-      ? `<g>${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`
+      ? `<g>${renderSwagBorder(tier1, 30, -1, false, WHITE_HEX)}</g>`
       : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
-    content += `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, z.base)}</g>`;
+
+    content += isHeartSingle
+      ? `<g class="paint-zone" data-zone="crown">${renderSwagBorder(tier2, 30, -1, false, heartLowerSwagColor)}</g>`
+      : `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
   }
 
   const layerScale = 0.95;
@@ -1243,7 +1240,7 @@ export function buildSideViewInnerSvg(state) {
     style: rimStyle,
     placement: 'side-top',
     color: rimColor,
-    zoneId: isRoundB ? 'crown' : 'rim',
+    zoneId: isRoundB || isHeartSingle ? 'crown' : 'rim',
     interactive: true,
     leftX,
     rightX,
@@ -1282,7 +1279,7 @@ export function buildSideViewInnerSvg(state) {
     style: bottomBorderStyle,
     placement: 'side-bottom',
     color: bottomColor,
-    zoneId: isRoundB ? 'crown' : 'bottom',
+    zoneId: isRoundB || isHeartSingle ? 'crown' : 'bottom',
     interactive: true,
     leftX,
     rightX,
