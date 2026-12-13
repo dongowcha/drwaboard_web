@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hand, Lock, ZoomIn } from 'lucide-react';
 import {
   ALLOWED_ZONE_IDS,
+  BUTTERCREAM_PALETTE,
   STYLE_A_SINGLE_GROUPED_IDS,
   VIEWER_ZOOM_LEVELS,
   WHITE_HEX,
@@ -19,11 +20,13 @@ export default function CakeViewer({
   colorModeBadgeText,
   isMultiColor,
   isStyleASingle,
+  isHeartSingle = false,
   isRoundB = false,
   effectiveBaseColor,
   topSvgInner,
   sideSvgInner,
   onPaintZone,
+  onSelectSwatch,
   canvasRef,
   strokesRef,
   resetSignal,
@@ -31,6 +34,7 @@ export default function CakeViewer({
 }) {
   const [hoverZoneLabel, setHoverZoneLabel] = useState('');
   const [isBurning, setIsBurning] = useState(false);
+  const [showTapZonePicker, setShowTapZonePicker] = useState(false);
 
   const [zoomControlsOpen, setZoomControlsOpen] = useState(false);
   const [viewerZoom, setViewerZoom] = useState(1);
@@ -103,6 +107,7 @@ export default function CakeViewer({
     setZoomControlsOpen(false);
     setPanOnlyMode(false);
     setIsPanning(false);
+    setShowTapZonePicker(false);
     panDragRef.current = null;
     didDragRef.current = false;
     clearOverlayCanvas();
@@ -256,6 +261,18 @@ export default function CakeViewer({
     }
     if (isStyleASingle && STYLE_A_SINGLE_GROUPED_IDS.has(zoneId)) {
       setHoverZoneLabel(getText(lang, 'hoverGroupedLabel'));
+      return;
+    }
+    if (isHeartSingle && STYLE_A_SINGLE_GROUPED_IDS.has(zoneId)) {
+      setHoverZoneLabel(
+        lang === 'zh-HK'
+          ? '群組顏色（頂冠／邊緣／底邊及下垂飾）'
+          : 'Crown, Rim, Border & Lower Swag'
+      );
+      return;
+    }
+    if (isHeartSingle && (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags')) {
+      setHoverZoneLabel('');
       return;
     }
     if (isRoundB && STYLE_B_GROUPED_ZONE_IDS.has(zoneId)) {
@@ -537,94 +554,181 @@ export default function CakeViewer({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sand/70">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-taupe mr-0.5 hidden sm:inline">
-            {getText(lang, 'tapZoneToPaint')}
-          </span>
-          {isStyleASingle ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onPaintZone('crown')}
-                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: state.zones.crown }}
-                />
-                <span>{getText(lang, 'tapGroupedBtn')}</span>
-              </button>
+        <div className="space-y-1.5 pt-1 border-t border-sand/70">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowTapZonePicker((prev) => !prev)}
+              aria-expanded={showTapZonePicker}
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5"
+            >
               <span
-                title={getText(lang, 'lockedBaseTitle')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
-              >
-                <Lock className="w-2.5 h-2.5 shrink-0" />
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: effectiveBaseColor }}
-                />
-                <span>{getText(lang, 'lockedBaseText')}</span>
-              </span>
-              <span
-                title={getText(lang, 'lockedWhiteTitle')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
-              >
-                <Lock className="w-2.5 h-2.5 shrink-0" />
-                <span>{getText(lang, 'lockedWhiteText')}</span>
-              </span>
-            </>
-          ) : isRoundB ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onPaintZone('crown')}
-                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: state.zones.crown }}
-                />
-                <span>
-                  {lang === 'zh-HK'
-                    ? '頂冠・邊緣・側邊垂飾・底邊'
-                    : 'Crown, Rim, Side Swags & Border'}
-                </span>
-              </button>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
-                <Lock className="w-2.5 h-2.5 shrink-0" />
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: WHITE_HEX }}
-                />
-                <span>
-                  {lang === 'zh-HK' ? '底色及中層固定白色' : 'Base & Middle Locked White'}
-                </span>
-              </span>
-            </>
-          ) : (
-            ZONES.map((z) => {
-              const label = getLocalizedZoneLabel(z.id, z.label);
-              return (
+                className="w-2.5 h-2.5 rounded-full border border-espresso/25 shrink-0"
+                style={{ background: state.activeColor }}
+              />
+              <span>{getText(lang, 'tapZoneToPaint')}</span>
+            </button>
+
+            {isStyleASingle ? (
+              <>
                 <button
-                  key={z.id}
                   type="button"
-                  onClick={() => onPaintZone(z.id)}
-                  title={getText(lang, 'tapZoneBtnTitle', {
-                    zoneLabel: label,
-                    activeColorName: activeColorLabel,
-                  })}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
+                  onClick={() => onPaintZone('crown')}
+                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: state.zones[z.id] }}
+                    style={{ background: state.zones.crown }}
                   />
-                  <span>{label}</span>
+                  <span>{getText(lang, 'tapGroupedBtn')}</span>
                 </button>
-              );
-            })
+                <span
+                  title={getText(lang, 'lockedBaseTitle')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
+                >
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: effectiveBaseColor }}
+                  />
+                  <span>{getText(lang, 'lockedBaseText')}</span>
+                </span>
+                <span
+                  title={getText(lang, 'lockedWhiteTitle')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
+                >
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <span>{getText(lang, 'lockedWhiteText')}</span>
+                </span>
+              </>
+            ) : isHeartSingle ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onPaintZone('crown')}
+                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: state.zones.crown }}
+                  />
+                  <span>
+                    {lang === 'zh-HK'
+                      ? '頂冠・邊緣・底邊及下垂飾'
+                      : 'Crown, Rim, Border & Lower Swag'}
+                  </span>
+                </button>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: WHITE_HEX }}
+                  />
+                  <span>
+                    {lang === 'zh-HK'
+                      ? '蛋糕身、中層及上垂飾白色'
+                      : 'Body, Middle & Upper Swag White'}
+                  </span>
+                </span>
+              </>
+            ) : isRoundB ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onPaintZone('crown')}
+                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: state.zones.crown }}
+                  />
+                  <span>
+                    {lang === 'zh-HK'
+                      ? '頂冠・邊緣・側邊垂飾・底邊'
+                      : 'Crown, Rim, Side Swags & Border'}
+                  </span>
+                </button>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: WHITE_HEX }}
+                  />
+                  <span>
+                    {lang === 'zh-HK' ? '底色及中層固定白色' : 'Base & Middle Locked White'}
+                  </span>
+                </span>
+              </>
+            ) : (
+              ZONES.map((z) => {
+                const label = getLocalizedZoneLabel(z.id, z.label);
+                return (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => onPaintZone(z.id)}
+                    title={getText(lang, 'tapZoneBtnTitle', {
+                      zoneLabel: label,
+                      activeColorName: activeColorLabel,
+                    })}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                      style={{ background: state.zones[z.id] }}
+                    />
+                    <span>{label}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {showTapZonePicker && (
+            <div className="p-2 rounded-xl border border-terracotta/50 bg-white shadow-sm space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
+                  {lang === 'zh-HK'
+                    ? '點選色票後再點選蛋糕區域'
+                    : 'Pick Swatch, Then Tap Cake Zone'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowTapZonePicker(false)}
+                  className="text-[10px] font-semibold text-taupe hover:text-espresso"
+                >
+                  {lang === 'zh-HK' ? '關閉' : 'Close'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {BUTTERCREAM_PALETTE.map((sw) => {
+                  const active =
+                    String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
+                  const label = getLocalizedColorName(lang, sw.hex, sw.name);
+                  return (
+                    <button
+                      key={`viewer-tap-picker-${sw.hex}`}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      onClick={() => {
+                        onSelectSwatch?.(sw.hex, sw.name);
+                        setShowTapZonePicker(false);
+                      }}
+                      className={`w-6 h-6 rounded-full border transition hover:scale-110 ${
+                        active
+                          ? 'border-terracotta ring-2 ring-terracotta ring-offset-1 scale-105'
+                          : 'border-espresso/20'
+                      }`}
+                      style={{ background: sw.hex }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
       </div>
