@@ -1,7 +1,11 @@
 import { Lock } from 'lucide-react';
 import {
+  BOW_SWATCHES,
   BUTTERCREAM_PALETTE,
   CURATED_FONTS,
+  FLOWER_DOUBLE_PRICE,
+  FLOWER_SINGLE_PRICE,
+  FLOWER_SWATCHES,
   HEART_SWATCHES,
   STYLE_A_EXTRA_COLOR_PRICE,
   TEXT_SWATCHES,
@@ -50,6 +54,8 @@ export default function SwatchSidebar({
   onQuickDateChange,
   onPhotoUpload,
   isStep4Open = false,
+  activeAddonOption = null,
+  onClearAddonOption,
   isHeart = false,
   isRoundB = false,
   isStyleASingle = false,
@@ -112,6 +118,204 @@ export default function SwatchSidebar({
     if (!activeColor) return;
     onPaintZone?.(zoneId, activeColor);
   };
+
+  if (activeAddonOption && state) {
+    return (
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
+        <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+            {getText(lang, 'step5Title')}
+          </span>
+          <button
+            type="button"
+            onClick={() => onClearAddonOption?.()}
+            className="text-[10px] font-semibold text-terracotta hover:underline shrink-0"
+          >
+            {lang === 'zh-HK' ? '返回色板' : 'Back to Swatches'}
+          </button>
+        </div>
+
+        <div className="p-2.5 space-y-2.5 overflow-y-auto">
+          {activeAddonOption === 'flower' && (
+            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                  {lang === 'zh-HK' ? '鮮花顏色模式' : 'Flower Color Mode'}
+                </span>
+                <span className="font-mono text-[10px] font-bold text-terracotta">
+                  {state.addons.flowerColorMode === 'double'
+                    ? `+HK$${FLOWER_DOUBLE_PRICE}`
+                    : `+HK$${FLOWER_SINGLE_PRICE}`}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState?.((prev) => ({
+                      ...prev,
+                      addons: { ...prev.addons, flower: true, flowerColorMode: 'single' },
+                    }))
+                  }
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
+                    (state.addons.flowerColorMode || 'single') === 'single'
+                      ? 'bg-espresso text-white'
+                      : 'bg-white border border-sand text-espresso'
+                  }`}
+                >
+                  {lang === 'zh-HK'
+                    ? `單色 (+HK$${FLOWER_SINGLE_PRICE})`
+                    : `Single (+HK$${FLOWER_SINGLE_PRICE})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState?.((prev) => ({
+                      ...prev,
+                      addons: { ...prev.addons, flower: true, flowerColorMode: 'double' },
+                    }))
+                  }
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
+                    state.addons.flowerColorMode === 'double'
+                      ? 'bg-espresso text-white'
+                      : 'bg-white border border-sand text-espresso'
+                  }`}
+                >
+                  {lang === 'zh-HK'
+                    ? `雙色 (+HK$${FLOWER_DOUBLE_PRICE})`
+                    : `Double (+HK$${FLOWER_DOUBLE_PRICE})`}
+                </button>
+              </div>
+              <div className="space-y-1">
+                <span className="block text-[10px] text-taupe font-medium">
+                  {state.addons.flowerColorMode === 'double'
+                    ? lang === 'zh-HK'
+                      ? '第一花色'
+                      : 'First Flower Color'
+                    : lang === 'zh-HK'
+                      ? '花色'
+                      : 'Flower Color'}
+                </span>
+                <MiniColorControl
+                  swatches={FLOWER_SWATCHES}
+                  value={state.addons.flowerColor1}
+                  onChange={(hex) =>
+                    setState?.((prev) => ({
+                      ...prev,
+                      addons: { ...prev.addons, flower: true, flowerColor1: hex },
+                    }))
+                  }
+                />
+              </div>
+              {state.addons.flowerColorMode === 'double' && (
+                <div className="space-y-1">
+                  <span className="block text-[10px] text-taupe font-medium">
+                    {lang === 'zh-HK' ? '第二花色' : 'Second Flower Color'}
+                  </span>
+                  <MiniColorControl
+                    swatches={FLOWER_SWATCHES}
+                    value={state.addons.flowerColor2 || WHITE_HEX}
+                    onChange={(hex) =>
+                      setState?.((prev) => ({
+                        ...prev,
+                        addons: { ...prev.addons, flower: true, flowerColor2: hex },
+                      }))
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeAddonOption === 'bow' && (
+            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
+                {getText(lang, 'bowColorLabel')}
+              </span>
+              <MiniColorControl
+                swatches={BOW_SWATCHES}
+                value={state.addons.bowColor}
+                onChange={(hex) =>
+                  setState?.((prev) => ({
+                    ...prev,
+                    addons: { ...prev.addons, bow: true, bowColor: hex },
+                  }))
+                }
+              />
+            </div>
+          )}
+
+          {activeAddonOption === 'alphabet' && (
+            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-bold text-espresso">
+                  {getText(lang, 'alphabetTextLabel')}
+                </label>
+                <span className="font-mono text-[10px] font-bold text-terracotta">
+                  {getText(lang, 'lettersCountCost', {
+                    count: pricing?.letterCount || 0,
+                    cost: (pricing?.letterCount || 0) * 12,
+                  })}
+                </span>
+              </div>
+              <input
+                type="text"
+                maxLength={24}
+                value={state.addons.alphabetText}
+                onChange={(e) =>
+                  setState?.((prev) => ({
+                    ...prev,
+                    addons: { ...prev.addons, alphabet: true, alphabetText: e.target.value },
+                  }))
+                }
+                placeholder="HAPPY BDAY"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs font-mono uppercase text-espresso focus:outline-none focus:border-terracotta"
+              />
+              <div className="space-y-1">
+                <span className="block text-[10px] text-taupe font-medium">
+                  {getText(lang, 'letterColorLabel')}
+                </span>
+                <MiniColorControl
+                  swatches={TEXT_SWATCHES}
+                  value={state.addons.alphabetColor}
+                  onChange={(hex) =>
+                    setState?.((prev) => ({
+                      ...prev,
+                      addons: { ...prev.addons, alphabet: true, alphabetColor: hex },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          )}
+
+          {(activeAddonOption === 'caramel' || activeAddonOption === 'ganache') && (
+            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
+              <p className="text-xs font-bold text-espresso">
+                {activeAddonOption === 'caramel'
+                  ? getText(lang, 'caramelAddonTitle')
+                  : getText(lang, 'ganacheAddonTitle')}
+              </p>
+              <p className="text-[10px] text-taupe leading-snug">
+                {activeAddonOption === 'caramel'
+                  ? getText(lang, 'caramelAddonDesc')
+                  : getText(lang, 'ganacheAddonDesc')}
+              </p>
+              <p className="text-[10px] font-semibold text-terracotta">
+                {state.addons[activeAddonOption]
+                  ? lang === 'zh-HK'
+                    ? '已加入 (+HK$20)'
+                    : 'Included (+HK$20)'
+                  : lang === 'zh-HK'
+                    ? '未啟用 — 點選左側項目以加入'
+                    : 'Off — click item on left to toggle on'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (isStep4Open && state) {
     return (
