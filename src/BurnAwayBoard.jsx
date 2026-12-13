@@ -49,6 +49,7 @@ export default function BurnAwayBoard() {
   const [toasts, setToasts] = useState([]);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
+  const [isStep4Open, setIsStep4Open] = useState(false);
 
   const cartTimeoutRef = useRef(null);
   const canvasRef = useRef(null);
@@ -258,6 +259,9 @@ export default function BurnAwayBoard() {
         : getText(lang, 'badgeOneColorStandard');
 
   const topLayerSummary = useMemo(() => {
+    if (state.addons?.noBurnawayLayer) {
+      return lang === 'zh-HK' ? '無燒紙層' : 'No Burnaway Layer';
+    }
     if (state.topMode === 'calendar') {
       const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
       const monthName = monthNames[state.calendar.month];
@@ -279,12 +283,13 @@ export default function BurnAwayBoard() {
       });
     }
     return getText(lang, 'topSummaryPhoto', { fileName: state.topImageName });
-  }, [state.topMode, state.calendar, state.topMsg, state.topImageName, lang]);
+  }, [state.addons?.noBurnawayLayer, state.topMode, state.calendar, state.topMsg, state.topImageName, lang]);
 
-const paintZone = useCallback((zoneId, colorOverride) => {
+  const paintZone = useCallback((zoneId, colorOverride) => {
     if (!ALLOWED_ZONE_IDS.has(zoneId)) return;
     setState((prev) => {
       const paintHex = colorOverride || prev.activeColor;
+      if (!paintHex) return prev;
       const heart = prev.shape === 'heart';
       const heartSingle = heart && (prev.heartColorOption || 'single') === 'single';
       const singleA =
@@ -375,7 +380,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
     });
   }, []);
 
- const selectSwatch = useCallback((hex, name) => {
+  const selectSwatch = useCallback((hex, name) => {
     const normalized = String(hex || '').trim().toLowerCase();
     setState((prev) => {
       const isAlreadySelected =
@@ -396,7 +401,9 @@ const paintZone = useCallback((zoneId, colorOverride) => {
       };
     });
   }, []);
+
   const applySingleColorPreset = () => {
+    if (!state.activeColor) return;
     setState((prev) => {
       const singleA =
         prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
@@ -450,11 +457,12 @@ const paintZone = useCallback((zoneId, colorOverride) => {
 
   const handleStyleAColorOption = (option) => {
     setState((prev) => {
+      const fallbackColor = prev.activeColor || '#F7C8D6';
       if (option === 'single') {
         const groupedColor =
           prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
             ? prev.zones.crown
-            : prev.activeColor;
+            : fallbackColor;
         return {
           ...prev,
           styleAColorOption: 'single',
@@ -484,11 +492,12 @@ const paintZone = useCallback((zoneId, colorOverride) => {
 
   const handleHeartColorOption = (option) => {
     setState((prev) => {
+      const fallbackColor = prev.activeColor || '#F7C8D6';
       if (option === 'single') {
         const groupedColor =
           prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
             ? prev.zones.crown
-            : prev.activeColor;
+            : fallbackColor;
         return {
           ...prev,
           heartColorOption: 'single',
@@ -527,6 +536,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
 
   const handleShapeChange = (nextShape) => {
     setState((prev) => {
+      const fallbackColor = prev.activeColor || '#F7C8D6';
       const validSizes = SIZES[nextShape];
       const sizeStillValid = validSizes.some((s) => s.id === prev.size);
       const next = {
@@ -539,7 +549,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
           const groupedColor =
             prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
               ? prev.zones.crown
-              : prev.activeColor;
+              : fallbackColor;
           return {
             ...next,
             crownStyle: 'shell',
@@ -570,7 +580,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
       }
       if (nextShape === 'round' && prev.pipingStyle === 'A') {
         if (prev.styleAColorOption === 'single') {
-          const groupedColor = prev.zones.crown || prev.activeColor;
+          const groupedColor = prev.zones.crown || fallbackColor;
           return {
             ...next,
             ...STYLE_A_FIXED_NOZZLES,
@@ -594,7 +604,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
         const groupedColor =
           prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
             ? prev.zones.crown
-            : prev.activeColor;
+            : fallbackColor;
         return {
           ...next,
           ...STYLE_B_DEFAULT_NOZZLES,
@@ -618,9 +628,10 @@ const paintZone = useCallback((zoneId, colorOverride) => {
 
   const handlePipingPreset = (preset) => {
     setState((prev) => {
+      const fallbackColor = prev.activeColor || '#F7C8D6';
       if (preset === 'A') {
         if (prev.styleAColorOption === 'single') {
-          const groupedColor = prev.zones.crown || prev.activeColor;
+          const groupedColor = prev.zones.crown || fallbackColor;
           return {
             ...prev,
             pipingStyle: 'A',
@@ -646,7 +657,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
       const groupedColor =
         prev.zones.crown && prev.zones.crown.toLowerCase() !== WHITE_HEX.toLowerCase()
           ? prev.zones.crown
-          : prev.activeColor;
+          : fallbackColor;
 
       return {
         ...prev,
@@ -708,6 +719,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
       cartTimeoutRef.current = null;
     }
     setIsAddingToCart(false);
+    setIsStep4Open(false);
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
     pushToast(getText(lang, 'toastReset'));
@@ -855,6 +867,8 @@ const paintZone = useCallback((zoneId, colorOverride) => {
         pipingStyle: styleLabel,
         extraColorCount,
         addons: {
+          noSideSwag: Boolean(state.addons?.noSideSwag),
+          noBurnawayLayer: Boolean(state.addons?.noBurnawayLayer),
           flower: state.addons.flower,
           flowerColorMode: state.addons.flower ? state.addons.flowerColorMode || 'single' : null,
           flowerColor1: state.addons.flower ? getColorName(state.addons.flowerColor1) : null,
@@ -919,6 +933,8 @@ const paintZone = useCallback((zoneId, colorOverride) => {
     isRoundB,
     state.size,
     state.shape,
+    state.addons.noSideSwag,
+    state.addons.noBurnawayLayer,
     state.addons.flower,
     state.addons.flowerColorMode,
     state.addons.flowerColor1,
@@ -989,11 +1005,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
               onPipingPreset={handlePipingPreset}
               onStyleAColorOption={handleStyleAColorOption}
               onHeartColorOption={handleHeartColorOption}
-              onPaintZone={paintZone}
-              onApplySingleColorPreset={applySingleColorPreset}
-              onUpdateCalendar={updateCalendar}
-              onQuickDateChange={handleQuickDateChange}
-              onPhotoUpload={handlePhotoUpload}
+              onStep4OpenChange={setIsStep4Open}
               lang={lang}
             />
 
@@ -1011,6 +1023,7 @@ const paintZone = useCallback((zoneId, colorOverride) => {
               topSvgInner={topSvgInner}
               sideSvgInner={sideSvgInner}
               onPaintZone={paintZone}
+              onSelectSwatch={selectSwatch}
               canvasRef={canvasRef}
               strokesRef={strokesRef}
               resetSignal={resetSignal}
@@ -1019,10 +1032,15 @@ const paintZone = useCallback((zoneId, colorOverride) => {
 
             <SwatchSidebar
               state={renderState}
+              setState={setState}
               activeColor={state.activeColor}
               onSelectSwatch={selectSwatch}
               onPaintZone={paintZone}
               onApplySingleColorPreset={applySingleColorPreset}
+              onUpdateCalendar={updateCalendar}
+              onQuickDateChange={handleQuickDateChange}
+              onPhotoUpload={handlePhotoUpload}
+              isStep4Open={isStep4Open}
               isHeart={isHeart}
               isRoundB={isRoundB}
               isStyleASingle={isStyleASingle}
