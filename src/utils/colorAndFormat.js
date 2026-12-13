@@ -130,6 +130,7 @@ export function createDefaultState() {
       swags: WHITE_HEX,
     },
     topMode: 'calendar',
+    step4LayerTab: 'top',
     calendar: {
       year,
       month: now.getMonth(),
@@ -159,6 +160,7 @@ export function createDefaultState() {
     burnPct: 0,
     addons: {
       noSideSwag: false,
+      noBurnawayLayer: false,
       flower: false,
       flowerColorMode: 'single',
       flowerColor1: '#F7C8D6',
