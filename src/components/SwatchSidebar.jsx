@@ -46,6 +46,7 @@ function getSimpleSwatchName(lang, hex, fallbackName) {
 export default function SwatchSidebar({
   state,
   setState,
+  pricing,
   activeColor,
   onSelectSwatch,
   onPaintZone,
@@ -120,11 +121,16 @@ export default function SwatchSidebar({
   };
 
   if (activeAddonOption && state) {
+    const letterCount =
+      pricing?.letterCount ??
+      String(state.addons?.alphabetText || '').replace(/\s+/g, '').length;
+    const letterCost = letterCount * 12;
+
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
-            {getText(lang, 'step5Title')}
+            {getText(lang, 'step5Title') || (lang === 'zh-HK' ? '附加選項' : 'Add-ons')}
           </span>
           <button
             type="button"
@@ -230,7 +236,7 @@ export default function SwatchSidebar({
           {activeAddonOption === 'bow' && (
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
-                {getText(lang, 'bowColorLabel')}
+                {getText(lang, 'bowColorLabel') || (lang === 'zh-HK' ? '蝴蝶結顏色' : 'Bow Color')}
               </span>
               <MiniColorControl
                 swatches={BOW_SWATCHES}
@@ -249,13 +255,13 @@ export default function SwatchSidebar({
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-bold text-espresso">
-                  {getText(lang, 'alphabetTextLabel')}
+                  {getText(lang, 'alphabetTextLabel') ||
+                    (lang === 'zh-HK' ? '字母文字' : 'Alphabet Text')}
                 </label>
                 <span className="font-mono text-[10px] font-bold text-terracotta">
-                  {getText(lang, 'lettersCountCost', {
-                    count: pricing?.letterCount || 0,
-                    cost: (pricing?.letterCount || 0) * 12,
-                  })}
+                  {lang === 'zh-HK'
+                    ? `${letterCount} 字 (+HK$${letterCost})`
+                    : `${letterCount} letters (+HK$${letterCost})`}
                 </span>
               </div>
               <input
@@ -273,7 +279,8 @@ export default function SwatchSidebar({
               />
               <div className="space-y-1">
                 <span className="block text-[10px] text-taupe font-medium">
-                  {getText(lang, 'letterColorLabel')}
+                  {getText(lang, 'letterColorLabel') ||
+                    (lang === 'zh-HK' ? '字母顏色' : 'Letter Color')}
                 </span>
                 <MiniColorControl
                   swatches={TEXT_SWATCHES}
@@ -293,13 +300,17 @@ export default function SwatchSidebar({
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
               <p className="text-xs font-bold text-espresso">
                 {activeAddonOption === 'caramel'
-                  ? getText(lang, 'caramelAddonTitle')
-                  : getText(lang, 'ganacheAddonTitle')}
+                  ? getText(lang, 'caramelAddonTitle') ||
+                    (lang === 'zh-HK' ? '焦糖夾心／淋醬' : 'Caramel Drip / Filling')
+                  : getText(lang, 'ganacheAddonTitle') ||
+                    (lang === 'zh-HK' ? '朱古力甘納許' : 'Chocolate Ganache')}
               </p>
               <p className="text-[10px] text-taupe leading-snug">
                 {activeAddonOption === 'caramel'
-                  ? getText(lang, 'caramelAddonDesc')
-                  : getText(lang, 'ganacheAddonDesc')}
+                  ? getText(lang, 'caramelAddonDesc') ||
+                    (lang === 'zh-HK' ? '增加焦糖風味層次' : 'Rich caramel flavour accent')
+                  : getText(lang, 'ganacheAddonDesc') ||
+                    (lang === 'zh-HK' ? '增加濃郁朱古力風味' : 'Smooth chocolate ganache accent')}
               </p>
               <p className="text-[10px] font-semibold text-terracotta">
                 {state.addons[activeAddonOption]
