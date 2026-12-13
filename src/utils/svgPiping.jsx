@@ -888,6 +888,7 @@ export function buildTopViewInnerSvg(state) {
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
+  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
 
   const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
@@ -901,7 +902,7 @@ export function buildTopViewInnerSvg(state) {
 
   const burnCenterY = isHeart ? cy + 8 : cy;
   const maxBurnR = isHeart ? 82 : 88;
-  const burnR = (state.burnPct / 100) * maxBurnR;
+  const burnR = noBurnawayLayer ? 0 : (state.burnPct / 100) * maxBurnR;
   const burnPathOuter = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, burnR + 2.8) : '';
   const burnPathMid = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, burnR + 0.8) : '';
   const burnPathInner = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, Math.max(1, burnR - 1.2)) : '';
@@ -941,27 +942,31 @@ export function buildTopViewInnerSvg(state) {
       isStyleASingle || isRoundB ? '' : 'class="paint-zone" data-zone="base"'
     } cx="${cx}" cy="${cy}" r="118" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
 
-    content += renderStyledBorder({
-      style: crownStyle,
-      placement: 'round-top',
-      color: z.crown,
-      zoneId: 'crown',
-      cx,
-      cy,
-    });
+    if (!noBurnawayLayer) {
+      content += renderStyledBorder({
+        style: crownStyle,
+        placement: 'round-top',
+        color: z.crown,
+        zoneId: 'crown',
+        cx,
+        cy,
+      });
+    }
   } else {
     content += `<path ${
       isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'
     } d="${buildHeartPath(cx, cy + 4, 7.25)}" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
 
-    content += renderStyledBorder({
-      style: crownStyle,
-      placement: 'heart-top',
-      color: z.crown,
-      zoneId: 'crown',
-      cx,
-      cy,
-    });
+    if (!noBurnawayLayer) {
+      content += renderStyledBorder({
+        style: crownStyle,
+        placement: 'heart-top',
+        color: z.crown,
+        zoneId: 'crown',
+        cx,
+        cy,
+      });
+    }
   }
 
   content += '<g clip-path="url(#waferClipTop)">';
@@ -980,36 +985,38 @@ export function buildTopViewInnerSvg(state) {
     );
   }
 
-  content += '<g mask="url(#burnHoleMask)">';
-  content += `<rect x="${cx - 94}" y="${cy - 94}" width="188" height="188" fill="#FFFDF9"/>`;
-  if (state.topMode === 'calendar') {
-    content += renderCalendarSvg(state.calendar, cx, cy, isHeart);
-  } else if (state.topMode === 'message') {
-    content += renderMultilineSvgText(
-      cx,
-      cy,
-      state.topMsg.text || 'Make a Wish!',
-      state.topMsg.font,
-      state.topMsg.color,
-      state.topMsg.size,
-      isHeart
-    );
-  } else if (state.topMode === 'photo') {
-    if (state.topImage) {
-      content += `<image href="${state.topImage}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
-    } else {
-      content += `
-        <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="11" font-weight="600" fill="#9B8F87">Upload Top Photo</text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="9" fill="#B5AAA2">in Step 4</text>`;
+  if (!noBurnawayLayer) {
+    content += '<g mask="url(#burnHoleMask)">';
+    content += `<rect x="${cx - 94}" y="${cy - 94}" width="188" height="188" fill="#FFFDF9"/>`;
+    if (state.topMode === 'calendar') {
+      content += renderCalendarSvg(state.calendar, cx, cy, isHeart);
+    } else if (state.topMode === 'message') {
+      content += renderMultilineSvgText(
+        cx,
+        cy,
+        state.topMsg.text || 'Make a Wish!',
+        state.topMsg.font,
+        state.topMsg.color,
+        state.topMsg.size,
+        isHeart
+      );
+    } else if (state.topMode === 'photo') {
+      if (state.topImage) {
+        content += `<image href="${state.topImage}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
+      } else {
+        content += `
+          <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="11" font-weight="600" fill="#9B8F87">Upload Top Photo</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="9" fill="#B5AAA2">in Step 4</text>`;
+      }
     }
-  }
-  content += '</g>';
+    content += '</g>';
 
-  if (state.burnPct > 0 && state.burnPct < 100) {
-    content += `
-      <path d="${burnPathOuter}" fill="none" stroke="#361E10" stroke-width="4.4" stroke-dasharray="6 2.5" opacity="0.88"/>
-      <path d="${burnPathMid}" fill="none" stroke="#EA580C" stroke-width="3.2" opacity="0.95"/>
-      <path d="${burnPathInner}" fill="none" stroke="#FDE047" stroke-width="1.5"/>`;
+    if (state.burnPct > 0 && state.burnPct < 100) {
+      content += `
+        <path d="${burnPathOuter}" fill="none" stroke="#361E10" stroke-width="4.4" stroke-dasharray="6 2.5" opacity="0.88"/>
+        <path d="${burnPathMid}" fill="none" stroke="#EA580C" stroke-width="3.2" opacity="0.95"/>
+        <path d="${burnPathInner}" fill="none" stroke="#FDE047" stroke-width="1.5"/>`;
+    }
   }
   content += '</g>';
 
@@ -1055,6 +1062,7 @@ export function buildSideViewInnerSvg(state) {
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
   const noSideSwag = Boolean(state.addons?.noSideSwag);
+  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
 
   const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
@@ -1172,15 +1180,17 @@ export function buildSideViewInnerSvg(state) {
         { x: rightX - 3, y: topY + 48 },
       ];
 
-      content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
-        stringAnchors,
-        30,
-        -1,
-        false,
-        z.crown,
-        1.02,
-        { includeStrands: true, includeDots: false }
-      )}</g>`;
+      if (!noBurnawayLayer) {
+        content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
+          stringAnchors,
+          30,
+          -1,
+          false,
+          z.crown,
+          1.02,
+          { includeStrands: true, includeDots: false }
+        )}</g>`;
+      }
 
       content += `<g>
         ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
@@ -1234,31 +1244,33 @@ export function buildSideViewInnerSvg(state) {
     unitScale: layerScale,
   });
 
-  content += renderStyledBorder({
-    style: middleStyle,
-    placement: 'side-top',
-    color: middleColor,
-    zoneId: 'middle',
-    interactive: !isStyleASingle && !isRoundB && !isHeartSingle,
-    leftX,
-    rightX,
-    y: topY + 2 - stackStep,
-    sag: 0,
-    unitScale: layerScale,
-  });
+  if (!noBurnawayLayer) {
+    content += renderStyledBorder({
+      style: middleStyle,
+      placement: 'side-top',
+      color: middleColor,
+      zoneId: 'middle',
+      interactive: !isStyleASingle && !isRoundB && !isHeartSingle,
+      leftX,
+      rightX,
+      y: topY + 2 - stackStep,
+      sag: 0,
+      unitScale: layerScale,
+    });
 
-  content += renderStyledBorder({
-    style: crownStyle,
-    placement: 'side-top',
-    color: z.crown,
-    zoneId: 'crown',
-    interactive: true,
-    leftX,
-    rightX,
-    y: topY + 2 - stackStep * 2,
-    sag: 0,
-    unitScale: layerScale,
-  });
+    content += renderStyledBorder({
+      style: crownStyle,
+      placement: 'side-top',
+      color: z.crown,
+      zoneId: 'crown',
+      interactive: true,
+      leftX,
+      rightX,
+      y: topY + 2 - stackStep * 2,
+      sag: 0,
+      unitScale: layerScale,
+    });
+  }
 
   content += renderStyledBorder({
     style: bottomBorderStyle,
