@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import {
   BUTTERCREAM_PALETTE,
@@ -53,8 +52,6 @@ export default function SwatchSidebar({
   extraColorCost = 0,
   lang = 'en',
 }) {
-  const [pickerZoneId, setPickerZoneId] = useState(null);
-
   const normalizedActive = String(activeColor || '').trim().toLowerCase();
   const isHeartShape = isHeart || state?.shape === 'heart';
   const isSingleColorMode = isStyleASingle || isHeartSingle;
@@ -95,77 +92,8 @@ export default function SwatchSidebar({
   };
 
   const handleZoneBoxClick = (zoneId) => {
-    setPickerZoneId((prev) => (prev === zoneId ? null : zoneId));
-  };
-
-  const handlePickSwatchForZone = (sw, targetZoneId) => {
-    const isSame =
-      Boolean(normalizedActive) && normalizedActive === sw.hex.trim().toLowerCase();
-    const simpleName = getSimpleSwatchName(lang, sw.hex, sw.name);
-    onSelectSwatch?.(sw.hex, simpleName);
-    if (!isSame && targetZoneId) {
-      onPaintZone?.(targetZoneId, sw.hex);
-    }
-    setPickerZoneId(null);
-  };
-
-  const renderPopoutSwatchPicker = (zoneId) => {
-    if (!zoneId || pickerZoneId !== zoneId) return null;
-    const currentZoneHex =
-      zoneId === 'middle' ? effectiveMiddleColor : zones[zoneId] || activeColor;
-    const zoneLabel =
-      isSingleColorMode || isRoundB
-        ? lang === 'zh-HK'
-          ? '群組顏色'
-          : 'Grouped Zone'
-        : getLayerLabel(zoneId, zoneId);
-
-    return (
-      <div className="p-2 rounded-xl border border-terracotta/50 bg-cream/95 space-y-1.5 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-espresso truncate">
-            {lang === 'zh-HK' ? `色板 — ${zoneLabel}` : `Swatches — ${zoneLabel}`}
-          </span>
-          <button
-            type="button"
-            onClick={() => setPickerZoneId(null)}
-            className="text-[9px] font-semibold text-taupe hover:text-espresso shrink-0"
-          >
-            {lang === 'zh-HK' ? '關閉' : 'Close'}
-          </button>
-        </div>
-
-        <div className="grid grid-flow-row grid-cols-4 gap-1">
-          {BUTTERCREAM_PALETTE.map((sw) => {
-            const isSelected =
-              String(currentZoneHex || '').trim().toLowerCase() === sw.hex.trim().toLowerCase();
-            const label = getSimpleSwatchName(lang, sw.hex, sw.name);
-            return (
-              <button
-                key={`sidebar-pop-${zoneId}-${sw.hex}`}
-                type="button"
-                title={label}
-                aria-label={label}
-                onClick={() => handlePickSwatchForZone(sw, zoneId)}
-                className={`flex items-center gap-1 px-1 py-1 rounded-lg border text-left transition ${
-                  isSelected
-                    ? 'border-terracotta bg-white ring-1 ring-terracotta shadow-sm'
-                    : 'border-sand/80 bg-white/80 hover:border-terracotta/70 hover:bg-white'
-                }`}
-              >
-                <span
-                  className="w-3 h-3 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: sw.hex }}
-                />
-                <span className="text-[8px] font-medium text-espresso truncate">
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
+    if (!activeColor) return;
+    onPaintZone?.(zoneId, activeColor);
   };
 
   return (
@@ -188,46 +116,18 @@ export default function SwatchSidebar({
       </div>
 
       <div className="p-2 space-y-3 overflow-y-auto">
-        <div className="grid grid-cols-4 gap-1.5">
-          {BUTTERCREAM_PALETTE.map((p) => {
-            const active =
-              Boolean(normalizedActive) && p.hex.trim().toLowerCase() === normalizedActive;
-            const localizedName = getLocalizedColorName(lang, p.hex, p.name);
-            return (
-              <button
-                key={p.hex}
-                type="button"
-                title={getText(lang, 'swatchBtnTitle', { name: localizedName, hex: p.hex })}
-                onClick={() => onSelectSwatch?.(p.hex, p.name)}
-                className={`group flex flex-col items-center gap-0.5 p-1 rounded-lg border transition ${
-                  active
-                    ? 'border-terracotta bg-terracotta-soft/60 ring-1 ring-terracotta'
-                    : 'border-transparent hover:border-sand'
-                }`}
-              >
-                <span
-                  className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-espresso/15 shadow-sm transition group-hover:scale-105 shrink-0"
-                  style={{ background: p.hex }}
-                />
-                <span className="text-[8px] font-medium text-taupe truncate w-full text-center leading-tight">
-                  {getSimpleSwatchName(lang, p.hex, p.name)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Zone Colours moved from Step 3 */}
+        {/* Zone Colours on top of the swatches */}
         {state && (
-          <div className="pt-2.5 border-t border-sand/80 space-y-2">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-1.5 flex-wrap">
               <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
                 {getText(lang, 'zoneColoursLabel')}
               </span>
               <button
                 type="button"
+                disabled={!activeColor}
                 onClick={onApplySingleColorPreset}
-                className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 text-[10px] font-semibold text-espresso transition"
+                className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 disabled:opacity-45 disabled:cursor-not-allowed text-[10px] font-semibold text-espresso transition"
               >
                 {isSingleColorMode || isRoundB
                   ? getText(lang, 'paintGroupedBtn', activeColorLabel)
@@ -240,12 +140,7 @@ export default function SwatchSidebar({
                 <button
                   type="button"
                   onClick={() => handleZoneBoxClick('crown')}
-                  aria-expanded={pickerZoneId === 'crown'}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
-                    pickerZoneId === 'crown'
-                      ? 'border-terracotta bg-terracotta-soft/50'
-                      : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
-                  }`}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="block text-[11px] font-bold text-espresso">
@@ -256,9 +151,13 @@ export default function SwatchSidebar({
                         : getText(lang, 'groupedZonesTitle')}
                     </span>
                     <span className="block text-[9px] text-taupe">
-                      {lang === 'zh-HK'
-                        ? '點選以開啟色板並套用顏色'
-                        : 'Tap box to open swatch panel below'}
+                      {activeColor
+                        ? lang === 'zh-HK'
+                          ? `點選以套用 ${activeColorLabel}`
+                          : `Click to apply ${activeColorLabel}`
+                        : lang === 'zh-HK'
+                          ? '請先選取下方色票'
+                          : 'Select a swatch below first'}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
@@ -271,8 +170,6 @@ export default function SwatchSidebar({
                     />
                   </span>
                 </button>
-
-                {renderPopoutSwatchPicker('crown')}
 
                 {isHeartSingle ? (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
@@ -319,12 +216,7 @@ export default function SwatchSidebar({
                 <button
                   type="button"
                   onClick={() => handleZoneBoxClick('crown')}
-                  aria-expanded={pickerZoneId === 'crown'}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
-                    pickerZoneId === 'crown'
-                      ? 'border-terracotta bg-terracotta-soft/50'
-                      : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
-                  }`}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="block text-[11px] font-bold text-espresso">
@@ -333,9 +225,13 @@ export default function SwatchSidebar({
                         : 'Grouped Piping (Crown, Rim, Border & Strings)'}
                     </span>
                     <span className="block text-[9px] text-taupe">
-                      {lang === 'zh-HK'
-                        ? '點選以開啟色板並套用顏色'
-                        : 'Tap box to open swatch panel below'}
+                      {activeColor
+                        ? lang === 'zh-HK'
+                          ? `點選以套用 ${activeColorLabel}`
+                          : `Click to apply ${activeColorLabel}`
+                        : lang === 'zh-HK'
+                          ? '請先選取下方色票'
+                          : 'Select a swatch below first'}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
@@ -348,8 +244,6 @@ export default function SwatchSidebar({
                     />
                   </span>
                 </button>
-
-                {renderPopoutSwatchPicker('crown')}
 
                 <div className="grid grid-cols-2 gap-1.5">
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
@@ -381,43 +275,40 @@ export default function SwatchSidebar({
                 </div>
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {visibleZones.map((z) => {
-                    const zLabel = getLayerLabel(z.id, z.label);
-                    const zoneHex = z.id === 'middle' ? effectiveMiddleColor : zones[z.id];
-                    const isOpen = pickerZoneId === z.id;
-                    const swatchText = getSimpleSwatchName(lang, zoneHex, getColorName(zoneHex));
-                    return (
-                      <div key={z.id} className="space-y-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleZoneBoxClick(z.id)}
-                          aria-expanded={isOpen}
-                          className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border transition text-left ${
-                            isOpen
-                              ? 'border-terracotta bg-terracotta-soft/40'
-                              : 'border-sand bg-porcelain/70 hover:border-terracotta'
-                          }`}
-                        >
-                          <span className="text-[11px] font-semibold text-espresso truncate">
-                            {zLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1 shrink-0">
-                            <span className="text-[9px] font-mono text-taupe truncate max-w-[44px]">
-                              {swatchText}
-                            </span>
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-espresso/25 shrink-0"
-                              style={{ background: zoneHex }}
-                            />
-                          </span>
-                        </button>
-                        {renderPopoutSwatchPicker(z.id)}
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {visibleZones.map((z) => {
+                  const zLabel = getLayerLabel(z.id, z.label);
+                  const zoneHex = z.id === 'middle' ? effectiveMiddleColor : zones[z.id];
+                  const swatchText = getSimpleSwatchName(lang, zoneHex, getColorName(zoneHex));
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => handleZoneBoxClick(z.id)}
+                      title={
+                        activeColor
+                          ? getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)
+                          : lang === 'zh-HK'
+                            ? '請先選取色票'
+                            : 'Select a swatch first'
+                      }
+                      className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
+                    >
+                      <span className="text-[11px] font-semibold text-espresso truncate">
+                        {zLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <span className="text-[9px] font-mono text-taupe truncate max-w-[42px]">
+                          {swatchText}
+                        </span>
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-espresso/25 shrink-0"
+                          style={{ background: zoneHex }}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -435,6 +326,38 @@ export default function SwatchSidebar({
             ) : null}
           </div>
         )}
+
+        {/* Color Swatches below Zone Colours */}
+        <div className="pt-2 border-t border-sand/80">
+          <div className="grid grid-cols-4 gap-1.5">
+            {BUTTERCREAM_PALETTE.map((p) => {
+              const active =
+                Boolean(normalizedActive) && p.hex.trim().toLowerCase() === normalizedActive;
+              const localizedName = getLocalizedColorName(lang, p.hex, p.name);
+              return (
+                <button
+                  key={p.hex}
+                  type="button"
+                  title={getText(lang, 'swatchBtnTitle', { name: localizedName, hex: p.hex })}
+                  onClick={() => onSelectSwatch?.(p.hex, p.name)}
+                  className={`group flex flex-col items-center gap-0.5 p-1 rounded-lg border transition ${
+                    active
+                      ? 'border-terracotta bg-terracotta-soft/60 ring-1 ring-terracotta'
+                      : 'border-transparent hover:border-sand'
+                  }`}
+                >
+                  <span
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-espresso/15 shadow-sm transition group-hover:scale-105 shrink-0"
+                    style={{ background: p.hex }}
+                  />
+                  <span className="text-[8px] font-medium text-taupe truncate w-full text-center leading-tight">
+                    {getSimpleSwatchName(lang, p.hex, p.name)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
