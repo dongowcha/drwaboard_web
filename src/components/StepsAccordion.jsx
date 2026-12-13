@@ -7,13 +7,14 @@ import {
   WHITE_HEX,
 } from '../constants/cakeOptions.js';
 import {
+  getColorName,
   escapeXml,
   getDaysInMonth,
   getFirstDayOfMonth,
   getPaleBaseColor,
   shadeHex,
   tintWithWhite,
-} from './colorAndFormat.js';
+} from '../utils/colorAndFormat.js';
 
 function heartPoint(t, cx, cy, scale) {
   const x = 16 * Math.pow(Math.sin(t), 3);
