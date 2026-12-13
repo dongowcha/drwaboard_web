@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
-import { ChevronDown, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import {
-  BUTTERCREAM_PALETTE,
   CURATED_FONTS,
   FLAVOURS,
   HEART_SWATCHES,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   TEXT_SWATCHES,
-  WHITE_HEX,
-  ZONES,
 } from '../constants/cakeOptions.js';
 import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
 import {
@@ -35,7 +32,8 @@ const SIMPLIFIED_SWATCH_LABELS = {
 };
 
 function getSimpleSwatchName(lang, hex, fallbackName) {
-  const lower = String(hex || '').trim().toLowerCase();
+  if (!hex) return '';
+  const lower = String(hex).trim().toLowerCase();
   const preset = SIMPLIFIED_SWATCH_LABELS[lower];
   if (preset) {
     return lang === 'zh-HK' ? preset.zh : preset.en;
@@ -52,40 +50,26 @@ export default function StepsAccordion({
   activeFlavour,
   isHeart = false,
   isRoundA,
-  isRoundB = false,
   isStyleASingle,
   isStyleAMulti,
   isHeartSingle = false,
   isHeartMulti = false,
-  isMultiColor,
   tintedColors,
   extraColorCount,
   extraColorCost,
-  effectiveBaseColor,
-  effectiveMiddleColor,
   onShapeChange,
   onPipingPreset,
   onStyleAColorOption,
   onHeartColorOption,
-  onPaintZone,
-  onSelectSwatch,
-  onApplySingleColorPreset,
   onUpdateCalendar,
   onQuickDateChange,
   onPhotoUpload,
   lang = 'en',
 }) {
   const [activeStep, setActiveStep] = useState(1);
-  const [pickerZoneId, setPickerZoneId] = useState(null);
-
-  useEffect(() => {
-    if (activeStep !== 3) setPickerZoneId(null);
-  }, [activeStep]);
 
   const toggleStep = (stepNum) => setActiveStep((prev) => (prev === stepNum ? null : stepNum));
   const isHeartShape = isHeart || state.shape === 'heart';
-  const isSingleColorMode = isStyleASingle || isHeartSingle;
-  const isMultiColorPaidMode = isStyleAMulti || isHeartMulti;
   const noSideSwag = Boolean(state.addons?.noSideSwag);
 
   const shapeTitle = isHeartShape
@@ -93,36 +77,6 @@ export default function StepsAccordion({
     : getText(lang, 'shapeRoundTitle');
   const daysInSelectedMonth = getDaysInMonth(state.calendar.year, state.calendar.month);
   const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
-  const activeColorLabel = state.activeColor
-    ? getSimpleSwatchName(lang, state.activeColor, state.activeColorName)
-    : lang === 'zh-HK'
-      ? '未選顏色'
-      : 'None';
-  const crownColorLabel = getSimpleSwatchName(
-    lang,
-    state.zones.crown,
-    getColorName(state.zones.crown)
-  );
-
-  const getLayerLabel = (zoneId, fallback) => {
-    if (isHeartShape && !isHeartSingle) {
-      if (zoneId === 'base') {
-        return lang === 'zh-HK' ? '蛋糕身及下層垂飾' : 'Body & Lower Swag';
-      }
-      if (zoneId === 'middle') {
-        return lang === 'zh-HK' ? '中層及上層垂飾' : 'Middle & Upper Swag';
-      }
-    }
-    const map = {
-      crown: getText(lang, 'layerCrownLabel'),
-      middle: getText(lang, 'layerMiddleLabel'),
-      rim: getText(lang, 'layerRimLabel'),
-      bottom: getText(lang, 'layerBottomLabel'),
-      base: getText(lang, 'zoneBase'),
-      swags: getText(lang, 'zoneSwags'),
-    };
-    return map[zoneId] || fallback;
-  };
 
   const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
 
@@ -148,8 +102,6 @@ export default function StepsAccordion({
         ? getText(lang, 'tabMessage')
         : getText(lang, 'tabPhoto');
 
-  const visibleZones = isHeartShape ? ZONES.filter((z) => z.id !== 'swags') : ZONES;
-
   const handleToggleNoSideSwag = (checked) => {
     setState((prev) => ({
       ...prev,
@@ -158,83 +110,6 @@ export default function StepsAccordion({
         noSideSwag: checked,
       },
     }));
-  };
-
-  // Opens the swatch panel right under the clicked zone box without applying any existing color
-  const handleZoneBoxClick = (zoneId) => {
-    setPickerZoneId((prev) => (prev === zoneId ? null : zoneId));
-  };
-
-  // Applies the newly picked swatch to the targeted zone (or deselects if clicking the same swatch)
-  const handlePickSwatchForZone = (sw, targetZoneId) => {
-    const isSame =
-      String(state.activeColor || '').trim().toLowerCase() === sw.hex.trim().toLowerCase();
-    const simpleName = getSimpleSwatchName(lang, sw.hex, sw.name);
-    onSelectSwatch?.(sw.hex, simpleName);
-    if (!isSame && targetZoneId) {
-      onPaintZone?.(targetZoneId, sw.hex);
-    }
-    setPickerZoneId(null);
-  };
-
-  // Row-first, then column swatch grid popped out directly beneath the zone box
-  const renderPopoutSwatchPicker = (zoneId) => {
-    if (!zoneId || pickerZoneId !== zoneId) return null;
-    const currentZoneHex =
-      zoneId === 'middle' ? effectiveMiddleColor : state.zones[zoneId] || state.activeColor;
-    const zoneLabel =
-      isSingleColorMode || isRoundB
-        ? lang === 'zh-HK'
-          ? '群組顏色'
-          : 'Grouped Zone'
-        : getLayerLabel(zoneId, zoneId);
-
-    return (
-      <div className="p-2.5 rounded-xl border border-terracotta/50 bg-cream/95 space-y-2 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-espresso truncate">
-            {lang === 'zh-HK' ? `色板 — ${zoneLabel}` : `Swatches — ${zoneLabel}`}
-          </span>
-          <button
-            type="button"
-            onClick={() => setPickerZoneId(null)}
-            className="text-[10px] font-semibold text-taupe hover:text-espresso shrink-0"
-          >
-            {lang === 'zh-HK' ? '關閉' : 'Close'}
-          </button>
-        </div>
-
-        <div className="grid grid-flow-row grid-cols-4 gap-1.5">
-          {BUTTERCREAM_PALETTE.map((sw) => {
-            const isSelected =
-              String(currentZoneHex || '').toLowerCase() === sw.hex.toLowerCase();
-            const label = getSimpleSwatchName(lang, sw.hex, sw.name);
-            return (
-              <button
-                key={`zone-pop-${zoneId}-${sw.hex}`}
-                type="button"
-                title={label}
-                aria-label={label}
-                onClick={() => handlePickSwatchForZone(sw, zoneId)}
-                className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition ${
-                  isSelected
-                    ? 'border-terracotta bg-white ring-1 ring-terracotta shadow-sm'
-                    : 'border-sand/80 bg-white/80 hover:border-terracotta/70 hover:bg-white'
-                }`}
-              >
-                <span
-                  className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                  style={{ background: sw.hex }}
-                />
-                <span className="text-[9px] font-medium text-espresso truncate">
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -418,9 +293,9 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 3 && (
-          <div className="p-3.5 space-y-3.5">
+          <div className="p-3.5 space-y-3">
             {isHeartShape ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="p-2.5 rounded-xl bg-[#F9E6EB]/65 border border-[#C97B8B]/40 flex items-start gap-2">
                   <span className="text-rose-500 text-base leading-none mt-0.5">♥</span>
                   <div>
@@ -433,8 +308,7 @@ export default function StepsAccordion({
                   </div>
                 </div>
 
-                {/* Heart Single Color / Multi-Color Option */}
-                <div className="p-2.5 rounded-xl bg-cream/65 border border-sand space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
                       {lang === 'zh-HK' ? '心形配色方案' : 'Heart Color Option'}
@@ -446,45 +320,45 @@ export default function StepsAccordion({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('single')}
-                      className={`text-left p-2 rounded-xl transition ${
+                      className={`text-left p-2.5 rounded-xl transition ${
                         isHeartSingle
-                          ? 'border-2 border-terracotta bg-white shadow-sm'
-                          : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                          ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                          : 'border border-sand bg-porcelain hover:border-terracotta/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-bold text-espresso">
+                        <span className="text-xs font-bold text-espresso">
                           {getText(lang, 'styleASingleBtn')}
                         </span>
-                        <span className="font-mono text-[9px] font-bold text-taupe">
+                        <span className="font-mono text-[10px] font-bold text-taupe">
                           {getText(lang, 'includedTag')}
                         </span>
                       </div>
                       <p className="text-[10px] text-taupe mt-0.5 leading-snug">
                         {lang === 'zh-HK'
-                          ? '頂冠、邊緣、底邊及下垂飾同色（貝殼嘴）；蛋糕身、中層及上垂飾鎖定白色'
-                          : 'Crown, rim, border & lower swag match (Shell); body, middle & upper swag locked white'}
+                          ? '頂冠、邊緣、底邊及下垂飾同色；蛋糕身、中層及上垂飾鎖定白色'
+                          : 'Crown, rim, border & lower swag match; body, middle & upper swag locked white'}
                       </p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('multi')}
-                      className={`text-left p-2 rounded-xl transition ${
+                      className={`text-left p-2.5 rounded-xl transition ${
                         isHeartMulti
-                          ? 'border-2 border-terracotta bg-white shadow-sm'
-                          : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                          ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                          : 'border border-sand bg-porcelain hover:border-terracotta/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-bold text-espresso">
+                        <span className="text-xs font-bold text-espresso">
                           {getText(lang, 'styleAMultiBtn')}
                         </span>
-                        <span className="font-mono text-[9px] font-bold text-terracotta">
+                        <span className="font-mono text-[10px] font-bold text-terracotta">
                           {getText(lang, 'perExtraColorTag', STYLE_A_EXTRA_COLOR_PRICE)}
                         </span>
                       </div>
@@ -497,7 +371,7 @@ export default function StepsAccordion({
                   </div>
 
                   {isHeartMulti && (
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-sand/70 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[10px]">
                       <div className="flex items-center gap-1 flex-wrap">
                         {tintedColors.length === 0 ? (
                           <span className="font-mono text-taupe">
@@ -507,7 +381,7 @@ export default function StepsAccordion({
                           tintedColors.map((hex) => (
                             <span
                               key={hex}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white border border-sand text-[9px] font-medium text-espresso"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[9px] font-medium text-espresso"
                             >
                               <span
                                 className="w-2 h-2 rounded-full border border-espresso/20"
@@ -528,7 +402,7 @@ export default function StepsAccordion({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     {
@@ -559,7 +433,7 @@ export default function StepsAccordion({
                 </div>
 
                 {isRoundA && (
-                  <div className="p-2.5 rounded-xl bg-cream/65 border border-sand space-y-2">
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
                         {getText(lang, 'styleAOptionLabel')}
@@ -571,21 +445,21 @@ export default function StepsAccordion({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('single')}
-                        className={`text-left p-2 rounded-xl transition ${
+                        className={`text-left p-2.5 rounded-xl transition ${
                           isStyleASingle
-                            ? 'border-2 border-terracotta bg-white shadow-sm'
-                            : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                            ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                            : 'border border-sand bg-porcelain hover:border-terracotta/50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-bold text-espresso">
+                          <span className="text-xs font-bold text-espresso">
                             {getText(lang, 'styleASingleBtn')}
                           </span>
-                          <span className="font-mono text-[9px] font-bold text-taupe">
+                          <span className="font-mono text-[10px] font-bold text-taupe">
                             {getText(lang, 'includedTag')}
                           </span>
                         </div>
@@ -597,17 +471,17 @@ export default function StepsAccordion({
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('multi')}
-                        className={`text-left p-2 rounded-xl transition ${
+                        className={`text-left p-2.5 rounded-xl transition ${
                           isStyleAMulti
-                            ? 'border-2 border-terracotta bg-white shadow-sm'
-                            : 'border border-sand bg-porcelain hover:border-terracotta/60'
+                            ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                            : 'border border-sand bg-porcelain hover:border-terracotta/50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-bold text-espresso">
+                          <span className="text-xs font-bold text-espresso">
                             {getText(lang, 'styleAMultiBtn')}
                           </span>
-                          <span className="font-mono text-[9px] font-bold text-terracotta">
+                          <span className="font-mono text-[10px] font-bold text-terracotta">
                             {getText(lang, 'perExtraColorTag', STYLE_A_EXTRA_COLOR_PRICE)}
                           </span>
                         </div>
@@ -618,7 +492,7 @@ export default function StepsAccordion({
                     </div>
 
                     {isStyleAMulti && (
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-sand/70 text-[10px]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[10px]">
                         <div className="flex items-center gap-1 flex-wrap">
                           {tintedColors.length === 0 ? (
                             <span className="font-mono text-taupe">
@@ -628,7 +502,7 @@ export default function StepsAccordion({
                             tintedColors.map((hex) => (
                               <span
                                 key={hex}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white border border-sand text-[9px] font-medium text-espresso"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[9px] font-medium text-espresso"
                               >
                                 <span
                                   className="w-2 h-2 rounded-full border border-espresso/20"
@@ -653,7 +527,7 @@ export default function StepsAccordion({
 
             {/* No side swag checkbox */}
             <div className="pt-2.5 border-t border-sand/80">
-              <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta/60 cursor-pointer transition">
+              <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
                 <span className="text-xs font-semibold text-espresso">
                   {lang === 'zh-HK' ? '不要側邊垂飾' : 'No side swag'}
                 </span>
@@ -664,223 +538,6 @@ export default function StepsAccordion({
                   className="w-4 h-4 rounded accent-terracotta"
                 />
               </label>
-            </div>
-
-            <div className="pt-2.5 border-t border-sand/80 space-y-2">
-              <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                  {getText(lang, 'zoneColoursLabel')}
-                </span>
-                <button
-                  type="button"
-                  onClick={onApplySingleColorPreset}
-                  className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 text-[10px] font-semibold text-espresso transition"
-                >
-                  {isSingleColorMode || isRoundB
-                    ? getText(lang, 'paintGroupedBtn', activeColorLabel)
-                    : getText(lang, 'paintAllBtn', activeColorLabel)}
-                </button>
-              </div>
-
-              {isSingleColorMode ? (
-                <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleZoneBoxClick('crown')}
-                    aria-expanded={pickerZoneId === 'crown'}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
-                      pickerZoneId === 'crown'
-                        ? 'border-terracotta bg-terracotta-soft/50'
-                        : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="block text-[11px] font-bold text-espresso">
-                        {isHeartSingle
-                          ? lang === 'zh-HK'
-                            ? '群組顏色（頂冠／邊緣／底邊及下垂飾）'
-                            : 'Grouped Color (Crown, Rim, Border & Lower Swag)'
-                          : getText(lang, 'groupedZonesTitle')}
-                      </span>
-                      <span className="block text-[9px] text-taupe">
-                        {lang === 'zh-HK'
-                          ? '點選以開啟色板並套用顏色'
-                          : 'Tap box to open swatch panel below'}
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
-                      <span className="text-[10px] font-mono text-espresso font-semibold">
-                        {crownColorLabel}
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20"
-                        style={{ background: state.zones.crown }}
-                      />
-                    </span>
-                  </button>
-
-                  {renderPopoutSwatchPicker('crown')}
-
-                  {isHeartSingle ? (
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-taupe truncate">
-                        <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">
-                          {lang === 'zh-HK'
-                            ? '蛋糕身、中層唧花及上層垂飾（白色）'
-                            : 'Cake Body, Middle Piping & Upper Swag (White)'}
-                        </span>
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: WHITE_HEX }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
-                          <Lock className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{getText(lang, 'autoPaleLabel')}</span>
-                        </span>
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                          style={{ background: effectiveBaseColor }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
-                          <Lock className="w-2.5 h-2.5 shrink-0" />
-                          <span className="truncate">{getText(lang, 'midAndSwagsLabel')}</span>
-                        </span>
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                          style={{ background: WHITE_HEX }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : isRoundB ? (
-                <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleZoneBoxClick('crown')}
-                    aria-expanded={pickerZoneId === 'crown'}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
-                      pickerZoneId === 'crown'
-                        ? 'border-terracotta bg-terracotta-soft/50'
-                        : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="block text-[11px] font-bold text-espresso">
-                        {lang === 'zh-HK'
-                          ? '群組唧花（頂冠／邊緣／底邊及垂線）'
-                          : 'Grouped Piping (Crown, Rim, Border & Strings)'}
-                      </span>
-                      <span className="block text-[9px] text-taupe">
-                        {lang === 'zh-HK'
-                          ? '點選以開啟色板並套用顏色'
-                          : 'Tap box to open swatch panel below'}
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
-                      <span className="text-[10px] font-mono text-espresso font-semibold">
-                        {crownColorLabel}
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20"
-                        style={{ background: state.zones.crown }}
-                      />
-                    </span>
-                  </button>
-
-                  {renderPopoutSwatchPicker('crown')}
-
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
-                        <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">
-                          {lang === 'zh-HK'
-                            ? '蛋糕身／上垂飾／貝殼／珍珠'
-                            : 'Body, Swag, Shells & Pearls'}
-                        </span>
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: WHITE_HEX }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
-                        <Lock className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">
-                          {lang === 'zh-HK' ? '中層唧花（白色）' : 'Middle (White)'}
-                        </span>
-                      </span>
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: WHITE_HEX }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {visibleZones.map((z) => {
-                      const zLabel = getLayerLabel(z.id, z.label);
-                      const zoneHex =
-                        z.id === 'middle' ? effectiveMiddleColor : state.zones[z.id];
-                      const isOpen = pickerZoneId === z.id;
-                      const swatchText = getSimpleSwatchName(lang, zoneHex, getColorName(zoneHex));
-                      return (
-                        <div key={z.id} className="space-y-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleZoneBoxClick(z.id)}
-                            aria-expanded={isOpen}
-                            className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border transition text-left ${
-                              isOpen
-                                ? 'border-terracotta bg-terracotta-soft/40'
-                                : 'border-sand bg-porcelain/70 hover:border-terracotta'
-                            }`}
-                          >
-                            <span className="text-[11px] font-semibold text-espresso truncate">
-                              {zLabel}
-                            </span>
-                            <span className="inline-flex items-center gap-1 shrink-0">
-                              <span className="text-[9px] font-mono text-taupe truncate max-w-[44px]">
-                                {swatchText}
-                              </span>
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-espresso/25 shrink-0"
-                                style={{ background: zoneHex }}
-                              />
-                            </span>
-                          </button>
-                          {renderPopoutSwatchPicker(z.id)}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {isMultiColorPaidMode ? (
-                <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-                  {getText(lang, 'styleAMultiPricingNote', {
-                    price: STYLE_A_EXTRA_COLOR_PRICE,
-                    cost: extraColorCost,
-                  })}
-                </p>
-              ) : !isSingleColorMode && !isRoundB && isMultiColor ? (
-                <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-                  {getText(lang, 'multiColorInquireNote')}
-                </p>
-              ) : null}
             </div>
           </div>
         )}
