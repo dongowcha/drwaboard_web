@@ -77,12 +77,13 @@ export default function StepsAccordion({
     BORDER_LAYER_TABS.find((t) => t.key === activeBorderTab) || BORDER_LAYER_TABS[0];
 
   const isLayerLocked = (layerKey) =>
-    isNozzleLocked || (isRoundB && Boolean(lockedShellKeys?.has(layerKey)));
+    isNozzleLocked ||
+    ((isRoundB || isHeartSingle) && Boolean(lockedShellKeys?.has(layerKey)));
 
   const activeLayerLocked = isLayerLocked(activeLayerMeta.key);
 
   const getLayerLabel = (zoneId, fallback) => {
-    if (isHeartShape) {
+    if (isHeartShape && !isHeartSingle) {
       if (zoneId === 'base') {
         return lang === 'zh-HK' ? '蛋糕身及下層垂飾' : 'Body & Lower Swag';
       }
@@ -333,7 +334,7 @@ export default function StepsAccordion({
                   </div>
                 </div>
 
-                {/* Heart Single Color / Multi-Color Option (mirrors Round Style A) */}
+                {/* Heart Single Color / Multi-Color Option */}
                 <div className="p-2.5 rounded-xl bg-cream/65 border border-sand space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
@@ -366,8 +367,8 @@ export default function StepsAccordion({
                       </div>
                       <p className="text-[10px] text-taupe mt-0.5 leading-snug">
                         {lang === 'zh-HK'
-                          ? '頂冠、邊緣及底邊同色；蛋糕底色、中層唧花及上層垂飾鎖定白色'
-                          : 'Crown, rim & bottom match; cake base, middle piping & upper swags locked white'}
+                          ? '頂冠、邊緣、底邊及下垂飾同色（貝殼嘴）；蛋糕身、中層及上垂飾鎖定白色'
+                          : 'Crown, rim, border & lower swag match (Shell); body, middle & upper swag locked white'}
                       </p>
                     </button>
 
@@ -677,10 +678,18 @@ export default function StepsAccordion({
                   >
                     <div className="min-w-0">
                       <span className="block text-[11px] font-bold text-espresso">
-                        {getText(lang, 'groupedZonesTitle')}
+                        {isHeartSingle
+                          ? lang === 'zh-HK'
+                            ? '群組顏色（頂冠／邊緣／底邊及下垂飾）'
+                            : 'Grouped Color (Crown, Rim, Border & Lower Swag)'
+                          : getText(lang, 'groupedZonesTitle')}
                       </span>
                       <span className="block text-[9px] text-taupe">
-                        {getText(lang, 'groupedZonesDesc')}
+                        {isHeartSingle
+                          ? lang === 'zh-HK'
+                            ? '點選以同步套用至頂冠、邊緣、底邊及下層垂飾'
+                            : 'Tap to paint crown, rim, bottom border & lower swag together'
+                          : getText(lang, 'groupedZonesDesc')}
                       </span>
                     </div>
                     <span className="inline-flex items-center gap-1.5 shrink-0">
@@ -700,8 +709,8 @@ export default function StepsAccordion({
                         <Lock className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">
                           {lang === 'zh-HK'
-                            ? '蛋糕底色、中層唧花及上層垂飾（白色）'
-                            : 'Cake Base, Middle Piping & Upper Swags (White)'}
+                            ? '蛋糕身、中層唧花及上層垂飾（白色）'
+                            : 'Cake Body, Middle Piping & Upper Swag (White)'}
                         </span>
                       </span>
                       <span
