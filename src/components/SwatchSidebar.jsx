@@ -31,16 +31,28 @@ const SIMPLIFIED_SWATCH_LABELS = {
   '#c86d51': { en: 'Terracotta', zh: '陶土色' },
 };
 
+function toSafeText(val) {
+  if (val == null) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  if (typeof val === 'object') {
+    return toSafeText(val.name ?? val.label ?? val.title ?? val.text ?? '');
+  }
+  return '';
+}
+
 function getSimpleSwatchName(lang, hex, fallbackName) {
-  if (!hex) return '';
-  const lower = String(hex).trim().toLowerCase();
+  const safeHex = toSafeText(hex).trim();
+  if (!safeHex) return '';
+  const lower = safeHex.toLowerCase();
   const preset = SIMPLIFIED_SWATCH_LABELS[lower];
   if (preset) {
     return lang === 'zh-HK' ? preset.zh : preset.en;
   }
-  const localized = String(getLocalizedColorName(lang, hex, fallbackName || getColorName(hex)) || '');
-  const parts = localized.trim().split(/\s+/);
-  return parts[parts.length - 1] || localized;
+  const rawFallback = toSafeText(fallbackName) || getColorName(safeHex) || '';
+  const localized = toSafeText(getLocalizedColorName(lang, safeHex, rawFallback)) || rawFallback;
+  const parts = localized.trim().split(/\s+/).filter(Boolean);
+  return parts[parts.length - 1] || '';
 }
 
 export default function SwatchSidebar({
@@ -68,7 +80,7 @@ export default function SwatchSidebar({
   extraColorCost = 0,
   lang = 'en',
 }) {
-  const normalizedActive = String(activeColor || '').trim().toLowerCase();
+  const normalizedActive = toSafeText(activeColor).trim().toLowerCase();
   const isHeartShape = isHeart || state?.shape === 'heart';
   const isSingleColorMode = isStyleASingle || isHeartSingle;
   const zones = state?.zones || {};
@@ -79,7 +91,10 @@ export default function SwatchSidebar({
   const daysInSelectedMonth = state?.calendar
     ? getDaysInMonth(state.calendar.year, state.calendar.month)
     : 31;
-  const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
+  const rawMonths = (TRANSLATIONS[lang] || TRANSLATIONS.en)?.months;
+  const monthNames = Array.isArray(rawMonths)
+    ? rawMonths.map((m, idx) => toSafeText(m) || String(idx + 1))
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const activeColorLabel = activeColor
     ? getSimpleSwatchName(lang, activeColor, state?.activeColorName)
@@ -112,7 +127,7 @@ export default function SwatchSidebar({
       base: getText(lang, 'zoneBase'),
       swags: getText(lang, 'zoneSwags'),
     };
-    return map[zoneId] || fallback;
+    return toSafeText(map[zoneId]) || toSafeText(fallback);
   };
 
   const handleZoneBoxClick = (zoneId) => {
@@ -123,14 +138,14 @@ export default function SwatchSidebar({
   if (activeAddonOption && state) {
     const letterCount =
       pricing?.letterCount ??
-      String(state.addons?.alphabetText || '').replace(/\s+/g, '').length;
+      toSafeText(state.addons?.alphabetText).replace(/\s+/g, '').length;
     const letterCost = letterCount * 12;
 
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
-            {getText(lang, 'step5Title') || (lang === 'zh-HK' ? '附加選項' : 'Add-ons')}
+            {toSafeText(getText(lang, 'step5Title')) || (lang === 'zh-HK' ? '附加選項' : 'Add-ons')}
           </span>
           <button
             type="button"
@@ -236,7 +251,8 @@ export default function SwatchSidebar({
           {activeAddonOption === 'bow' && (
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
-                {getText(lang, 'bowColorLabel') || (lang === 'zh-HK' ? '蝴蝶結顏色' : 'Bow Color')}
+                {toSafeText(getText(lang, 'bowColorLabel')) ||
+                  (lang === 'zh-HK' ? '蝴蝶結顏色' : 'Bow Color')}
               </span>
               <MiniColorControl
                 swatches={BOW_SWATCHES}
@@ -255,7 +271,7 @@ export default function SwatchSidebar({
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-bold text-espresso">
-                  {getText(lang, 'alphabetTextLabel') ||
+                  {toSafeText(getText(lang, 'alphabetTextLabel')) ||
                     (lang === 'zh-HK' ? '字母文字' : 'Alphabet Text')}
                 </label>
                 <span className="font-mono text-[10px] font-bold text-terracotta">
@@ -267,7 +283,7 @@ export default function SwatchSidebar({
               <input
                 type="text"
                 maxLength={24}
-                value={state.addons.alphabetText}
+                value={toSafeText(state.addons.alphabetText)}
                 onChange={(e) =>
                   setState?.((prev) => ({
                     ...prev,
@@ -279,7 +295,7 @@ export default function SwatchSidebar({
               />
               <div className="space-y-1">
                 <span className="block text-[10px] text-taupe font-medium">
-                  {getText(lang, 'letterColorLabel') ||
+                  {toSafeText(getText(lang, 'letterColorLabel')) ||
                     (lang === 'zh-HK' ? '字母顏色' : 'Letter Color')}
                 </span>
                 <MiniColorControl
@@ -300,16 +316,16 @@ export default function SwatchSidebar({
             <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
               <p className="text-xs font-bold text-espresso">
                 {activeAddonOption === 'caramel'
-                  ? getText(lang, 'caramelAddonTitle') ||
+                  ? toSafeText(getText(lang, 'caramelAddonTitle')) ||
                     (lang === 'zh-HK' ? '焦糖夾心／淋醬' : 'Caramel Drip / Filling')
-                  : getText(lang, 'ganacheAddonTitle') ||
+                  : toSafeText(getText(lang, 'ganacheAddonTitle')) ||
                     (lang === 'zh-HK' ? '朱古力甘納許' : 'Chocolate Ganache')}
               </p>
               <p className="text-[10px] text-taupe leading-snug">
                 {activeAddonOption === 'caramel'
-                  ? getText(lang, 'caramelAddonDesc') ||
+                  ? toSafeText(getText(lang, 'caramelAddonDesc')) ||
                     (lang === 'zh-HK' ? '增加焦糖風味層次' : 'Rich caramel flavour accent')
-                  : getText(lang, 'ganacheAddonDesc') ||
+                  : toSafeText(getText(lang, 'ganacheAddonDesc')) ||
                     (lang === 'zh-HK' ? '增加濃郁朱古力風味' : 'Smooth chocolate ganache accent')}
               </p>
               <p className="text-[10px] font-semibold text-terracotta">
@@ -402,7 +418,7 @@ export default function SwatchSidebar({
                         className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {monthNames.map((m, idx) => (
-                          <option key={m} value={idx}>
+                          <option key={`${idx}-${m}`} value={idx}>
                             {m}
                           </option>
                         ))}
@@ -509,7 +525,7 @@ export default function SwatchSidebar({
                     </label>
                     <textarea
                       rows={2}
-                      value={state.topMsg.text}
+                      value={toSafeText(state.topMsg.text)}
                       onChange={(e) =>
                         setState?.((prev) => ({
                           ...prev,
@@ -591,7 +607,7 @@ export default function SwatchSidebar({
                   </p>
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
-                      <span>{state.topImageName || getText(lang, 'chooseTopPhotoBtn')}</span>
+                      <span>{toSafeText(state.topImageName) || getText(lang, 'chooseTopPhotoBtn')}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -657,7 +673,7 @@ export default function SwatchSidebar({
                     </label>
                     <textarea
                       rows={2}
-                      value={state.revealMsg.text}
+                      value={toSafeText(state.revealMsg.text)}
                       onChange={(e) =>
                         setState?.((prev) => ({
                           ...prev,
@@ -737,7 +753,9 @@ export default function SwatchSidebar({
                   </p>
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
-                      <span>{state.revealImageName || getText(lang, 'chooseRevealPhotoBtn')}</span>
+                      <span>
+                        {toSafeText(state.revealImageName) || getText(lang, 'chooseRevealPhotoBtn')}
+                      </span>
                       <input
                         type="file"
                         accept="image/*"
@@ -996,15 +1014,16 @@ export default function SwatchSidebar({
         <div className="pt-2 border-t border-sand/80">
           <div className="grid grid-cols-4 gap-1.5">
             {BUTTERCREAM_PALETTE.map((p) => {
+              const pHex = toSafeText(p?.hex);
               const active =
-                Boolean(normalizedActive) && p.hex.trim().toLowerCase() === normalizedActive;
-              const localizedName = getLocalizedColorName(lang, p.hex, p.name);
+                Boolean(normalizedActive) && pHex.trim().toLowerCase() === normalizedActive;
+              const localizedName = toSafeText(getLocalizedColorName(lang, pHex, p?.name));
               return (
                 <button
-                  key={p.hex}
+                  key={pHex}
                   type="button"
-                  title={getText(lang, 'swatchBtnTitle', { name: localizedName, hex: p.hex })}
-                  onClick={() => onSelectSwatch?.(p.hex, p.name)}
+                  title={getText(lang, 'swatchBtnTitle', { name: localizedName, hex: pHex })}
+                  onClick={() => onSelectSwatch?.(pHex, p?.name)}
                   className={`group flex flex-col items-center gap-0.5 p-1 rounded-lg border transition ${
                     active
                       ? 'border-terracotta bg-terracotta-soft/60 ring-1 ring-terracotta'
@@ -1013,10 +1032,10 @@ export default function SwatchSidebar({
                 >
                   <span
                     className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-espresso/15 shadow-sm transition group-hover:scale-105 shrink-0"
-                    style={{ background: p.hex }}
+                    style={{ background: pHex }}
                   />
                   <span className="text-[8px] font-medium text-taupe truncate w-full text-center leading-tight">
-                    {getSimpleSwatchName(lang, p.hex, p.name)}
+                    {getSimpleSwatchName(lang, pHex, p?.name)}
                   </span>
                 </button>
               );
