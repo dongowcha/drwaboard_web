@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Languages, RotateCcw } from 'lucide-react';
-import { getText } from '../i18n/translations.js';
+import { ArrowLeft, ChevronDown, Languages, RotateCcw } from 'lucide-react';
+import { getText, LANGUAGE_OPTIONS } from '../i18n/translations.js';
 
-export default function StudioHeader({ pricing, onReset, lang, onToggleLang }) {
+export default function StudioHeader({ pricing, onReset, lang, onSelectLang, storeUrl }) {
   const [priceOpen, setPriceOpen] = useState(false);
   const priceWrapRef = useRef(null);
+  const isStandalone = typeof window !== 'undefined' && window.parent === window;
 
   useEffect(() => {
     if (!priceOpen) return undefined;
@@ -27,15 +28,27 @@ export default function StudioHeader({ pricing, onReset, lang, onToggleLang }) {
   }, [priceOpen]);
 
   return (
-    <header className="relative z-40 border-b border-sand/70">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <h1 className="font-serif text-sm sm:text-xl font-bold tracking-tight text-espresso leading-tight truncate">
-            {getText(lang, 'studioTitle')}
-          </h1>
-          <p className="text-[10px] sm:text-xs text-taupe font-medium tracking-wide truncate">
-            {getText(lang, 'studioSubtitle')}
-          </p>
+    <header className="relative z-40 shrink-0 bg-porcelain border-b border-sand/80">
+      <div className="w-full px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 flex items-center gap-2.5">
+          {isStandalone && storeUrl && (
+            <a
+              href={storeUrl}
+              title={getText(lang, 'backToStoreTitle')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/40 text-xs font-semibold text-espresso transition shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-terracotta shrink-0" />
+              <span className="hidden sm:inline">{getText(lang, 'backToStoreBtn')}</span>
+            </a>
+          )}
+          <div className="min-w-0 flex-1">
+            <h1 className="font-serif text-sm sm:text-xl font-bold tracking-tight text-espresso leading-tight truncate">
+              {getText(lang, 'studioTitle')}
+            </h1>
+            <p className="text-[10px] sm:text-xs text-taupe font-medium tracking-wide truncate">
+              {getText(lang, 'studioSubtitle')}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
@@ -92,16 +105,32 @@ export default function StudioHeader({ pricing, onReset, lang, onToggleLang }) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleLang}
-            title={getText(lang, 'langToggleTitle')}
+          <div
+            role="group"
             aria-label={getText(lang, 'langToggleTitle')}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/40 text-xs font-semibold text-espresso transition"
+            className="inline-flex items-center gap-0.5 p-0.5 rounded-xl border border-sand bg-white shadow-sm"
           >
-            <Languages className="w-3.5 h-3.5 text-terracotta shrink-0" />
-            <span>{getText(lang, 'langToggleLabel')}</span>
-          </button>
+            <Languages className="w-3.5 h-3.5 text-terracotta shrink-0 ml-1.5 mr-0.5 hidden sm:block" />
+            {LANGUAGE_OPTIONS.map((opt) => {
+              const active = lang === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSelectLang?.(opt.id)}
+                  title={opt.label}
+                  aria-pressed={active}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    active
+                      ? 'bg-espresso text-white shadow-sm'
+                      : 'text-taupe hover:text-espresso hover:bg-cream'
+                  }`}
+                >
+                  {opt.shortLabel}
+                </button>
+              );
+            })}
+          </div>
 
           <button
             type="button"

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   FLAVOURS,
@@ -7,23 +6,8 @@ import {
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
 } from '../constants/cakeOptions.js';
-import { getText, TRANSLATIONS } from '../i18n/translations.js';
+import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
 import { getColorName } from '../utils/colorAndFormat.js';
-
-const SIMPLIFIED_SWATCH_LABELS = {
-  '#ffffff': { en: 'White', zh: '白色' },
-  '#f7c8d6': { en: 'Pink', zh: '粉紅' },
-  '#fce9a8': { en: 'Yellow', zh: '黃色' },
-  '#bfddf0': { en: 'Light Blue', zh: '淺藍' },
-  '#d8c2e8': { en: 'Lilac', zh: '粉紫' },
-  '#5a463f': { en: 'Brown', zh: '啡色' },
-  '#2b2623': { en: 'Black', zh: '黑色' },
-  '#e05a73': { en: 'Rose', zh: '玫瑰紅' },
-  '#e88da1': { en: 'Blush', zh: '胭脂粉' },
-  '#7fa8d9': { en: 'Sky Blue', zh: '天藍' },
-  '#a87cc9': { en: 'Purple', zh: '紫色' },
-  '#c86d51': { en: 'Terracotta', zh: '陶土色' },
-};
 
 function toSafeText(val) {
   if (val == null) return '';
@@ -38,20 +22,7 @@ function toSafeText(val) {
 function getSimpleSwatchName(lang, hex, fallbackName) {
   const safeHex = toSafeText(hex).trim();
   if (!safeHex) return '';
-  const lower = safeHex.toLowerCase();
-  const preset = SIMPLIFIED_SWATCH_LABELS[lower];
-  if (preset) {
-    return lang === 'zh-HK' ? preset.zh : preset.en;
-  }
-  const rawFallback = toSafeText(fallbackName) || getColorName(safeHex) || '';
-  const parts = rawFallback.trim().split(/\s+/).filter(Boolean);
-  return parts[parts.length - 1] || '';
-}
-
-function getLabelWithFallback(lang, key, fallbackEn, fallbackZh) {
-  const val = toSafeText(getText(lang, key));
-  if (val && val !== key) return val;
-  return lang === 'zh-HK' ? fallbackZh : fallbackEn;
+  return getLocalizedColorName(lang, safeHex, toSafeText(fallbackName) || getColorName(safeHex));
 }
 
 export default function StepsAccordion({
@@ -59,6 +30,8 @@ export default function StepsAccordion({
   setState,
   pricing,
   activeFlavour,
+  activeStep = 1,
+  onStepChange,
   isHeart = false,
   isRoundA,
   isStyleASingle,
@@ -68,23 +41,14 @@ export default function StepsAccordion({
   tintedColors,
   extraColorCount,
   extraColorCost,
-  activeAddonOption,
-  onSelectAddonOption,
   onShapeChange,
   onPipingPreset,
   onStyleAColorOption,
   onHeartColorOption,
-  onStep4OpenChange,
   lang = 'en',
 }) {
-  const [activeStep, setActiveStep] = useState(1);
-
   const toggleStep = (stepNum) => {
-    setActiveStep((prev) => {
-      const next = prev === stepNum ? null : stepNum;
-      onStep4OpenChange?.(next === 4);
-      return next;
-    });
+    onStepChange?.((prev) => (prev === stepNum ? null : stepNum));
   };
 
   const isHeartShape = isHeart || state.shape === 'heart';
@@ -106,32 +70,31 @@ export default function StepsAccordion({
   const step2SummaryBadge = flavourDisplayName;
   const step3SummaryBadge = isHeartShape
     ? isHeartSingle
-      ? lang === 'zh-HK'
-        ? '心形 • 單色'
-        : 'Heart • Single'
-      : lang === 'zh-HK'
-        ? '心形 • 多色'
-        : 'Heart • Multi'
+      ? getText(lang, 'step3BadgeHeartSingle')
+      : getText(lang, 'step3BadgeHeartMulti')
     : isStyleASingle
       ? getText(lang, 'step3BadgeStyleASingle')
       : isStyleAMulti
         ? getText(lang, 'step3BadgeStyleAMulti')
         : getText(lang, 'step3BadgeStyleB');
   const step4SummaryBadge = noBurnawayLayer
-    ? lang === 'zh-HK'
-      ? '無燒紙層'
-      : 'No Burnaway'
+    ? getText(lang, 'noBurnawayShortBadge')
     : state.topMode === 'calendar'
       ? `${monthNames[state.calendar.month]} ${state.calendar.day}`
       : state.topMode === 'message'
         ? getText(lang, 'tabMessage')
         : getText(lang, 'tabPhoto');
-  const step5SummaryBadge =
-    pricing.addonLabels.length > 0
-      ? `+HK$${(pricing.total - pricing.basePrice - extraColorCost).toLocaleString()}`
-      : lang === 'zh-HK'
-        ? '無附加'
-        : 'None';
+  const hasAnyStep5Addon = Boolean(
+    state.addons?.flower ||
+      state.addons?.bow ||
+      state.addons?.alphabet ||
+      state.addons?.caramel ||
+      state.addons?.ganache
+  );
+  const step5AddonsCost = Math.max(0, pricing.total - pricing.basePrice - extraColorCost);
+  const step5SummaryBadge = hasAnyStep5Addon
+    ? `+HK$${step5AddonsCost.toLocaleString()}`
+    : getText(lang, 'step5NoneBadge');
 
   const handleToggleNoSideSwag = (checked) => {
     setState((prev) => ({
@@ -162,17 +125,14 @@ export default function StepsAccordion({
     }));
   };
 
-  const handleAddonClick = (addonKey, isToggleAddon = false) => {
-    onSelectAddonOption?.(addonKey);
-    if (isToggleAddon) {
-      setState((prev) => ({
-        ...prev,
-        addons: {
-          ...prev.addons,
-          [addonKey]: !prev.addons?.[addonKey],
-        },
-      }));
-    }
+  const handleToggleAddon = (addonKey, checked) => {
+    setState((prev) => ({
+      ...prev,
+      addons: {
+        ...prev.addons,
+        [addonKey]: checked,
+      },
+    }));
   };
 
   const flowerPriceLabel =
@@ -185,71 +145,41 @@ export default function StepsAccordion({
       key: 'flower',
       enabled: Boolean(state.addons?.flower),
       priceText: flowerPriceLabel,
-      title: getLabelWithFallback(lang, 'flowerAddonTitle', 'Fresh Flowers', '鮮花裝飾'),
-      desc: getLabelWithFallback(
-        lang,
-        'flowerAddonDesc',
-        'Single or double-tone floral arrangement',
-        '單色或雙色鮮花點綴'
-      ),
-      isToggle: true,
+      title: getText(lang, 'flowerAddonTitle'),
+      desc: getText(lang, 'flowerAddonDesc'),
     },
     {
       key: 'bow',
       enabled: Boolean(state.addons?.bow),
       priceText: '+HK$40',
-      title: getLabelWithFallback(lang, 'bowAddonTitle', 'Satin Bow', '絲帶蝴蝶結'),
-      desc: getLabelWithFallback(
-        lang,
-        'bowAddonDesc',
-        'Front & side satin ribbon bows',
-        '正面及側邊緞帶蝴蝶結'
-      ),
-      isToggle: true,
+      title: getText(lang, 'bowAddonTitle'),
+      desc: getText(lang, 'bowAddonDesc'),
     },
     {
       key: 'alphabet',
       enabled: Boolean(state.addons?.alphabet),
-      priceText: getLabelWithFallback(lang, 'perLetterPrice', 'HK$12 / letter', '每字 HK$12'),
-      title: getLabelWithFallback(lang, 'alphabetAddonTitle', 'Alphabet Letters', '英文字母裝飾'),
-      desc: getLabelWithFallback(
-        lang,
-        'alphabetAddonDesc',
-        'Custom message letters on the board',
-        '蛋糕盤自訂字母文字'
-      ),
-      isToggle: true,
+      priceText: getText(lang, 'perLetterPrice'),
+      title: getText(lang, 'alphabetAddonTitle'),
+      desc: getText(lang, 'alphabetAddonDesc'),
     },
     {
       key: 'caramel',
       enabled: Boolean(state.addons?.caramel),
       priceText: '+HK$20',
-      title: getLabelWithFallback(lang, 'caramelAddonTitle', 'Caramel', '焦糖'),
-      desc: getLabelWithFallback(
-        lang,
-        'caramelAddonDesc',
-        'Sweet caramel layer accent',
-        '香滑焦糖風味層次'
-      ),
-      isToggle: true,
+      title: getText(lang, 'caramelAddonTitle'),
+      desc: getText(lang, 'caramelAddonDesc'),
     },
     {
       key: 'ganache',
       enabled: Boolean(state.addons?.ganache),
       priceText: '+HK$20',
-      title: getLabelWithFallback(lang, 'ganacheAddonTitle', 'Ganache', '朱古力甘納許'),
-      desc: getLabelWithFallback(
-        lang,
-        'ganacheAddonDesc',
-        'Rich chocolate ganache accent',
-        '濃郁朱古力甘納許風味'
-      ),
-      isToggle: true,
+      title: getText(lang, 'ganacheAddonTitle'),
+      desc: getText(lang, 'ganacheAddonDesc'),
     },
   ];
 
   return (
-    <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:max-h-[580px] xl:overflow-y-auto xl:pr-0.5">
+    <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:h-full xl:min-h-0 xl:overflow-y-auto xl:pr-0.5">
       {/* STEP 1 */}
       <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
         <button
@@ -447,7 +377,7 @@ export default function StepsAccordion({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                      {lang === 'zh-HK' ? '心形配色方案' : 'Heart Color Option'}
+                      {getText(lang, 'heartColorOptionLabel')}
                     </span>
                     {isHeartMulti && (
                       <span className="font-mono text-[10px] font-bold text-terracotta">
@@ -475,9 +405,7 @@ export default function StepsAccordion({
                         </span>
                       </div>
                       <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                        {lang === 'zh-HK'
-                          ? '頂冠、邊緣、底邊及下垂飾同色；蛋糕身、中層及上垂飾鎖定白色'
-                          : 'Crown, rim, border & lower swag match; body, middle & upper swag locked white'}
+                        {getText(lang, 'heartSingleDesc')}
                       </p>
                     </button>
 
@@ -499,9 +427,7 @@ export default function StepsAccordion({
                         </span>
                       </div>
                       <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                        {lang === 'zh-HK'
-                          ? '自由配搭蛋糕身、中層及各邊緣裱花顏色'
-                          : 'Paint body & lower swag, middle & upper swag, and each border freely'}
+                        {getText(lang, 'heartMultiDesc')}
                       </p>
                     </button>
                   </div>
@@ -665,7 +591,7 @@ export default function StepsAccordion({
             <div className="pt-2.5 border-t border-sand/80">
               <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
                 <span className="text-xs font-semibold text-espresso">
-                  {lang === 'zh-HK' ? '不要側邊垂飾' : 'No side swag'}
+                  {getText(lang, 'noSideSwagLabel')}
                 </span>
                 <input
                   type="checkbox"
@@ -710,7 +636,7 @@ export default function StepsAccordion({
           <div className="p-3.5 space-y-2.5">
             <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
               <span className="text-xs font-semibold text-espresso">
-                {lang === 'zh-HK' ? '無燒紙層' : 'No Burnaway Layer'}
+                {getText(lang, 'noBurnawayLayerLabel')}
               </span>
               <input
                 type="checkbox"
@@ -734,10 +660,10 @@ export default function StepsAccordion({
                 }`}
               >
                 <p className="text-xs font-bold text-espresso">
-                  {lang === 'zh-HK' ? '頂層糯米紙' : 'Top Layer'}
+                  {getText(lang, 'topLayerCardTitle')}
                 </p>
                 <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                  {lang === 'zh-HK' ? '設定表面日曆、文字或圖片' : 'Calendar, message or photo on top'}
+                  {getText(lang, 'topLayerCardDesc')}
                 </p>
               </button>
 
@@ -751,10 +677,10 @@ export default function StepsAccordion({
                 }`}
               >
                 <p className="text-xs font-bold text-espresso">
-                  {lang === 'zh-HK' ? '底層揭示層' : 'Reveal Layer'}
+                  {getText(lang, 'revealLayerCardTitle')}
                 </p>
                 <p className="text-[10px] text-taupe mt-0.5 leading-snug">
-                  {lang === 'zh-HK' ? '設定燒紙後顯現的文字或圖片' : 'Hidden message or photo underneath'}
+                  {getText(lang, 'revealLayerCardDesc')}
                 </p>
               </button>
             </div>
@@ -774,7 +700,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              {getLabelWithFallback(lang, 'step5Title', 'Add-ons', '附加選項')}
+              {getText(lang, 'step5Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -791,19 +717,22 @@ export default function StepsAccordion({
 
         {activeStep === 5 && (
           <div className="p-3.5 space-y-2">
-            {addonCards.map((item) => {
-              const isSelectedForPanel = activeAddonOption === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleAddonClick(item.key, item.isToggle)}
-                  className={`w-full text-left p-2.5 rounded-xl transition ${
-                    item.enabled || isSelectedForPanel
-                      ? 'border-2 border-terracotta bg-terracotta-soft/55'
-                      : 'border border-sand bg-porcelain hover:border-terracotta/50'
-                  }`}
-                >
+            {addonCards.map((item) => (
+              <label
+                key={item.key}
+                className={`flex items-start gap-2.5 w-full text-left p-2.5 rounded-xl cursor-pointer transition ${
+                  item.enabled
+                    ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                    : 'border border-sand bg-porcelain hover:border-terracotta/50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={item.enabled}
+                  onChange={(e) => handleToggleAddon(item.key, e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-terracotta shrink-0 cursor-pointer"
+                />
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-espresso">{item.title}</span>
                     <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
@@ -811,9 +740,9 @@ export default function StepsAccordion({
                     </span>
                   </div>
                   <p className="text-[10px] text-taupe mt-0.5 leading-snug">{item.desc}</p>
-                </button>
-              );
-            })}
+                </div>
+              </label>
+            ))}
           </div>
         )}
       </div>

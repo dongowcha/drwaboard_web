@@ -7,7 +7,7 @@ import {
   RIBBON_BOW_SWATCHES,
   TEXT_SWATCHES,
 } from '../constants/cakeOptions.js';
-import { getText } from '../i18n/translations.js';
+import { getLocalizedColorName, getLocalizedFontLabel, getText } from '../i18n/translations.js';
 import MiniColorControl from './MiniColorControl.jsx';
 
 export default function AddonsSection({
@@ -39,7 +39,7 @@ export default function AddonsSection({
     RIBBON_BOW_SWATCHES.find(
       (sw) => sw.hex.toLowerCase() === String(state.addons.bowColor || '').toLowerCase()
     ) || RIBBON_BOW_SWATCHES[11];
-  const activeBowLabel = lang === 'zh-HK' ? activeBowSwatch.zhName : activeBowSwatch.name;
+  const activeBowLabel = getLocalizedColorName(lang, activeBowSwatch.hex, activeBowSwatch.name);
 
   return (
     <>
@@ -95,7 +95,7 @@ export default function AddonsSection({
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[11px] font-bold text-espresso">
-                          {lang === 'zh-HK' ? '單色' : 'Single Color'}
+                          {getText(lang, 'flowerSingleShort')}
                         </span>
                         <span className="font-mono text-[10px] font-bold text-taupe">
                           +HK${FLOWER_SINGLE_PRICE}
@@ -114,7 +114,7 @@ export default function AddonsSection({
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[11px] font-bold text-espresso">
-                          {lang === 'zh-HK' ? '雙色' : 'Double Color'}
+                          {getText(lang, 'flowerDoubleShort')}
                         </span>
                         <span className="font-mono text-[10px] font-bold text-terracotta">
                           +HK${FLOWER_DOUBLE_PRICE}
@@ -126,17 +126,13 @@ export default function AddonsSection({
                   <div className="space-y-1">
                     <span className="block text-[11px] text-taupe font-medium">
                       {isDoubleFlower
-                        ? lang === 'zh-HK'
-                          ? '花朵顏色 1（主色）'
-                          : 'Flower Color 1 (Primary)'
-                        : lang === 'zh-HK'
-                          ? '花朵顏色'
-                          : 'Flower Color'}
+                        ? getText(lang, 'flowerColor1Label')
+                        : getText(lang, 'flowerColorSingleLabel')}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {FLOWER_SWATCHES.map((sw) => {
                         const active = flowerColor1.toLowerCase() === sw.hex.toLowerCase();
-                        const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                        const label = getLocalizedColorName(lang, sw.hex, sw.name);
                         return (
                           <button
                             key={`flower-c1-${sw.hex}`}
@@ -162,12 +158,12 @@ export default function AddonsSection({
                   {isDoubleFlower && (
                     <div className="space-y-1">
                       <span className="block text-[11px] text-taupe font-medium">
-                        {lang === 'zh-HK' ? '花朵顏色 2（配色）' : 'Flower Color 2 (Accent)'}
+                        {getText(lang, 'flowerColor2Label')}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {FLOWER_SWATCHES.map((sw) => {
                           const active = flowerColor2.toLowerCase() === sw.hex.toLowerCase();
-                          const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                          const label = getLocalizedColorName(lang, sw.hex, sw.name);
                           return (
                             <button
                               key={`flower-c2-${sw.hex}`}
@@ -235,7 +231,7 @@ export default function AddonsSection({
                     {RIBBON_BOW_SWATCHES.map((sw) => {
                       const active =
                         String(state.addons.bowColor || '').toLowerCase() === sw.hex.toLowerCase();
-                      const label = lang === 'zh-HK' ? sw.zhName : sw.name;
+                      const label = getLocalizedColorName(lang, sw.hex, sw.name);
                       return (
                         <button
                           key={`bow-ribbon-${sw.hex}`}
@@ -292,7 +288,7 @@ export default function AddonsSection({
                     >
                       {CURATED_FONTS.map((f) => (
                         <option key={f.name} value={f.name}>
-                          {f.label}
+                          {getLocalizedFontLabel(lang, f.name, f.label)}
                         </option>
                       ))}
                     </select>
@@ -429,9 +425,7 @@ export default function AddonsSection({
               <ShoppingCart className="w-4 h-4 shrink-0" />
               <span>
                 {isAddingToCart
-                  ? lang === 'zh-HK'
-                    ? '加入中…'
-                    : 'Adding…'
+                  ? getText(lang, 'addingToCartBtn')
                   : getText(lang, 'addToCartBtn')}
               </span>
             </button>

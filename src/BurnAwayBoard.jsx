@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShoppingCart } from 'lucide-react';
 import {
   ALLOWED_ZONE_IDS,
   FONT_LINK_HREF,
@@ -25,6 +26,7 @@ import {
 } from './utils/colorAndFormat.js';
 import { buildWhatsAppSummary, exportPngSpec } from './utils/exportHelpers.js';
 import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping.jsx';
+import { buildWixCartHandoffUrl, WIX_STORE_URL } from './utils/wixHandoff.js';
 import CakeViewer from './components/CakeViewer.jsx';
 import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
@@ -46,8 +48,7 @@ export default function BurnAwayBoard() {
   const [toasts, setToasts] = useState([]);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
-  const [isStep4Open, setIsStep4Open] = useState(false);
-  const [activeAddonOption, setActiveAddonOption] = useState(null);
+  const [activeStep, setActiveStep] = useState(1);
 
   const cartTimeoutRef = useRef(null);
   const canvasRef = useRef(null);
@@ -169,7 +170,8 @@ export default function BurnAwayBoard() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'zh-HK' ? 'zh-Hant-HK' : 'en';
+    document.documentElement.lang =
+      lang === 'zh-HK' ? 'zh-Hant-HK' : lang === 'zh-CN' ? 'zh-Hans-CN' : 'en';
   }, [lang]);
 
   useEffect(() => {
@@ -193,18 +195,9 @@ export default function BurnAwayBoard() {
       setIsAddingToCart(false);
 
       if (data.ok) {
-        pushToast(
-          lang === 'zh-HK'
-            ? '已將自訂蛋糕加入購物車！'
-            : 'Custom cake added to your Wix Cart!'
-        );
+        pushToast(getText(lang, 'toastWixAdded'));
       } else {
-        pushToast(
-          data.error ||
-            (lang === 'zh-HK'
-              ? '未能加入購物車，請重試。'
-              : 'Could not add cake to cart. Please try again.')
-        );
+        pushToast(data.error || getText(lang, 'toastWixFailed'));
       }
     };
 
@@ -222,12 +215,8 @@ export default function BurnAwayBoard() {
     state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
   const styleLabel = isHeart
     ? isHeartSingle
-      ? lang === 'zh-HK'
-        ? '心形 — 單色'
-        : 'Heart — Single Color'
-      : lang === 'zh-HK'
-        ? '心形 — 多色'
-        : 'Heart — Multi-Color'
+      ? getText(lang, 'styleHeartSingle')
+      : getText(lang, 'styleHeartMulti')
     : isStyleASingle
       ? getText(lang, 'styleASingle')
       : isStyleAMulti
@@ -253,13 +242,15 @@ export default function BurnAwayBoard() {
 
   const topLayerSummary = useMemo(() => {
     if (state.addons?.noBurnawayLayer) {
-      return lang === 'zh-HK' ? '無燒紙層' : 'No Burnaway Layer';
+      return getText(lang, 'noBurnawayLayerLabel');
     }
     if (state.topMode === 'calendar') {
       const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
       const monthName = monthNames[state.calendar.month];
       const dayOrdinal =
-        lang === 'zh-HK' ? `${state.calendar.day}日` : ordinalSuffix(state.calendar.day);
+        lang === 'zh-HK' || lang === 'zh-CN'
+          ? `${state.calendar.day}日`
+          : ordinalSuffix(state.calendar.day);
       return getText(lang, 'topSummaryCalendar', {
         monthName,
         year: state.calendar.year,
@@ -712,18 +703,13 @@ export default function BurnAwayBoard() {
       cartTimeoutRef.current = null;
     }
     setIsAddingToCart(false);
-    setIsStep4Open(false);
-    setActiveAddonOption(null);
+    setActiveStep(1);
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
     pushToast(getText(lang, 'toastReset'));
   };
 
-  const handleToggleLang = () => {
-    setLang((prev) => (prev === 'en' ? 'zh-HK' : 'en'));
-  };
-
-  const topSvgInner = useMemo(() => buildTopViewInnerSvg(renderState), [renderState]);
+  const topSvgInner = useMemo(() => buildTopViewInnerSvg(renderState, lang), [renderState, lang]);
   const sideSvgInner = useMemo(() => buildSideViewInnerSvg(renderState), [renderState]);
 
   const handleCopySpec = useCallback(async () => {
@@ -842,61 +828,77 @@ export default function BurnAwayBoard() {
   const handleAddToWixCart = useCallback(() => {
     if (isAddingToCart) return;
 
+    const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
+
+    const spec = {
+      title: `Custom Burn Away Cake (${shapeTitle} ${state.size})`,
+      total: pricing.total,
+      currency: 'HKD',
+      shape: state.shape,
+      size: state.size,
+      flavourId: activeFlavour.id,
+      flavour: flavourDisplayName,
+      pipingStyle: styleLabel,
+      extraColorCount,
+      addons: {
+        noSideSwag: Boolean(state.addons?.noSideSwag),
+        noBurnawayLayer: Boolean(state.addons?.noBurnawayLayer),
+        flower: state.addons.flower,
+        flowerColorMode: state.addons.flower ? state.addons.flowerColorMode || 'single' : null,
+        flowerColor1: state.addons.flower
+          ? getLocalizedColorName(lang, state.addons.flowerColor1, getColorName(state.addons.flowerColor1))
+          : null,
+        flowerColor2:
+          state.addons.flower && state.addons.flowerColorMode === 'double'
+            ? getLocalizedColorName(lang, state.addons.flowerColor2, getColorName(state.addons.flowerColor2))
+            : null,
+        bow: state.addons.bow,
+        bowColor: state.addons.bow
+          ? getLocalizedColorName(lang, state.addons.bowColor, getColorName(state.addons.bowColor))
+          : null,
+        alphabetLetters: state.addons.alphabet ? pricing.letterCount : 0,
+        alphabetText: state.addons.alphabet ? String(state.addons.alphabetText || '').trim().toUpperCase() : null,
+        alphabetColor: state.addons.alphabet
+          ? getLocalizedColorName(lang, state.addons.alphabetColor, getColorName(state.addons.alphabetColor))
+          : null,
+        caramel: state.addons.caramel,
+        ganache: state.addons.ganache,
+      },
+      summaryLines: [
+        { label: getText(lang, 'wixShapeSize'), value: `${shapeTitle} ${state.size}` },
+        { label: getText(lang, 'wixFlavour'), value: flavourDisplayName },
+        { label: getText(lang, 'wixPipingStyle'), value: styleLabel },
+        { label: getText(lang, 'wixTopDesign'), value: topLayerSummary },
+        {
+          label: getText(lang, 'wixColours'),
+          value: isRoundB
+            ? `Body, Upper Swag, Shells & Pearls ${getLocalizedColorName(lang, WHITE_HEX)} / Crown, Rim, Border & Strings ${getLocalizedColorName(lang, state.zones.crown)}`
+            : isHeartSingle
+              ? `Body, Middle Piping & Upper Swag ${getLocalizedColorName(lang, WHITE_HEX)} / Crown, Rim, Border & Lower Swag ${getLocalizedColorName(lang, state.zones.crown)}`
+              : isHeart
+                ? `Base, Middle & Upper Swag ${getLocalizedColorName(lang, effectiveMiddleColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)}`
+                : `Base ${getLocalizedColorName(lang, effectiveBaseColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Middle ${getLocalizedColorName(lang, effectiveMiddleColor)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)} / Swags ${getLocalizedColorName(lang, effectiveSwagColor)}`,
+        },
+        {
+          label: getText(lang, 'wixAddons'),
+          value: pricing.addonLabels.join('; ') || getText(lang, 'wixNone'),
+        },
+      ],
+    };
+
+    // Option 2 (Standalone subdomain on Vercel): redirect straight to Wix cart handoff page
     if (window.parent === window) {
+      setIsAddingToCart(true);
       pushToast(getText(lang, 'toastWixFallback'));
+      const handoffUrl = buildWixCartHandoffUrl(spec, lang);
+      window.location.href = handoffUrl;
       return;
     }
 
-    const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
-
+    // Option 1 (Embedded inside Wix iframe): send spec over postMessage
     const payload = {
       type: 'TWENTYNINE_ADD_CUSTOM_CAKE',
-      spec: {
-        title: `Custom Burn Away Cake (${shapeTitle} ${state.size})`,
-        total: pricing.total,
-        currency: 'HKD',
-        shape: state.shape,
-        size: state.size,
-        flavour: flavourDisplayName,
-        pipingStyle: styleLabel,
-        extraColorCount,
-        addons: {
-          noSideSwag: Boolean(state.addons?.noSideSwag),
-          noBurnawayLayer: Boolean(state.addons?.noBurnawayLayer),
-          flower: state.addons.flower,
-          flowerColorMode: state.addons.flower ? state.addons.flowerColorMode || 'single' : null,
-          flowerColor1: state.addons.flower ? getColorName(state.addons.flowerColor1) : null,
-          flowerColor2:
-            state.addons.flower && state.addons.flowerColorMode === 'double'
-              ? getColorName(state.addons.flowerColor2)
-              : null,
-          bow: state.addons.bow,
-          bowColor: state.addons.bow ? getColorName(state.addons.bowColor) : null,
-          alphabetLetters: state.addons.alphabet ? pricing.letterCount : 0,
-          caramel: state.addons.caramel,
-          ganache: state.addons.ganache,
-        },
-        summaryLines: [
-          { label: getText(lang, 'wixShapeSize'), value: `${shapeTitle} ${state.size}` },
-          { label: getText(lang, 'wixFlavour'), value: flavourDisplayName },
-          { label: getText(lang, 'wixPipingStyle'), value: styleLabel },
-          { label: getText(lang, 'wixTopDesign'), value: topLayerSummary },
-          {
-            label: getText(lang, 'wixColours'),
-            value: isRoundB
-              ? `Body, Upper Swag, Shells & Pearls ${getColorName(WHITE_HEX)} / Crown, Rim, Border & Strings ${getColorName(state.zones.crown)}`
-              : isHeartSingle
-                ? `Body, Middle Piping & Upper Swag ${getColorName(WHITE_HEX)} / Crown, Rim, Border & Lower Swag ${getColorName(state.zones.crown)}`
-                : isHeart
-                  ? `Base, Middle & Upper Swag ${getColorName(effectiveMiddleColor)} / Crown ${getColorName(state.zones.crown)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)}`
-                  : `Base ${getColorName(effectiveBaseColor)} / Crown ${getColorName(state.zones.crown)} / Middle ${getColorName(effectiveMiddleColor)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)} / Swags ${getColorName(effectiveSwagColor)}`,
-          },
-          {
-            label: getText(lang, 'wixAddons'),
-            value: pricing.addonLabels.join('; ') || getText(lang, 'wixNone'),
-          },
-        ],
-      },
+      spec,
     };
 
     setIsAddingToCart(true);
@@ -909,11 +911,7 @@ export default function BurnAwayBoard() {
     if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
     cartTimeoutRef.current = setTimeout(() => {
       setIsAddingToCart(false);
-      pushToast(
-        lang === 'zh-HK'
-          ? '購物車未有回應，請檢查連線或重新載入頁面。'
-          : 'No response from cart — please check your connection or refresh.'
-      );
+      pushToast(getText(lang, 'toastWixTimeout'));
     }, 12000);
   }, [
     isAddingToCart,
@@ -935,6 +933,8 @@ export default function BurnAwayBoard() {
     state.addons.bow,
     state.addons.bowColor,
     state.addons.alphabet,
+    state.addons.alphabetText,
+    state.addons.alphabetColor,
     state.addons.caramel,
     state.addons.ganache,
     state.zones.crown,
@@ -951,8 +951,11 @@ export default function BurnAwayBoard() {
     effectiveSwagColor,
   ]);
 
+  const flavourDisplayName =
+    getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
+
   return (
-    <div className="min-h-screen flex flex-col bg-porcelain text-espresso antialiased">
+    <div className="min-h-screen xl:h-dvh xl:overflow-hidden flex flex-col bg-porcelain text-espresso antialiased">
       <style>{`
         .paint-zone { cursor: pointer; transition: filter 0.14s ease, opacity 0.14s ease; }
         .mode-fill .paint-zone:hover { filter: drop-shadow(0 0 3.5px rgba(200, 109, 81, 0.92)) brightness(1.03); }
@@ -963,95 +966,143 @@ export default function BurnAwayBoard() {
         }
       `}</style>
 
-      <div className="relative z-30 bg-porcelain border-b border-sand shadow-editorial">
-        <StudioHeader
-          pricing={pricing}
-          onReset={handleResetDesign}
-          lang={lang}
-          onToggleLang={handleToggleLang}
-        />
+      <StudioHeader
+        pricing={pricing}
+        onReset={handleResetDesign}
+        lang={lang}
+        onSelectLang={setLang}
+        storeUrl={WIX_STORE_URL}
+      />
 
-        <section className="relative z-20 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-2.5">
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(310px,3.9fr)_minmax(0,5.6fr)_minmax(240px,2.5fr)] gap-3 items-stretch">
-            <StepsAccordion
-              state={renderState}
-              setState={setState}
-              pricing={pricing}
-              activeFlavour={activeFlavour}
-              isHeart={isHeart}
-              isRoundA={isRoundA}
-              isRoundB={isRoundB}
-              isStyleASingle={isStyleASingle}
-              isStyleAMulti={isStyleAMulti}
-              isHeartSingle={isHeartSingle}
-              isHeartMulti={isHeartMulti}
-              isNozzleLocked={isNozzleLocked}
-              lockedShellKeys={lockedShellKeys}
-              isMultiColor={isMultiColor}
-              tintedColors={tintedColors}
-              extraColorCount={extraColorCount}
-              extraColorCost={extraColorCost}
-              effectiveBaseColor={effectiveBaseColor}
-              effectiveMiddleColor={effectiveMiddleColor}
-              activeAddonOption={activeAddonOption}
-              onSelectAddonOption={setActiveAddonOption}
-              onShapeChange={handleShapeChange}
-              onPipingPreset={handlePipingPreset}
-              onStyleAColorOption={handleStyleAColorOption}
-              onHeartColorOption={handleHeartColorOption}
-              onStep4OpenChange={setIsStep4Open}
-              lang={lang}
-            />
+      <main className="relative z-20 flex-1 min-h-0 w-full px-3 sm:px-5 py-2.5 flex flex-col">
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(300px,3.3fr)_minmax(0,6.1fr)_minmax(260px,2.6fr)] gap-3 items-stretch">
+          <StepsAccordion
+            state={renderState}
+            setState={setState}
+            pricing={pricing}
+            activeFlavour={activeFlavour}
+            activeStep={activeStep}
+            onStepChange={setActiveStep}
+            isHeart={isHeart}
+            isRoundA={isRoundA}
+            isRoundB={isRoundB}
+            isStyleASingle={isStyleASingle}
+            isStyleAMulti={isStyleAMulti}
+            isHeartSingle={isHeartSingle}
+            isHeartMulti={isHeartMulti}
+            isNozzleLocked={isNozzleLocked}
+            lockedShellKeys={lockedShellKeys}
+            isMultiColor={isMultiColor}
+            tintedColors={tintedColors}
+            extraColorCount={extraColorCount}
+            extraColorCost={extraColorCost}
+            effectiveBaseColor={effectiveBaseColor}
+            effectiveMiddleColor={effectiveMiddleColor}
+            onShapeChange={handleShapeChange}
+            onPipingPreset={handlePipingPreset}
+            onStyleAColorOption={handleStyleAColorOption}
+            onHeartColorOption={handleHeartColorOption}
+            lang={lang}
+          />
 
-            <CakeViewer
-              state={renderState}
-              setState={setState}
-              shapeTitle={shapeTitle}
-              styleLabel={styleLabel}
-              colorModeBadgeText={colorModeBadgeText}
-              isMultiColor={isMultiColor}
-              isStyleASingle={isStyleASingle}
-              isHeartSingle={isHeartSingle}
-              isRoundB={isRoundB}
-              effectiveBaseColor={effectiveBaseColor}
-              topSvgInner={topSvgInner}
-              sideSvgInner={sideSvgInner}
-              onPaintZone={paintZone}
-              onSelectSwatch={selectSwatch}
-              canvasRef={canvasRef}
-              strokesRef={strokesRef}
-              resetSignal={resetSignal}
-              lang={lang}
-            />
+          <CakeViewer
+            state={renderState}
+            setState={setState}
+            shapeTitle={shapeTitle}
+            styleLabel={styleLabel}
+            colorModeBadgeText={colorModeBadgeText}
+            isMultiColor={isMultiColor}
+            isStyleASingle={isStyleASingle}
+            isHeartSingle={isHeartSingle}
+            isRoundB={isRoundB}
+            effectiveBaseColor={effectiveBaseColor}
+            topSvgInner={topSvgInner}
+            sideSvgInner={sideSvgInner}
+            onPaintZone={paintZone}
+            onSelectSwatch={selectSwatch}
+            canvasRef={canvasRef}
+            strokesRef={strokesRef}
+            resetSignal={resetSignal}
+            lang={lang}
+          />
 
-            <SwatchSidebar
-              state={renderState}
-              setState={setState}
-              pricing={pricing}
-              activeColor={state.activeColor}
-              onSelectSwatch={selectSwatch}
-              onPaintZone={paintZone}
-              onApplySingleColorPreset={applySingleColorPreset}
-              onUpdateCalendar={updateCalendar}
-              onQuickDateChange={handleQuickDateChange}
-              onPhotoUpload={handlePhotoUpload}
-              isStep4Open={isStep4Open}
-              activeAddonOption={activeAddonOption}
-              onClearAddonOption={() => setActiveAddonOption(null)}
-              isHeart={isHeart}
-              isRoundB={isRoundB}
-              isStyleASingle={isStyleASingle}
-              isHeartSingle={isHeartSingle}
-              isMultiColorPaidMode={isMultiColorPaidMode}
-              isMultiColor={isMultiColor}
-              effectiveBaseColor={effectiveBaseColor}
-              effectiveMiddleColor={effectiveMiddleColor}
-              extraColorCost={extraColorCost}
-              lang={lang}
-            />
+          <SwatchSidebar
+            state={renderState}
+            setState={setState}
+            pricing={pricing}
+            activeStep={activeStep}
+            onStepChange={setActiveStep}
+            activeFlavour={activeFlavour}
+            shapeTitle={shapeTitle}
+            activeColor={state.activeColor}
+            onSelectSwatch={selectSwatch}
+            onPaintZone={paintZone}
+            onApplySingleColorPreset={applySingleColorPreset}
+            onUpdateCalendar={updateCalendar}
+            onQuickDateChange={handleQuickDateChange}
+            onPhotoUpload={handlePhotoUpload}
+            isHeart={isHeart}
+            isRoundB={isRoundB}
+            isStyleASingle={isStyleASingle}
+            isHeartSingle={isHeartSingle}
+            isMultiColorPaidMode={isMultiColorPaidMode}
+            isMultiColor={isMultiColor}
+            effectiveBaseColor={effectiveBaseColor}
+            effectiveMiddleColor={effectiveMiddleColor}
+            extraColorCost={extraColorCost}
+            lang={lang}
+          />
+        </div>
+      </main>
+
+      <footer className="sticky bottom-0 xl:static shrink-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand shadow-[0_-6px_24px_rgba(43,38,35,0.08)]">
+        <div className="w-full px-3 sm:px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+            <div className="shrink-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                {getText(lang, 'estimatedTotalFooter')}
+              </p>
+              <p className="font-mono text-xl sm:text-2xl font-bold text-espresso leading-none mt-0.5">
+                HK${pricing.total.toLocaleString()}
+              </p>
+            </div>
+            <div className="hidden md:block h-8 w-px bg-sand shrink-0" />
+            <div className="hidden md:block text-xs text-taupe leading-snug min-w-0 flex-1">
+              <p className="font-semibold text-espresso truncate">
+                {getText(lang, 'footerSummaryLine', {
+                  shapeTitle,
+                  size: state.size,
+                  serves: pricing.sizeObj.serves,
+                  flavourName: flavourDisplayName,
+                  styleLabel,
+                })}
+              </p>
+              <p className="truncate">
+                {getText(lang, 'footerTopLine', { topLayerSummary })}
+                {pricing.addonLabels.length > 0
+                  ? ` • ${getText(lang, 'footerAddonsPrefix')}${pricing.addonLabels.join(', ')}`
+                  : ''}
+              </p>
+            </div>
           </div>
-        </section>
-      </div>
+
+          <div className="flex items-center gap-2 ml-auto shrink-0">
+            <button
+              type="button"
+              disabled={isAddingToCart}
+              onClick={handleAddToWixCart}
+              className="touch-manipulation min-h-[42px] inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-espresso hover:bg-terracotta active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait"
+            >
+              <ShoppingCart className="w-4 h-4 shrink-0" />
+              <span>
+                {isAddingToCart
+                  ? getText(lang, 'addingToCartBtn')
+                  : getText(lang, 'addToCartBtn')}
+              </span>
+            </button>
+          </div>
+        </div>
+      </footer>
 
       <div className="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (

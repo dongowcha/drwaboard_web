@@ -9,7 +9,7 @@ import {
   WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
-import { getText } from '../i18n/translations.js';
+import { formatLocalizedColorLabel, getText } from '../i18n/translations.js';
 
 export const EXTRA_COLOR_NAMES = {
   '#ffffff': 'White',
@@ -352,15 +352,11 @@ export function calculateCakePricing(state, extraColorCount, extraColorCost, tin
     const flowerPrice = isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
     total += flowerPrice;
 
-    const c1Label = formatColorLabel(state.addons.flowerColor1 || '#F7C8D6');
-    const c2Label = formatColorLabel(state.addons.flowerColor2 || WHITE_HEX);
+    const c1Label = formatLocalizedColorLabel(lang, state.addons.flowerColor1 || '#F7C8D6');
+    const c2Label = formatLocalizedColorLabel(lang, state.addons.flowerColor2 || WHITE_HEX);
     const flowerItemLabel = isDoubleFlower
-      ? lang === 'zh-HK'
-        ? `鮮花裝飾 — 雙色（${c1Label} + ${c2Label}）`
-        : `Flower Decoration — Double Color (${c1Label} + ${c2Label})`
-      : lang === 'zh-HK'
-        ? `鮮花裝飾 — 單色（${c1Label}）`
-        : `Flower Decoration — Single Color (${c1Label})`;
+      ? getText(lang, 'flowerDoubleItem', { c1Label, c2Label })
+      : getText(lang, 'flowerSingleItem', { c1Label });
 
     items.push({ label: flowerItemLabel, amount: flowerPrice });
     addonLabels.push(`${flowerItemLabel} (+HK$${flowerPrice})`);
@@ -368,13 +364,13 @@ export function calculateCakePricing(state, extraColorCount, extraColorCost, tin
 
   if (state.addons.bow) {
     total += 40;
-    const bowColorLabel = formatColorLabel(state.addons.bowColor);
+    const bowColorLabel = formatLocalizedColorLabel(lang, state.addons.bowColor);
     items.push({ label: getText(lang, 'bowAddon', { colorLabel: bowColorLabel }), amount: 40 });
     addonLabels.push(getText(lang, 'bowAddonWithPrice', { colorLabel: bowColorLabel }));
   }
   if (state.addons.plaque) {
     total += 50;
-    const plaqueColorLabel = formatColorLabel(state.addons.plaqueColor);
+    const plaqueColorLabel = formatLocalizedColorLabel(lang, state.addons.plaqueColor);
     items.push({ label: getText(lang, 'plaqueAddon', { text: state.addons.plaqueText }), amount: 50 });
     addonLabels.push(
       getText(lang, 'plaqueAddonWithPrice', {
@@ -390,7 +386,7 @@ export function calculateCakePricing(state, extraColorCount, extraColorCost, tin
     letterCount = (state.addons.alphabetText || '').replace(/\s+/g, '').length;
     const cost = letterCount * 12;
     total += cost;
-    const alphaColorLabel = formatColorLabel(state.addons.alphabetColor);
+    const alphaColorLabel = formatLocalizedColorLabel(lang, state.addons.alphabetColor);
     items.push({ label: getText(lang, 'alphabetAddon', { count: letterCount, cost }), amount: cost });
     addonLabels.push(
       getText(lang, 'alphabetAddonWithPrice', {

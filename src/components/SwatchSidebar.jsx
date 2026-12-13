@@ -1,35 +1,27 @@
-import { Lock } from 'lucide-react';
+import { ArrowRight, Check, Lock, Sparkles } from 'lucide-react';
 import {
-  BOW_SWATCHES,
   BUTTERCREAM_PALETTE,
   CURATED_FONTS,
+  FLAVOURS,
   FLOWER_DOUBLE_PRICE,
   FLOWER_SINGLE_PRICE,
   FLOWER_SWATCHES,
   HEART_SWATCHES,
+  RIBBON_BOW_SWATCHES,
+  SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   TEXT_SWATCHES,
   WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
-import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
+import {
+  getLocalizedColorName,
+  getLocalizedFontLabel,
+  getText,
+  TRANSLATIONS,
+} from '../i18n/translations.js';
 import { getColorName, getDaysInMonth, toIsoDate } from '../utils/colorAndFormat.js';
 import MiniColorControl from './MiniColorControl.jsx';
-
-const SIMPLIFIED_SWATCH_LABELS = {
-  '#ffffff': { en: 'White', zh: '白色' },
-  '#f7c8d6': { en: 'Pink', zh: '粉紅' },
-  '#fce9a8': { en: 'Yellow', zh: '黃色' },
-  '#bfddf0': { en: 'Light Blue', zh: '淺藍' },
-  '#d8c2e8': { en: 'Lilac', zh: '粉紫' },
-  '#5a463f': { en: 'Brown', zh: '啡色' },
-  '#2b2623': { en: 'Black', zh: '黑色' },
-  '#e05a73': { en: 'Rose', zh: '玫瑰紅' },
-  '#e88da1': { en: 'Blush', zh: '胭脂粉' },
-  '#7fa8d9': { en: 'Sky Blue', zh: '天藍' },
-  '#a87cc9': { en: 'Purple', zh: '紫色' },
-  '#c86d51': { en: 'Terracotta', zh: '陶土色' },
-};
 
 function toSafeText(val) {
   if (val == null) return '';
@@ -44,21 +36,17 @@ function toSafeText(val) {
 function getSimpleSwatchName(lang, hex, fallbackName) {
   const safeHex = toSafeText(hex).trim();
   if (!safeHex) return '';
-  const lower = safeHex.toLowerCase();
-  const preset = SIMPLIFIED_SWATCH_LABELS[lower];
-  if (preset) {
-    return lang === 'zh-HK' ? preset.zh : preset.en;
-  }
-  const rawFallback = toSafeText(fallbackName) || getColorName(safeHex) || '';
-  const localized = toSafeText(getLocalizedColorName(lang, safeHex, rawFallback)) || rawFallback;
-  const parts = localized.trim().split(/\s+/).filter(Boolean);
-  return parts[parts.length - 1] || '';
+  return getLocalizedColorName(lang, safeHex, toSafeText(fallbackName) || getColorName(safeHex));
 }
 
 export default function SwatchSidebar({
   state,
   setState,
   pricing,
+  activeStep = 1,
+  onStepChange,
+  activeFlavour,
+  shapeTitle,
   activeColor,
   onSelectSwatch,
   onPaintZone,
@@ -66,9 +54,6 @@ export default function SwatchSidebar({
   onUpdateCalendar,
   onQuickDateChange,
   onPhotoUpload,
-  isStep4Open = false,
-  activeAddonOption = null,
-  onClearAddonOption,
   isHeart = false,
   isRoundB = false,
   isStyleASingle = false,
@@ -86,7 +71,7 @@ export default function SwatchSidebar({
   const zones = state?.zones || {};
   const noBurnawayLayer = Boolean(state?.addons?.noBurnawayLayer);
   const selectedLayerTab =
-    isStep4Open && (noBurnawayLayer || state?.step4LayerTab === 'reveal') ? 'reveal' : 'top';
+    activeStep === 4 && (noBurnawayLayer || state?.step4LayerTab === 'reveal') ? 'reveal' : 'top';
 
   const daysInSelectedMonth = state?.calendar
     ? getDaysInMonth(state.calendar.year, state.calendar.month)
@@ -98,9 +83,7 @@ export default function SwatchSidebar({
 
   const activeColorLabel = activeColor
     ? getSimpleSwatchName(lang, activeColor, state?.activeColorName)
-    : lang === 'zh-HK'
-      ? '未選顏色'
-      : 'None';
+    : getText(lang, 'noColorSelected');
 
   const crownColorLabel = getSimpleSwatchName(
     lang,
@@ -113,10 +96,10 @@ export default function SwatchSidebar({
   const getLayerLabel = (zoneId, fallback) => {
     if (isHeartShape && !isHeartSingle) {
       if (zoneId === 'base') {
-        return lang === 'zh-HK' ? '蛋糕身及下層垂飾' : 'Body & Lower Swag';
+        return getText(lang, 'heartMultiBaseLabel');
       }
       if (zoneId === 'middle') {
-        return lang === 'zh-HK' ? '中層及上層垂飾' : 'Middle & Upper Swag';
+        return getText(lang, 'heartMultiMiddleLabel');
       }
     }
     const map = {
@@ -135,227 +118,434 @@ export default function SwatchSidebar({
     onPaintZone?.(zoneId, activeColor);
   };
 
-  if (activeAddonOption && state) {
-    const letterCount =
-      pricing?.letterCount ??
-      toSafeText(state.addons?.alphabetText).replace(/\s+/g, '').length;
-    const letterCost = letterCount * 12;
+  if (activeStep === 1 && state) {
+    const shapeSizes = SIZES[state.shape] || SIZES.round;
+    const currentSize = pricing?.sizeObj || shapeSizes[0];
+    const resolvedShapeTitle =
+      shapeTitle ||
+      (isHeartShape ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle'));
 
     return (
-      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
-            {toSafeText(getText(lang, 'step5Title')) || (lang === 'zh-HK' ? '附加選項' : 'Add-ons')}
+            {getText(lang, 'sidebarStep1Header')}
           </span>
-          <button
-            type="button"
-            onClick={() => onClearAddonOption?.()}
-            className="text-[10px] font-semibold text-terracotta hover:underline shrink-0"
-          >
-            {lang === 'zh-HK' ? '返回色板' : 'Back to Swatches'}
-          </button>
+          <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+            HK${currentSize.price.toLocaleString()}
+          </span>
         </div>
 
-        <div className="p-2.5 space-y-2.5 overflow-y-auto">
-          {activeAddonOption === 'flower' && (
-            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                  {lang === 'zh-HK' ? '鮮花顏色模式' : 'Flower Color Mode'}
-                </span>
-                <span className="font-mono text-[10px] font-bold text-terracotta">
-                  {state.addons.flowerColorMode === 'double'
-                    ? `+HK$${FLOWER_DOUBLE_PRICE}`
-                    : `+HK$${FLOWER_SINGLE_PRICE}`}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setState?.((prev) => ({
-                      ...prev,
-                      addons: { ...prev.addons, flower: true, flowerColorMode: 'single' },
-                    }))
-                  }
-                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
-                    (state.addons.flowerColorMode || 'single') === 'single'
-                      ? 'bg-espresso text-white'
-                      : 'bg-white border border-sand text-espresso'
-                  }`}
-                >
-                  {lang === 'zh-HK'
-                    ? `單色 (+HK$${FLOWER_SINGLE_PRICE})`
-                    : `Single (+HK$${FLOWER_SINGLE_PRICE})`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setState?.((prev) => ({
-                      ...prev,
-                      addons: { ...prev.addons, flower: true, flowerColorMode: 'double' },
-                    }))
-                  }
-                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
-                    state.addons.flowerColorMode === 'double'
-                      ? 'bg-espresso text-white'
-                      : 'bg-white border border-sand text-espresso'
-                  }`}
-                >
-                  {lang === 'zh-HK'
-                    ? `雙色 (+HK$${FLOWER_DOUBLE_PRICE})`
-                    : `Double (+HK$${FLOWER_DOUBLE_PRICE})`}
-                </button>
-              </div>
-              <div className="space-y-1">
-                <span className="block text-[10px] text-taupe font-medium">
-                  {state.addons.flowerColorMode === 'double'
-                    ? lang === 'zh-HK'
-                      ? '第一花色'
-                      : 'First Flower Color'
-                    : lang === 'zh-HK'
-                      ? '花色'
-                      : 'Flower Color'}
-                </span>
-                <MiniColorControl
-                  swatches={FLOWER_SWATCHES}
-                  value={state.addons.flowerColor1}
-                  onChange={(hex) =>
-                    setState?.((prev) => ({
-                      ...prev,
-                      addons: { ...prev.addons, flower: true, flowerColor1: hex },
-                    }))
-                  }
-                />
-              </div>
-              {state.addons.flowerColorMode === 'double' && (
-                <div className="space-y-1">
-                  <span className="block text-[10px] text-taupe font-medium">
-                    {lang === 'zh-HK' ? '第二花色' : 'Second Flower Color'}
-                  </span>
+        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+          <div className="p-2.5 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1">
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+              {getText(lang, 'sidebarSelectedCakeBase')}
+            </span>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-serif text-base font-bold text-espresso">
+                {resolvedShapeTitle} {currentSize.label}
+              </span>
+              <span className="font-mono text-sm font-bold text-terracotta">
+                HK${currentSize.price.toLocaleString()}
+              </span>
+            </div>
+            <p className="text-[11px] text-taupe capitalize">
+              {getText(lang, 'servesLabel', currentSize.serves)}
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
+              {getText(lang, 'sidebarSizeGuide', { shapeTitle: resolvedShapeTitle })}
+            </span>
+            <div className="space-y-1">
+              {shapeSizes.map((s) => {
+                const isSelected = s.id === state.size;
+                return (
+                  <button
+                    key={`guide-${s.id}`}
+                    type="button"
+                    onClick={() => setState?.((prev) => ({ ...prev, size: s.id }))}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition ${
+                      isSelected
+                        ? 'border border-terracotta bg-terracotta-soft/45'
+                        : 'border border-sand/80 bg-porcelain/70 hover:border-terracotta/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${
+                          isSelected
+                            ? 'bg-terracotta text-white'
+                            : 'border border-sand bg-white'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-2.5 h-2.5" />}
+                      </span>
+                      <span className="text-xs font-bold text-espresso">{s.label}</span>
+                      <span className="text-[10px] text-taupe truncate">
+                        ({getText(lang, 'servesLabel', s.serves)})
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-espresso shrink-0">
+                      HK${s.price.toLocaleString()}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[10px] text-taupe leading-snug">
+            {getText(lang, 'matchesNote')}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onStepChange?.(2)}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[11px] font-semibold transition"
+          >
+            <span>{getText(lang, 'sidebarNextFlavour')}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStep === 2 && state) {
+    const selectedFlavour =
+      activeFlavour || FLAVOURS.find((f) => f.id === state.flavour) || FLAVOURS[0];
+    const flavourName =
+      getText(lang, `flavourNames.${selectedFlavour.id}`) || selectedFlavour.name;
+    const flavourDesc =
+      getText(lang, `flavourDescs.${selectedFlavour.id}`) || selectedFlavour.desc;
+    const currentSize = pricing?.sizeObj || SIZES[state.shape]?.[0];
+    const resolvedShapeTitle =
+      shapeTitle ||
+      (isHeartShape ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle'));
+
+    return (
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
+        <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+            {getText(lang, 'sidebarStep2Header')}
+          </span>
+          <span className="text-[10px] font-semibold text-terracotta shrink-0">
+            {getText(lang, 'sidebarIncluded')}
+          </span>
+        </div>
+
+        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+          <div className="p-2.5 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1.5">
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+              {getText(lang, 'sidebarSelectedFlavour')}
+            </span>
+            <p className="font-serif text-base font-bold text-espresso leading-tight">
+              {flavourName}
+            </p>
+            <p className="text-[11px] text-espresso/85 leading-relaxed">{flavourDesc}</p>
+          </div>
+
+          <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+              {getText(lang, 'sidebarCurrentBaseSummary')}
+            </span>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-taupe">{getText(lang, 'sidebarShapeAndSize')}</span>
+              <span className="font-semibold text-espresso">
+                {resolvedShapeTitle} {currentSize?.label}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-taupe">{getText(lang, 'sidebarServings')}</span>
+              <span className="font-semibold text-espresso">
+                {currentSize ? getText(lang, 'servesLabel', currentSize.serves) : '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-taupe">{getText(lang, 'sidebarBasePrice')}</span>
+              <span className="font-mono font-bold text-terracotta">
+                HK${(pricing?.basePrice ?? currentSize?.price ?? 0).toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[10px] text-taupe leading-snug">
+            {getText(lang, 'sidebarFlavourNote')}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onStepChange?.(3)}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[11px] font-semibold transition"
+          >
+            <span>{getText(lang, 'sidebarNextPiping')}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStep === 5 && state) {
+    const addons = state.addons || {};
+    const letterCount =
+      pricing?.letterCount ?? toSafeText(addons.alphabetText).replace(/\s+/g, '').length;
+    const letterCost = letterCount * 12;
+
+    const checkedCount = ['flower', 'bow', 'alphabet', 'caramel', 'ganache'].filter((k) =>
+      Boolean(addons[k])
+    ).length;
+
+    const activeBowLabel = getLocalizedColorName(lang, addons.bowColor, getColorName(addons.bowColor));
+    const flowerColor1Label = getLocalizedColorName(
+      lang,
+      addons.flowerColor1,
+      getColorName(addons.flowerColor1)
+    );
+    const flowerColor2Label = getLocalizedColorName(
+      lang,
+      addons.flowerColor2 || WHITE_HEX,
+      getColorName(addons.flowerColor2 || WHITE_HEX)
+    );
+
+    return (
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
+        <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+            {getText(lang, 'sidebarStep5Header')}
+          </span>
+          <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+            {getText(lang, 'sidebarSelectedCount', checkedCount)}
+          </span>
+        </div>
+
+        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+          {checkedCount === 0 ? (
+            <div className="p-4 rounded-xl bg-porcelain/80 border border-dashed border-sand text-center space-y-1.5">
+              <Sparkles className="w-5 h-5 text-terracotta/70 mx-auto" />
+              <p className="text-xs font-bold text-espresso">
+                {getText(lang, 'sidebarNoAddonsTitle')}
+              </p>
+              <p className="text-[10px] text-taupe leading-relaxed">
+                {getText(lang, 'sidebarNoAddonsDesc')}
+              </p>
+            </div>
+          ) : (
+            <>
+              {addons.flower && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-espresso">
+                      {getText(lang, 'flowerAddonTitle')}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-terracotta">
+                      {addons.flowerColorMode === 'double'
+                        ? `+HK$${FLOWER_DOUBLE_PRICE}`
+                        : `+HK$${FLOWER_SINGLE_PRICE}`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          addons: { ...prev.addons, flower: true, flowerColorMode: 'single' },
+                        }))
+                      }
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
+                        (addons.flowerColorMode || 'single') === 'single'
+                          ? 'bg-espresso text-white'
+                          : 'bg-white border border-sand text-espresso hover:border-terracotta/60'
+                      }`}
+                    >
+                      {getText(lang, 'flowerSingleOption', FLOWER_SINGLE_PRICE)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          addons: { ...prev.addons, flower: true, flowerColorMode: 'double' },
+                        }))
+                      }
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
+                        addons.flowerColorMode === 'double'
+                          ? 'bg-espresso text-white'
+                          : 'bg-white border border-sand text-espresso hover:border-terracotta/60'
+                      }`}
+                    >
+                      {getText(lang, 'flowerDoubleOption', FLOWER_DOUBLE_PRICE)}
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] text-taupe font-medium">
+                        {addons.flowerColorMode === 'double'
+                          ? getText(lang, 'flowerColor1Label')
+                          : getText(lang, 'flowerColorSingleLabel')}
+                      </span>
+                      <span className="text-[10px] font-semibold text-espresso">
+                        {flowerColor1Label}
+                      </span>
+                    </div>
+                    <MiniColorControl
+                      swatches={FLOWER_SWATCHES}
+                      value={addons.flowerColor1}
+                      lang={lang}
+                      onChange={(hex) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          addons: { ...prev.addons, flower: true, flowerColor1: hex },
+                        }))
+                      }
+                    />
+                  </div>
+                  {addons.flowerColorMode === 'double' && (
+                    <div className="space-y-1 pt-1 border-t border-sand/60">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] text-taupe font-medium">
+                          {getText(lang, 'flowerColor2Label')}
+                        </span>
+                        <span className="text-[10px] font-semibold text-espresso">
+                          {flowerColor2Label}
+                        </span>
+                      </div>
+                      <MiniColorControl
+                        swatches={FLOWER_SWATCHES}
+                        value={addons.flowerColor2 || WHITE_HEX}
+                        lang={lang}
+                        onChange={(hex) =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            addons: { ...prev.addons, flower: true, flowerColor2: hex },
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {addons.bow && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-espresso">
+                      {getText(lang, 'bowAddonTitle')}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$40</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-taupe font-medium">
+                      {getText(lang, 'ribbonColorLabel')}
+                    </span>
+                    <span className="text-[10px] font-semibold text-espresso">
+                      {activeBowLabel}
+                    </span>
+                  </div>
                   <MiniColorControl
-                    swatches={FLOWER_SWATCHES}
-                    value={state.addons.flowerColor2 || WHITE_HEX}
+                    swatches={RIBBON_BOW_SWATCHES}
+                    value={addons.bowColor}
+                    lang={lang}
                     onChange={(hex) =>
                       setState?.((prev) => ({
                         ...prev,
-                        addons: { ...prev.addons, flower: true, flowerColor2: hex },
+                        addons: { ...prev.addons, bow: true, bowColor: hex },
                       }))
                     }
                   />
                 </div>
               )}
-            </div>
-          )}
 
-          {activeAddonOption === 'bow' && (
-            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
-                {toSafeText(getText(lang, 'bowColorLabel')) ||
-                  (lang === 'zh-HK' ? '蝴蝶結顏色' : 'Bow Color')}
-              </span>
-              <MiniColorControl
-                swatches={BOW_SWATCHES}
-                value={state.addons.bowColor}
-                onChange={(hex) =>
-                  setState?.((prev) => ({
-                    ...prev,
-                    addons: { ...prev.addons, bow: true, bowColor: hex },
-                  }))
-                }
-              />
-            </div>
-          )}
+              {addons.alphabet && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-espresso">
+                      {getText(lang, 'alphabetAddonTitle')}
+                    </label>
+                    <span className="font-mono text-[10px] font-bold text-terracotta">
+                      {getText(lang, 'alphabetLettersCountCost', {
+                        count: letterCount,
+                        cost: letterCost,
+                      })}
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={toSafeText(addons.alphabetText)}
+                    onChange={(e) =>
+                      setState?.((prev) => ({
+                        ...prev,
+                        addons: { ...prev.addons, alphabet: true, alphabetText: e.target.value },
+                      }))
+                    }
+                    placeholder="HAPPY BDAY"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs font-mono uppercase text-espresso focus:outline-none focus:border-terracotta"
+                  />
+                  <div className="space-y-1">
+                    <span className="block text-[10px] text-taupe font-medium">
+                      {getText(lang, 'letterColorLabel')}
+                    </span>
+                    <MiniColorControl
+                      swatches={TEXT_SWATCHES}
+                      value={addons.alphabetColor}
+                      lang={lang}
+                      onChange={(hex) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          addons: { ...prev.addons, alphabet: true, alphabetColor: hex },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              )}
 
-          {activeAddonOption === 'alphabet' && (
-            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold text-espresso">
-                  {toSafeText(getText(lang, 'alphabetTextLabel')) ||
-                    (lang === 'zh-HK' ? '字母文字' : 'Alphabet Text')}
-                </label>
-                <span className="font-mono text-[10px] font-bold text-terracotta">
-                  {lang === 'zh-HK'
-                    ? `${letterCount} 字 (+HK$${letterCost})`
-                    : `${letterCount} letters (+HK$${letterCost})`}
-                </span>
-              </div>
-              <input
-                type="text"
-                maxLength={24}
-                value={toSafeText(state.addons.alphabetText)}
-                onChange={(e) =>
-                  setState?.((prev) => ({
-                    ...prev,
-                    addons: { ...prev.addons, alphabet: true, alphabetText: e.target.value },
-                  }))
-                }
-                placeholder="HAPPY BDAY"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs font-mono uppercase text-espresso focus:outline-none focus:border-terracotta"
-              />
-              <div className="space-y-1">
-                <span className="block text-[10px] text-taupe font-medium">
-                  {toSafeText(getText(lang, 'letterColorLabel')) ||
-                    (lang === 'zh-HK' ? '字母顏色' : 'Letter Color')}
-                </span>
-                <MiniColorControl
-                  swatches={TEXT_SWATCHES}
-                  value={state.addons.alphabetColor}
-                  onChange={(hex) =>
-                    setState?.((prev) => ({
-                      ...prev,
-                      addons: { ...prev.addons, alphabet: true, alphabetColor: hex },
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          )}
+              {addons.caramel && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-espresso">
+                      {getText(lang, 'caramelAddonTitle')}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$20</span>
+                  </div>
+                  <p className="text-[10px] text-taupe leading-snug">
+                    {getText(lang, 'caramelIncludedNote')}
+                  </p>
+                </div>
+              )}
 
-          {(activeAddonOption === 'caramel' || activeAddonOption === 'ganache') && (
-            <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
-              <p className="text-xs font-bold text-espresso">
-                {activeAddonOption === 'caramel'
-                  ? toSafeText(getText(lang, 'caramelAddonTitle')) ||
-                    (lang === 'zh-HK' ? '焦糖夾心／淋醬' : 'Caramel Drip / Filling')
-                  : toSafeText(getText(lang, 'ganacheAddonTitle')) ||
-                    (lang === 'zh-HK' ? '朱古力甘納許' : 'Chocolate Ganache')}
-              </p>
-              <p className="text-[10px] text-taupe leading-snug">
-                {activeAddonOption === 'caramel'
-                  ? toSafeText(getText(lang, 'caramelAddonDesc')) ||
-                    (lang === 'zh-HK' ? '增加焦糖風味層次' : 'Rich caramel flavour accent')
-                  : toSafeText(getText(lang, 'ganacheAddonDesc')) ||
-                    (lang === 'zh-HK' ? '增加濃郁朱古力風味' : 'Smooth chocolate ganache accent')}
-              </p>
-              <p className="text-[10px] font-semibold text-terracotta">
-                {state.addons[activeAddonOption]
-                  ? lang === 'zh-HK'
-                    ? '已加入 (+HK$20)'
-                    : 'Included (+HK$20)'
-                  : lang === 'zh-HK'
-                    ? '未啟用 — 點選左側項目以加入'
-                    : 'Off — click item on left to toggle on'}
-              </p>
-            </div>
+              {addons.ganache && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-espresso">
+                      {getText(lang, 'ganacheAddonTitle')}
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$20</span>
+                  </div>
+                  <p className="text-[10px] text-taupe leading-snug">
+                    {getText(lang, 'ganacheIncludedNote')}
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
     );
   }
 
-  if (isStep4Open && state) {
+  if (activeStep === 4 && state) {
     return (
-      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
             {selectedLayerTab === 'top'
-              ? lang === 'zh-HK'
-                ? '頂層糯米紙設定'
-                : 'Top Wafer Paper Layer'
-              : lang === 'zh-HK'
-                ? '底層揭示層設定'
-                : 'Reveal Layer'}
+              ? getText(lang, 'topWaferLayerLabel')
+              : getText(lang, 'revealLayerLabel')}
           </span>
         </div>
 
@@ -481,6 +671,7 @@ export default function SwatchSidebar({
                       <MiniColorControl
                         swatches={HEART_SWATCHES}
                         value={state.calendar.heartColor}
+                        lang={lang}
                         onChange={(heartColor) => onUpdateCalendar?.({ heartColor })}
                       />
                     </div>
@@ -498,7 +689,7 @@ export default function SwatchSidebar({
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
-                            {f.label}
+                            {getLocalizedFontLabel(lang, f.name, f.label)}
                           </option>
                         ))}
                       </select>
@@ -510,6 +701,7 @@ export default function SwatchSidebar({
                       <MiniColorControl
                         swatches={TEXT_SWATCHES}
                         value={state.calendar.color}
+                        lang={lang}
                         onChange={(color) => onUpdateCalendar?.({ color })}
                       />
                     </div>
@@ -553,7 +745,7 @@ export default function SwatchSidebar({
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
-                            {f.label}
+                            {getLocalizedFontLabel(lang, f.name, f.label)}
                           </option>
                         ))}
                       </select>
@@ -589,6 +781,7 @@ export default function SwatchSidebar({
                     <MiniColorControl
                       swatches={TEXT_SWATCHES}
                       value={state.topMsg.color}
+                      lang={lang}
                       onChange={(color) =>
                         setState?.((prev) => ({
                           ...prev,
@@ -701,7 +894,7 @@ export default function SwatchSidebar({
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
-                            {f.label}
+                            {getLocalizedFontLabel(lang, f.name, f.label)}
                           </option>
                         ))}
                       </select>
@@ -737,6 +930,7 @@ export default function SwatchSidebar({
                     <MiniColorControl
                       swatches={TEXT_SWATCHES}
                       value={state.revealMsg.color}
+                      lang={lang}
                       onChange={(color) =>
                         setState?.((prev) => ({
                           ...prev,
@@ -793,7 +987,7 @@ export default function SwatchSidebar({
   }
 
   return (
-    <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
+    <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
       <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
         <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
           {getText(lang, 'swatchesTitle')}
@@ -829,19 +1023,13 @@ export default function SwatchSidebar({
                   <div className="min-w-0 flex-1">
                     <span className="block text-[11px] font-bold text-espresso">
                       {isHeartSingle
-                        ? lang === 'zh-HK'
-                          ? '群組顏色（頂冠／邊緣／底邊及下垂飾）'
-                          : 'Grouped Color (Crown, Rim, Border & Lower Swag)'
+                        ? getText(lang, 'heartGroupedZonesTitle')
                         : getText(lang, 'groupedZonesTitle')}
                     </span>
                     <span className="block text-[9px] text-taupe">
                       {activeColor
-                        ? lang === 'zh-HK'
-                          ? `點選以套用 ${activeColorLabel}`
-                          : `Click to apply ${activeColorLabel}`
-                        : lang === 'zh-HK'
-                          ? '請先選取下方色票'
-                          : 'Select a swatch below first'}
+                        ? getText(lang, 'clickToApplyColor', activeColorLabel)
+                        : getText(lang, 'selectSwatchBelowFirst')}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
@@ -859,11 +1047,7 @@ export default function SwatchSidebar({
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">
-                        {lang === 'zh-HK'
-                          ? '蛋糕身、中層唧花及上層垂飾（白色）'
-                          : 'Cake Body, Middle Piping & Upper Swag (White)'}
-                      </span>
+                      <span className="truncate">{getText(lang, 'heartLockedWhiteZones')}</span>
                     </span>
                     <span
                       className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
@@ -904,18 +1088,12 @@ export default function SwatchSidebar({
                 >
                   <div className="min-w-0 flex-1">
                     <span className="block text-[11px] font-bold text-espresso">
-                      {lang === 'zh-HK'
-                        ? '群組唧花（頂冠／邊緣／底邊及垂線）'
-                        : 'Grouped Piping (Crown, Rim, Border & Strings)'}
+                      {getText(lang, 'roundBGroupedZonesTitle')}
                     </span>
                     <span className="block text-[9px] text-taupe">
                       {activeColor
-                        ? lang === 'zh-HK'
-                          ? `點選以套用 ${activeColorLabel}`
-                          : `Click to apply ${activeColorLabel}`
-                        : lang === 'zh-HK'
-                          ? '請先選取下方色票'
-                          : 'Select a swatch below first'}
+                        ? getText(lang, 'clickToApplyColor', activeColorLabel)
+                        : getText(lang, 'selectSwatchBelowFirst')}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
@@ -933,11 +1111,7 @@ export default function SwatchSidebar({
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">
-                        {lang === 'zh-HK'
-                          ? '蛋糕身／上垂飾／貝殼／珍珠'
-                          : 'Body, Swag, Shells & Pearls'}
-                      </span>
+                      <span className="truncate">{getText(lang, 'roundBLockedBodySwag')}</span>
                     </span>
                     <span
                       className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
@@ -947,9 +1121,7 @@ export default function SwatchSidebar({
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">
-                        {lang === 'zh-HK' ? '中層唧花（白色）' : 'Middle (White)'}
-                      </span>
+                      <span className="truncate">{getText(lang, 'roundBLockedMiddle')}</span>
                     </span>
                     <span
                       className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
@@ -972,9 +1144,7 @@ export default function SwatchSidebar({
                       title={
                         activeColor
                           ? getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)
-                          : lang === 'zh-HK'
-                            ? '請先選取色票'
-                            : 'Select a swatch first'
+                          : getText(lang, 'selectSwatchFirst')
                       }
                       className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
                     >

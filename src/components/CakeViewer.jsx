@@ -12,31 +12,9 @@ import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 const STYLE_B_GROUPED_ZONE_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
 
-const SIMPLIFIED_SWATCH_LABELS = {
-  '#ffffff': { en: 'White', zh: '白色' },
-  '#f7c8d6': { en: 'Pink', zh: '粉紅' },
-  '#fce9a8': { en: 'Yellow', zh: '黃色' },
-  '#bfddf0': { en: 'Light Blue', zh: '淺藍' },
-  '#d8c2e8': { en: 'Lilac', zh: '粉紫' },
-  '#5a463f': { en: 'Brown', zh: '啡色' },
-  '#2b2623': { en: 'Black', zh: '黑色' },
-  '#e05a73': { en: 'Rose', zh: '玫瑰紅' },
-  '#e88da1': { en: 'Blush', zh: '胭脂粉' },
-  '#7fa8d9': { en: 'Sky Blue', zh: '天藍' },
-  '#a87cc9': { en: 'Purple', zh: '紫色' },
-  '#c86d51': { en: 'Terracotta', zh: '陶土色' },
-};
-
 function getSimpleSwatchName(lang, hex, fallbackName) {
-  if (!hex) return lang === 'zh-HK' ? '未選顏色' : 'None';
-  const lower = String(hex).trim().toLowerCase();
-  const preset = SIMPLIFIED_SWATCH_LABELS[lower];
-  if (preset) {
-    return lang === 'zh-HK' ? preset.zh : preset.en;
-  }
-  const localized = String(getLocalizedColorName(lang, hex, fallbackName || '') || '');
-  const parts = localized.trim().split(/\s+/);
-  return parts[parts.length - 1] || localized;
+  if (!hex) return getText(lang, 'noColorSelected');
+  return getLocalizedColorName(lang, hex, fallbackName || '');
 }
 
 export default function CakeViewer({
@@ -291,11 +269,7 @@ export default function CakeViewer({
       return;
     }
     if (isHeartSingle && STYLE_A_SINGLE_GROUPED_IDS.has(zoneId)) {
-      setHoverZoneLabel(
-        lang === 'zh-HK'
-          ? '群組顏色（頂冠／邊緣／底邊及下垂飾）'
-          : 'Crown, Rim, Border & Lower Swag'
-      );
+      setHoverZoneLabel(getText(lang, 'hoverHeartGroupedLabel'));
       return;
     }
     if (isHeartSingle && (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags')) {
@@ -303,11 +277,7 @@ export default function CakeViewer({
       return;
     }
     if (isRoundB && STYLE_B_GROUPED_ZONE_IDS.has(zoneId)) {
-      setHoverZoneLabel(
-        lang === 'zh-HK'
-          ? '群組唧花（頂冠／邊緣／側邊垂飾／底邊）'
-          : 'Crown, Rim, Side Swags & Border'
-      );
+      setHoverZoneLabel(getText(lang, 'hoverRoundBGroupedLabel'));
       return;
     }
     if (isRoundB && (zoneId === 'base' || zoneId === 'middle')) {
@@ -334,7 +304,7 @@ export default function CakeViewer({
   };
 
   return (
-    <div className="order-1 xl:order-2 bg-white rounded-2xl border border-sand shadow-sm overflow-hidden flex flex-col min-w-0">
+    <div className="order-1 xl:order-2 bg-white rounded-2xl border border-sand shadow-sm overflow-hidden flex flex-col min-w-0 xl:h-full xl:min-h-0">
       <div className="px-3 py-2 bg-cream/60 border-b border-sand flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           <span className="font-semibold text-espresso truncate">
@@ -394,7 +364,7 @@ export default function CakeViewer({
         </div>
       </div>
 
-      <div className="relative board-grid select-none flex-1 flex flex-col min-h-[290px] sm:min-h-[340px] max-h-[520px] overflow-hidden">
+      <div className="relative board-grid select-none flex-1 flex flex-col min-h-[320px] sm:min-h-[380px] xl:min-h-0 overflow-hidden">
         <div className="absolute top-2 left-2 z-30 flex items-center gap-1 rounded-xl bg-white/95 backdrop-blur-sm border border-sand p-1 shadow-md">
           <button
             type="button"
@@ -502,7 +472,7 @@ export default function CakeViewer({
                   </span>
                   <div
                     style={{
-                      maxWidth: `${(state.viewMode === 'dual' ? 270 : 320) * viewerZoom}px`,
+                      maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`,
                     }}
                     className="w-full aspect-square flex items-center justify-center"
                   >
@@ -525,7 +495,7 @@ export default function CakeViewer({
                   </span>
                   <div
                     style={{
-                      maxWidth: `${(state.viewMode === 'dual' ? 270 : 320) * viewerZoom}px`,
+                      maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`,
                     }}
                     className="w-full aspect-square flex items-center justify-center"
                   >
@@ -650,11 +620,7 @@ export default function CakeViewer({
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                     style={{ background: state.zones.crown }}
                   />
-                  <span>
-                    {lang === 'zh-HK'
-                      ? '頂冠・邊緣・底邊及下垂飾'
-                      : 'Crown, Rim, Border & Lower Swag'}
-                  </span>
+                  <span>{getText(lang, 'tapHeartGroupedBtn')}</span>
                 </button>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
                   <Lock className="w-2.5 h-2.5 shrink-0" />
@@ -662,11 +628,7 @@ export default function CakeViewer({
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                     style={{ background: WHITE_HEX }}
                   />
-                  <span>
-                    {lang === 'zh-HK'
-                      ? '蛋糕身、中層及上垂飾白色'
-                      : 'Body, Middle & Upper Swag White'}
-                  </span>
+                  <span>{getText(lang, 'tapHeartLockedWhite')}</span>
                 </span>
               </>
             ) : isRoundB ? (
@@ -681,11 +643,7 @@ export default function CakeViewer({
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                     style={{ background: state.zones.crown }}
                   />
-                  <span>
-                    {lang === 'zh-HK'
-                      ? '頂冠・邊緣・側邊垂飾・底邊'
-                      : 'Crown, Rim, Side Swags & Border'}
-                  </span>
+                  <span>{getText(lang, 'tapRoundBGroupedBtn')}</span>
                 </button>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
                   <Lock className="w-2.5 h-2.5 shrink-0" />
@@ -693,9 +651,7 @@ export default function CakeViewer({
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
                     style={{ background: WHITE_HEX }}
                   />
-                  <span>
-                    {lang === 'zh-HK' ? '底色及中層固定白色' : 'Base & Middle Locked White'}
-                  </span>
+                  <span>{getText(lang, 'tapRoundBLockedWhite')}</span>
                 </span>
               </>
             ) : (
@@ -727,16 +683,14 @@ export default function CakeViewer({
             <div className="p-2 rounded-xl border border-terracotta/50 bg-white shadow-sm space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
-                  {lang === 'zh-HK'
-                    ? '點選色票後再點選蛋糕區域（再點一次取消選取）'
-                    : 'Pick Swatch, Then Tap Cake Zone (Click Again to Deselect)'}
+                  {getText(lang, 'tapPickerPrompt')}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowTapZonePicker(false)}
                   className="text-[10px] font-semibold text-taupe hover:text-espresso"
                 >
-                  {lang === 'zh-HK' ? '關閉' : 'Close'}
+                  {getText(lang, 'closeBtn')}
                 </button>
               </div>
               <div className="grid grid-flow-row grid-cols-4 gap-1.5">

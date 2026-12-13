@@ -6,6 +6,7 @@ import {
   WEEKDAY_LABELS,
   WHITE_HEX,
 } from '../constants/cakeOptions.js';
+import { getText } from '../i18n/translations.js';
 import {
   escapeXml,
   getDaysInMonth,
@@ -877,7 +878,7 @@ function renderMultilineSvgText(cx, cy, text, font, color, size, isHeart) {
     .join('');
 }
 
-export function buildTopViewInnerSvg(state) {
+export function buildTopViewInnerSvg(state, lang = 'en') {
   const sizeObj = SIZES[state.shape].find((s) => s.id === state.size) || SIZES[state.shape][0];
   const sc = sizeObj.scale;
   const z = state.zones;
@@ -1027,8 +1028,8 @@ export function buildTopViewInnerSvg(state) {
         content += `<image href="${state.topImage}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
         content += `
-          <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="11" font-weight="600" fill="#9B8F87">Upload Top Photo</text>
-          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="9" fill="#B5AAA2">in Step 4</text>`;
+          <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="11" font-weight="600" fill="#9B8F87">${escapeXml(getText(lang, 'svgUploadTopPhoto'))}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="9" fill="#B5AAA2">${escapeXml(getText(lang, 'svgInStep4'))}</text>`;
       }
     }
     content += '</g>';
