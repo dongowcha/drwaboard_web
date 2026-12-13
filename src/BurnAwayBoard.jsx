@@ -51,6 +51,7 @@ export default function BurnAwayBoard() {
   const [activeStep, setActiveStep] = useState(1);
 
   const cartTimeoutRef = useRef(null);
+  const parentBridgeReadyRef = useRef(false);
   const canvasRef = useRef(null);
   const strokesRef = useRef([]);
 
@@ -184,10 +185,33 @@ export default function BurnAwayBoard() {
   }, []);
 
   useEffect(() => {
+    const onPageShow = (event) => {
+      if (event.persisted) {
+        if (cartTimeoutRef.current) {
+          clearTimeout(cartTimeoutRef.current);
+          cartTimeoutRef.current = null;
+        }
+        setIsAddingToCart(false);
+      }
+    };
+
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  useEffect(() => {
     const onWixMessage = (event) => {
       const data = event.data;
-      if (!data || data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
+      if (!data) return;
 
+      if (data.type === 'TWENTYNINE_WIX_BRIDGE_READY') {
+        parentBridgeReadyRef.current = true;
+        return;
+      }
+
+      if (data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
+
+      parentBridgeReadyRef.current = true;
       if (cartTimeoutRef.current) {
         clearTimeout(cartTimeoutRef.current);
         cartTimeoutRef.current = null;
@@ -886,19 +910,21 @@ export default function BurnAwayBoard() {
       ],
     };
 
+    const handoffUrl = buildWixCartHandoffUrl(spec, lang);
+
     // Option 2 (Standalone subdomain on Vercel): redirect straight to Wix cart handoff page
     if (window.parent === window) {
       setIsAddingToCart(true);
       pushToast(getText(lang, 'toastWixFallback'));
-      const handoffUrl = buildWixCartHandoffUrl(spec, lang);
       window.location.href = handoffUrl;
       return;
     }
 
-    // Option 1 (Embedded inside Wix iframe): send spec over postMessage
+    // Option 1 (Embedded inside Wix iframe): send spec + handoffUrl over postMessage
     const payload = {
       type: 'TWENTYNINE_ADD_CUSTOM_CAKE',
       spec,
+      handoffUrl,
     };
 
     setIsAddingToCart(true);
@@ -909,10 +935,32 @@ export default function BurnAwayBoard() {
     pushToast(getText(lang, 'toastWixSending'));
 
     if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
-    cartTimeoutRef.current = setTimeout(() => {
-      setIsAddingToCart(false);
-      pushToast(getText(lang, 'toastWixTimeout'));
-    }, 12000);
+    if (parentBridgeReadyRef.current) {
+      cartTimeoutRef.current = setTimeout(() => {
+        setIsAddingToCart(false);
+        pushToast(getText(lang, 'toastWixTimeout'));
+      }, 12000);
+    } else {
+      // Fallback when embedded in a Wix HTML iframe without an active Velo postMessage listener:
+      // redirect to the /add-custom-cake handoff page after a short grace period.
+      cartTimeoutRef.current = setTimeout(() => {
+        pushToast(getText(lang, 'toastWixFallback'));
+        try {
+          if (window.top) {
+            window.top.location.href = handoffUrl;
+            return;
+          }
+        } catch {
+          // Cross-origin iframe blocked top navigation; fall back to iframe/new-tab navigation
+        }
+        try {
+          window.location.href = handoffUrl;
+        } catch {
+          setIsAddingToCart(false);
+          pushToast(getText(lang, 'toastWixTimeout'));
+        }
+      }, 1500);
+    }
   }, [
     isAddingToCart,
     pushToast,

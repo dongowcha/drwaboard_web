@@ -55,22 +55,47 @@ function setStatus(text) {
   }
 }
 
+function safeDecodeParam(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+async function openWixCartPage() {
+  try {
+    if (typeof wixEcomFrontend.navigateToCartPage === 'function') {
+      await wixEcomFrontend.navigateToCartPage();
+      return;
+    }
+  } catch (navErr) {
+    console.warn('wixEcomFrontend.navigateToCartPage fallback:', navErr);
+  }
+  wixLocationFrontend.to(WIX_CART_PAGE_PATH);
+}
+
 $w.onReady(async () => {
   const q = wixLocationFrontend.query || {};
   const msg = STATUS_MESSAGES[q.lang] || STATUS_MESSAGES.en;
 
-  if (!q.shape || !q.size) {
+  const shape = safeDecodeParam(q.shape);
+  const size = safeDecodeParam(q.size);
+
+  if (!shape || !size) {
     setStatus(msg.empty);
     wixLocationFrontend.to(DRAWBOARD_URL);
     return;
   }
 
-  const orderRef = q.rid || `BA-${Date.now().toString(36).toUpperCase()}`;
+  const orderRef = safeDecodeParam(q.rid) || `BA-${Date.now().toString(36).toUpperCase()}`;
 
   // Guard against duplicate add if shopper refreshes or clicks Back
   if (session.getItem('twentynine_last_rid') === orderRef) {
     setStatus(msg.done);
-    wixLocationFrontend.to(WIX_CART_PAGE_PATH);
+    await openWixCartPage();
     return;
   }
 
@@ -79,8 +104,8 @@ $w.onReady(async () => {
   try {
     await addCustomCakeToCart({
       orderRef,
-      shape: q.shape,
-      size: q.size,
+      shape,
+      size,
       extraColors: q.extraColors || '0',
       flower: q.flower || '',
       bow: q.bow === '1',
@@ -92,13 +117,15 @@ $w.onReady(async () => {
     session.setItem('twentynine_last_rid', orderRef);
 
     try {
-      await wixEcomFrontend.cart?.refreshCart?.();
-    } catch {
-      // Safe fallback before navigating to cart page
+      if (typeof wixEcomFrontend.refreshCart === 'function') {
+        await wixEcomFrontend.refreshCart();
+      }
+    } catch (refreshErr) {
+      console.warn('wixEcomFrontend.refreshCart warning:', refreshErr);
     }
 
     setStatus(msg.done);
-    wixLocationFrontend.to(WIX_CART_PAGE_PATH);
+    await openWixCartPage();
   } catch (err) {
     console.error('Twenty Nine sole-item cart handoff failed:', err);
     setStatus(`${msg.error} (${err?.message || 'Error'})`);
