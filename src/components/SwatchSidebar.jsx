@@ -2,6 +2,8 @@ import { BUTTERCREAM_PALETTE } from '../constants/cakeOptions.js';
 import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en' }) {
+  const normalizedActive = String(activeColor || '').trim().toLowerCase();
+
   return (
     <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
       <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
@@ -14,7 +16,7 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
         >
           <input
             type="color"
-            value={activeColor}
+            value={activeColor || '#F7C8D6'}
             onChange={(e) => onSelectSwatch(e.target.value)}
             className="w-5 h-5 rounded border border-sand cursor-pointer p-0 bg-transparent"
           />
@@ -24,7 +26,8 @@ export default function SwatchSidebar({ activeColor, onSelectSwatch, lang = 'en'
       <div className="p-2">
         <div className="grid grid-cols-4 gap-1.5">
           {BUTTERCREAM_PALETTE.map((p) => {
-            const active = p.hex.toLowerCase() === activeColor.toLowerCase();
+            const active =
+              Boolean(normalizedActive) && p.hex.trim().toLowerCase() === normalizedActive;
             const localizedName = getLocalizedColorName(lang, p.hex, p.name);
             return (
               <button
