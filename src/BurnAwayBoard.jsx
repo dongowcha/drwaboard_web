@@ -36,6 +36,12 @@ import SwatchSidebar from './components/SwatchSidebar.jsx';
 const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'bottom']);
 const STYLE_B_LOCKED_WHITE_IDS = new Set(['base', 'middle', 'swags']);
 const STYLE_B_LOCKED_SHELL_KEYS = new Set(['crownStyle', 'middleStyle', 'rimStyle']);
+const HEART_SINGLE_LOCKED_SHELL_KEYS = new Set([
+  'crownStyle',
+  'middleStyle',
+  'rimStyle',
+  'bottomBorderStyle',
+]);
 
 export default function BurnAwayBoard() {
   const [state, setState] = useState(createDefaultState);
@@ -65,21 +71,32 @@ export default function BurnAwayBoard() {
   const isMultiColorPaidMode = isStyleAMulti || isHeartMulti;
   const isNozzleLocked = isRoundA;
 
-  // Heart Single Color & Style B lock cake base to WHITE_HEX; Style A Single uses auto-pale
+  const lockedShellKeys = useMemo(() => {
+    if (isRoundB) return STYLE_B_LOCKED_SHELL_KEYS;
+    if (isHeartSingle) return HEART_SINGLE_LOCKED_SHELL_KEYS;
+    return null;
+  }, [isRoundB, isHeartSingle]);
+
+  // Heart Single Color:
+  // - body (base), middle piping & upper swag locked to WHITE_HEX
+  // - crown, rim, bottom border & lower swag share z.crown
+  const effectiveMiddleColor =
+    isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : state.zones.middle;
   const effectiveBaseColor = isStyleASingle
     ? getPaleBaseColor(state.zones.crown)
     : isRoundB || isHeartSingle
       ? WHITE_HEX
       : state.zones.base;
-  const effectiveMiddleColor = isSingleColorMode || isRoundB ? WHITE_HEX : state.zones.middle;
   const effectiveRimColor = isRoundB || isHeartSingle ? state.zones.crown : state.zones.rim;
   const effectiveBottomColor = isRoundB || isHeartSingle ? state.zones.crown : state.zones.bottom;
   const effectiveSwagColor =
-    isSingleColorMode || isRoundB
+    isStyleASingle || isRoundB
       ? WHITE_HEX
-      : isHeart
-        ? effectiveMiddleColor
-        : state.zones.swags;
+      : isHeartSingle
+        ? state.zones.crown
+        : isHeart
+          ? effectiveMiddleColor
+          : state.zones.swags;
 
   const effectiveZones = useMemo(
     () => ({
@@ -109,10 +126,17 @@ export default function BurnAwayBoard() {
             middleStyle: 'shell',
             rimStyle: 'shell',
           }
-        : {}),
+        : isHeartSingle
+          ? {
+              crownStyle: 'shell',
+              middleStyle: 'shell',
+              rimStyle: 'shell',
+              bottomBorderStyle: 'shell',
+            }
+          : {}),
       zones: effectiveZones,
     }),
-    [state, isRoundB, effectiveZones]
+    [state, isRoundB, isHeartSingle, effectiveZones]
   );
 
   const tintedColors = useMemo(() => getDistinctTintedColors(effectiveZones), [effectiveZones]);
@@ -216,10 +240,12 @@ export default function BurnAwayBoard() {
         ? getText(lang, 'styleAMulti')
         : getText(lang, 'styleBRound');
   const activeFlavour = FLAVOURS.find((f) => f.id === state.flavour) || FLAVOURS[0];
-  const crownMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.crownStyle);
-  const middleMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.middleStyle);
-  const rimMeta = getBorderMeta(isRoundA || isRoundB ? 'shell' : state.rimStyle);
-  const bottomBorderMeta = getBorderMeta(isRoundA ? 'shell' : state.bottomBorderStyle);
+  const crownMeta = getBorderMeta(isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle);
+  const middleMeta = getBorderMeta(isRoundA || isRoundB || isHeartSingle ? 'shell' : state.middleStyle);
+  const rimMeta = getBorderMeta(isRoundA || isRoundB || isHeartSingle ? 'shell' : state.rimStyle);
+  const bottomBorderMeta = getBorderMeta(
+    isRoundA || isHeartSingle ? 'shell' : state.bottomBorderStyle
+  );
 
   const colorModeBadgeText = isSingleColorMode
     ? getText(lang, 'badgeStyleASingle')
@@ -285,7 +311,8 @@ export default function BurnAwayBoard() {
       }
 
       if (heartSingle) {
-        // Heart Single Color: cake base, middle piping & upper side swags locked to white
+        // Heart Single Color: body, middle piping & upper swag locked to white;
+        // crown, rim, border & lower swag grouped together.
         if (zoneId === 'base' || STYLE_A_SINGLE_LOCKED_WHITE_IDS.has(zoneId)) {
           return prev;
         }
@@ -296,33 +323,25 @@ export default function BurnAwayBoard() {
               ...prev.zones,
               base: WHITE_HEX,
               middle: WHITE_HEX,
-              swags: WHITE_HEX,
               crown: prev.activeColor,
               rim: prev.activeColor,
               bottom: prev.activeColor,
+              swags: prev.activeColor,
             },
           };
         }
       }
 
       if (heart) {
-        // Heart Multi-Color: upper side swag is grouped with middle piping; lower side swag with cake body
-        if (zoneId === 'middle' || zoneId === 'swags') {
-          return {
-            ...prev,
-            zones: {
-              ...prev.zones,
-              middle: prev.activeColor,
-              swags: prev.activeColor,
-            },
-          };
-        }
-        if (zoneId === 'base') {
+        // Heart Multi-Color: cake base, middle piping & upper side swags share 'middle'
+        if (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags') {
           return {
             ...prev,
             zones: {
               ...prev.zones,
               base: prev.activeColor,
+              middle: prev.activeColor,
+              swags: prev.activeColor,
             },
           };
         }
@@ -385,23 +404,32 @@ export default function BurnAwayBoard() {
               bottom: prev.activeColor,
               swags: WHITE_HEX,
             }
-          : heartSingle || roundB
+          : heartSingle
             ? {
                 base: WHITE_HEX,
                 middle: WHITE_HEX,
-                swags: WHITE_HEX,
                 crown: prev.activeColor,
-                rim: prev.activeColor,
-                bottom: prev.activeColor,
-              }
-            : {
-                base: WHITE_HEX,
-                crown: prev.activeColor,
-                middle: prev.activeColor,
                 rim: prev.activeColor,
                 bottom: prev.activeColor,
                 swags: prev.activeColor,
-              },
+              }
+            : roundB
+              ? {
+                  base: WHITE_HEX,
+                  middle: WHITE_HEX,
+                  swags: WHITE_HEX,
+                  crown: prev.activeColor,
+                  rim: prev.activeColor,
+                  bottom: prev.activeColor,
+                }
+              : {
+                  base: WHITE_HEX,
+                  crown: prev.activeColor,
+                  middle: prev.activeColor,
+                  rim: prev.activeColor,
+                  bottom: prev.activeColor,
+                  swags: prev.activeColor,
+                },
       };
     });
     pushToast(
@@ -455,24 +483,34 @@ export default function BurnAwayBoard() {
         return {
           ...prev,
           heartColorOption: 'single',
+          crownStyle: 'shell',
+          middleStyle: 'shell',
+          rimStyle: 'shell',
+          bottomBorderStyle: 'shell',
           zones: {
             ...prev.zones,
             base: WHITE_HEX,
             middle: WHITE_HEX,
-            swags: WHITE_HEX,
             crown: groupedColor,
             rim: groupedColor,
             bottom: groupedColor,
+            swags: groupedColor,
           },
         };
       }
 
+      const sharedBaseMiddle =
+        prev.zones.middle && prev.zones.middle.toLowerCase() !== WHITE_HEX.toLowerCase()
+          ? prev.zones.middle
+          : prev.zones.base || WHITE_HEX;
       return {
         ...prev,
         heartColorOption: 'multi',
         zones: {
           ...prev.zones,
-          swags: prev.zones.middle,
+          base: sharedBaseMiddle,
+          middle: sharedBaseMiddle,
+          swags: sharedBaseMiddle,
         },
       };
     });
@@ -495,22 +533,29 @@ export default function BurnAwayBoard() {
               : prev.activeColor;
           return {
             ...next,
+            crownStyle: 'shell',
+            middleStyle: 'shell',
+            rimStyle: 'shell',
+            bottomBorderStyle: 'shell',
             zones: {
               ...prev.zones,
               base: WHITE_HEX,
               middle: WHITE_HEX,
-              swags: WHITE_HEX,
               crown: groupedColor,
               rim: groupedColor,
               bottom: groupedColor,
+              swags: groupedColor,
             },
           };
         }
+        const sharedBaseMiddle = prev.zones.middle || prev.zones.base || WHITE_HEX;
         return {
           ...next,
           zones: {
             ...prev.zones,
-            swags: prev.zones.middle,
+            base: sharedBaseMiddle,
+            middle: sharedBaseMiddle,
+            swags: sharedBaseMiddle,
           },
         };
       }
@@ -825,9 +870,9 @@ export default function BurnAwayBoard() {
             value: isRoundB
               ? `Body, Upper Swag, Shells & Pearls ${getColorName(WHITE_HEX)} / Crown, Rim, Border & Strings ${getColorName(state.zones.crown)}`
               : isHeartSingle
-                ? `Cake Base, Middle Piping & Upper Swags ${getColorName(WHITE_HEX)} / Crown, Rim & Bottom ${getColorName(state.zones.crown)}`
+                ? `Body, Middle Piping & Upper Swag ${getColorName(WHITE_HEX)} / Crown, Rim, Border & Lower Swag ${getColorName(state.zones.crown)}`
                 : isHeart
-                  ? `Body & Lower Swag ${getColorName(effectiveBaseColor)} / Middle & Upper Swag ${getColorName(effectiveMiddleColor)} / Crown ${getColorName(state.zones.crown)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)}`
+                  ? `Base, Middle & Upper Swag ${getColorName(effectiveMiddleColor)} / Crown ${getColorName(state.zones.crown)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)}`
                   : `Base ${getColorName(effectiveBaseColor)} / Crown ${getColorName(state.zones.crown)} / Middle ${getColorName(effectiveMiddleColor)} / Rim ${getColorName(effectiveRimColor)} / Bottom ${getColorName(effectiveBottomColor)} / Swags ${getColorName(effectiveSwagColor)}`,
           },
           {
@@ -924,7 +969,7 @@ export default function BurnAwayBoard() {
               isHeartSingle={isHeartSingle}
               isHeartMulti={isHeartMulti}
               isNozzleLocked={isNozzleLocked}
-              lockedShellKeys={STYLE_B_LOCKED_SHELL_KEYS}
+              lockedShellKeys={lockedShellKeys}
               isMultiColor={isMultiColor}
               tintedColors={tintedColors}
               extraColorCount={extraColorCount}
