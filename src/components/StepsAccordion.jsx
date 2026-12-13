@@ -19,6 +19,32 @@ import {
 } from '../utils/colorAndFormat.js';
 import MiniColorControl from './MiniColorControl.jsx';
 
+const SIMPLIFIED_SWATCH_LABELS = {
+  '#ffffff': { en: 'White', zh: '白色' },
+  '#f7c8d6': { en: 'Pink', zh: '粉紅' },
+  '#fce9a8': { en: 'Yellow', zh: '黃色' },
+  '#bfddf0': { en: 'Light Blue', zh: '淺藍' },
+  '#d8c2e8': { en: 'Lilac', zh: '粉紫' },
+  '#5a463f': { en: 'Brown', zh: '啡色' },
+  '#2b2623': { en: 'Black', zh: '黑色' },
+  '#e05a73': { en: 'Rose', zh: '玫瑰紅' },
+  '#e88da1': { en: 'Blush', zh: '胭脂粉' },
+  '#7fa8d9': { en: 'Sky Blue', zh: '天藍' },
+  '#a87cc9': { en: 'Purple', zh: '紫色' },
+  '#c86d51': { en: 'Terracotta', zh: '陶土色' },
+};
+
+function getSimpleSwatchName(lang, hex, fallbackName) {
+  const lower = String(hex || '').trim().toLowerCase();
+  const preset = SIMPLIFIED_SWATCH_LABELS[lower];
+  if (preset) {
+    return lang === 'zh-HK' ? preset.zh : preset.en;
+  }
+  const localized = String(getLocalizedColorName(lang, hex, fallbackName || getColorName(hex)) || '');
+  const parts = localized.trim().split(/\s+/);
+  return parts[parts.length - 1] || localized;
+}
+
 export default function StepsAccordion({
   state,
   setState,
@@ -67,8 +93,12 @@ export default function StepsAccordion({
     : getText(lang, 'shapeRoundTitle');
   const daysInSelectedMonth = getDaysInMonth(state.calendar.year, state.calendar.month);
   const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
-  const activeColorLabel = getLocalizedColorName(lang, state.activeColor, state.activeColorName);
-  const crownColorLabel = getLocalizedColorName(
+  const activeColorLabel = state.activeColor
+    ? getSimpleSwatchName(lang, state.activeColor, state.activeColorName)
+    : lang === 'zh-HK'
+      ? '未選顏色'
+      : 'None';
+  const crownColorLabel = getSimpleSwatchName(
     lang,
     state.zones.crown,
     getColorName(state.zones.crown)
@@ -130,20 +160,24 @@ export default function StepsAccordion({
     }));
   };
 
-  const handleOpenZoneSwatchPicker = (zoneId) => {
+  // Opens the swatch panel right under the clicked zone box without applying any existing color
+  const handleZoneBoxClick = (zoneId) => {
     setPickerZoneId((prev) => (prev === zoneId ? null : zoneId));
   };
 
-  // Select the swatch AND immediately paint the currently targeted zone
+  // Applies the newly picked swatch to the targeted zone (or deselects if clicking the same swatch)
   const handlePickSwatchForZone = (sw, targetZoneId) => {
-    onSelectSwatch?.(sw.hex, sw.name);
-    if (targetZoneId) {
+    const isSame =
+      String(state.activeColor || '').trim().toLowerCase() === sw.hex.trim().toLowerCase();
+    const simpleName = getSimpleSwatchName(lang, sw.hex, sw.name);
+    onSelectSwatch?.(sw.hex, simpleName);
+    if (!isSame && targetZoneId) {
       onPaintZone?.(targetZoneId, sw.hex);
     }
     setPickerZoneId(null);
   };
 
-  // Arrange swatches row-first, then column (4 columns across rows)
+  // Row-first, then column swatch grid popped out directly beneath the zone box
   const renderPopoutSwatchPicker = (zoneId) => {
     if (!zoneId || pickerZoneId !== zoneId) return null;
     const currentZoneHex =
@@ -159,7 +193,7 @@ export default function StepsAccordion({
       <div className="p-2.5 rounded-xl border border-terracotta/50 bg-cream/95 space-y-2 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-espresso truncate">
-            {lang === 'zh-HK' ? `選擇顏色 — ${zoneLabel}` : `Pick Color — ${zoneLabel}`}
+            {lang === 'zh-HK' ? `色板 — ${zoneLabel}` : `Swatches — ${zoneLabel}`}
           </span>
           <button
             type="button"
@@ -170,12 +204,11 @@ export default function StepsAccordion({
           </button>
         </div>
 
-        {/* Row-first, then column layout (grid-flow-row, 4 columns per row) */}
         <div className="grid grid-flow-row grid-cols-4 gap-1.5">
           {BUTTERCREAM_PALETTE.map((sw) => {
             const isSelected =
               String(currentZoneHex || '').toLowerCase() === sw.hex.toLowerCase();
-            const label = getLocalizedColorName(lang, sw.hex, sw.name);
+            const label = getSimpleSwatchName(lang, sw.hex, sw.name);
             return (
               <button
                 key={`zone-pop-${zoneId}-${sw.hex}`}
@@ -480,7 +513,7 @@ export default function StepsAccordion({
                                 className="w-2 h-2 rounded-full border border-espresso/20"
                                 style={{ background: hex }}
                               />
-                              {getLocalizedColorName(lang, hex, getColorName(hex))}
+                              {getSimpleSwatchName(lang, hex, getColorName(hex))}
                             </span>
                           ))
                         )}
@@ -601,7 +634,7 @@ export default function StepsAccordion({
                                   className="w-2 h-2 rounded-full border border-espresso/20"
                                   style={{ background: hex }}
                                 />
-                                {getLocalizedColorName(lang, hex, getColorName(hex))}
+                                {getSimpleSwatchName(lang, hex, getColorName(hex))}
                               </span>
                             ))
                           )}
@@ -651,12 +684,17 @@ export default function StepsAccordion({
 
               {isSingleColorMode ? (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 transition">
-                    <button
-                      type="button"
-                      onClick={() => onPaintZone('crown')}
-                      className="min-w-0 flex-1 text-left"
-                    >
+                  <button
+                    type="button"
+                    onClick={() => handleZoneBoxClick('crown')}
+                    aria-expanded={pickerZoneId === 'crown'}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
+                      pickerZoneId === 'crown'
+                        ? 'border-terracotta bg-terracotta-soft/50'
+                        : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
                       <span className="block text-[11px] font-bold text-espresso">
                         {isHeartSingle
                           ? lang === 'zh-HK'
@@ -665,19 +703,12 @@ export default function StepsAccordion({
                           : getText(lang, 'groupedZonesTitle')}
                       </span>
                       <span className="block text-[9px] text-taupe">
-                        {isHeartSingle
-                          ? lang === 'zh-HK'
-                            ? '點選左側以套用顏色；點選右側色票開啟色板'
-                            : 'Tap left to paint; tap swatch on right to pick a new color'
-                          : getText(lang, 'groupedZonesDesc')}
+                        {lang === 'zh-HK'
+                          ? '點選以開啟色板並套用顏色'
+                          : 'Tap box to open swatch panel below'}
                       </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenZoneSwatchPicker('crown')}
-                      title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
-                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 hover:bg-white border border-sand shrink-0 transition"
-                    >
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
                       <span className="text-[10px] font-mono text-espresso font-semibold">
                         {crownColorLabel}
                       </span>
@@ -685,8 +716,8 @@ export default function StepsAccordion({
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20"
                         style={{ background: state.zones.crown }}
                       />
-                    </button>
-                  </div>
+                    </span>
+                  </button>
 
                   {renderPopoutSwatchPicker('crown')}
 
@@ -732,12 +763,17 @@ export default function StepsAccordion({
                 </div>
               ) : isRoundB ? (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 transition">
-                    <button
-                      type="button"
-                      onClick={() => onPaintZone('crown')}
-                      className="min-w-0 flex-1 text-left"
-                    >
+                  <button
+                    type="button"
+                    onClick={() => handleZoneBoxClick('crown')}
+                    aria-expanded={pickerZoneId === 'crown'}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 transition text-left ${
+                      pickerZoneId === 'crown'
+                        ? 'border-terracotta bg-terracotta-soft/50'
+                        : 'border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
                       <span className="block text-[11px] font-bold text-espresso">
                         {lang === 'zh-HK'
                           ? '群組唧花（頂冠／邊緣／底邊及垂線）'
@@ -745,16 +781,11 @@ export default function StepsAccordion({
                       </span>
                       <span className="block text-[9px] text-taupe">
                         {lang === 'zh-HK'
-                          ? '點選左側套用顏色；點選右側色票開啟色板'
-                          : 'Tap left to paint; tap swatch on right to pick a new color'}
+                          ? '點選以開啟色板並套用顏色'
+                          : 'Tap box to open swatch panel below'}
                       </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenZoneSwatchPicker('crown')}
-                      title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
-                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 hover:bg-white border border-sand shrink-0 transition"
-                    >
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
                       <span className="text-[10px] font-mono text-espresso font-semibold">
                         {crownColorLabel}
                       </span>
@@ -762,8 +793,8 @@ export default function StepsAccordion({
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20"
                         style={{ background: state.zones.crown }}
                       />
-                    </button>
-                  </div>
+                    </span>
+                  </button>
 
                   {renderPopoutSwatchPicker('crown')}
 
@@ -804,36 +835,37 @@ export default function StepsAccordion({
                       const zoneHex =
                         z.id === 'middle' ? effectiveMiddleColor : state.zones[z.id];
                       const isOpen = pickerZoneId === z.id;
+                      const swatchText = getSimpleSwatchName(lang, zoneHex, getColorName(zoneHex));
                       return (
-                        <div
-                          key={z.id}
-                          className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border transition ${
-                            isOpen
-                              ? 'border-terracotta bg-terracotta-soft/35'
-                              : 'border-sand bg-porcelain/70 hover:border-terracotta'
-                          }`}
-                        >
+                        <div key={z.id} className="space-y-1.5">
                           <button
                             type="button"
-                            onClick={() => onPaintZone(z.id)}
-                            title={getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)}
-                            className="text-[11px] font-semibold text-espresso truncate text-left flex-1"
+                            onClick={() => handleZoneBoxClick(z.id)}
+                            aria-expanded={isOpen}
+                            className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border transition text-left ${
+                              isOpen
+                                ? 'border-terracotta bg-terracotta-soft/40'
+                                : 'border-sand bg-porcelain/70 hover:border-terracotta'
+                            }`}
                           >
-                            {zLabel}
+                            <span className="text-[11px] font-semibold text-espresso truncate">
+                              {zLabel}
+                            </span>
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              <span className="text-[9px] font-mono text-taupe truncate max-w-[44px]">
+                                {swatchText}
+                              </span>
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-espresso/25 shrink-0"
+                                style={{ background: zoneHex }}
+                              />
+                            </span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenZoneSwatchPicker(z.id)}
-                            title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
-                            aria-label={`${zLabel} color picker`}
-                            className="w-4 h-4 rounded-full border border-espresso/25 shrink-0 hover:scale-110 transition"
-                            style={{ background: zoneHex }}
-                          />
+                          {renderPopoutSwatchPicker(z.id)}
                         </div>
                       );
                     })}
                   </div>
-                  {renderPopoutSwatchPicker(pickerZoneId)}
                 </div>
               )}
 
