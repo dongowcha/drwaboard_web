@@ -1,8 +1,11 @@
 export default function MiniColorControl({ swatches, value, onChange }) {
+  const normalizedValue = String(value || '').trim().toLowerCase();
+
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
       {swatches.map((hex) => {
-        const active = hex.toLowerCase() === String(value).toLowerCase();
+        const active =
+          Boolean(normalizedValue) && hex.trim().toLowerCase() === normalizedValue;
         return (
           <button
             key={hex}
@@ -20,7 +23,7 @@ export default function MiniColorControl({ swatches, value, onChange }) {
       })}
       <input
         type="color"
-        value={value}
+        value={value || '#5A463F'}
         title="Custom colour"
         onChange={(e) => onChange(e.target.value)}
         className="w-6 h-6 rounded-md border border-sand cursor-pointer p-0 bg-transparent ml-0.5"
