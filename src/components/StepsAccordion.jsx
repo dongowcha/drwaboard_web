@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   FLAVOURS,
+  FLOWER_DOUBLE_PRICE,
+  FLOWER_SINGLE_PRICE,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
 } from '../constants/cakeOptions.js';
@@ -50,6 +52,8 @@ export default function StepsAccordion({
   tintedColors,
   extraColorCount,
   extraColorCost,
+  activeAddonOption,
+  onSelectAddonOption,
   onShapeChange,
   onPipingPreset,
   onStyleAColorOption,
@@ -103,6 +107,12 @@ export default function StepsAccordion({
       : state.topMode === 'message'
         ? getText(lang, 'tabMessage')
         : getText(lang, 'tabPhoto');
+  const step5SummaryBadge =
+    pricing.addonLabels.length > 0
+      ? `+HK$${(pricing.total - pricing.basePrice - extraColorCost).toLocaleString()}`
+      : lang === 'zh-HK'
+        ? '無附加'
+        : 'None';
 
   const handleToggleNoSideSwag = (checked) => {
     setState((prev) => ({
@@ -132,6 +142,67 @@ export default function StepsAccordion({
       step4LayerTab: layerTab,
     }));
   };
+
+  const handleAddonClick = (addonKey, isToggleAddon = false) => {
+    onSelectAddonOption?.(addonKey);
+    if (isToggleAddon) {
+      setState((prev) => ({
+        ...prev,
+        addons: {
+          ...prev.addons,
+          [addonKey]: !prev.addons?.[addonKey],
+        },
+      }));
+    }
+  };
+
+  const flowerPriceLabel =
+    state.addons?.flowerColorMode === 'double'
+      ? `+HK$${FLOWER_DOUBLE_PRICE}`
+      : `+HK$${FLOWER_SINGLE_PRICE}`;
+
+  const addonCards = [
+    {
+      key: 'flower',
+      enabled: Boolean(state.addons?.flower),
+      priceText: flowerPriceLabel,
+      title: getText(lang, 'flowerAddonTitle'),
+      desc: getText(lang, 'flowerAddonDesc'),
+      isToggle: true,
+    },
+    {
+      key: 'bow',
+      enabled: Boolean(state.addons?.bow),
+      priceText: '+HK$40',
+      title: getText(lang, 'bowAddonTitle'),
+      desc: getText(lang, 'bowAddonDesc'),
+      isToggle: true,
+    },
+    {
+      key: 'alphabet',
+      enabled: Boolean(state.addons?.alphabet),
+      priceText: getText(lang, 'perLetterPrice', 12),
+      title: getText(lang, 'alphabetAddonTitle'),
+      desc: getText(lang, 'alphabetAddonDesc'),
+      isToggle: true,
+    },
+    {
+      key: 'caramel',
+      enabled: Boolean(state.addons?.caramel),
+      priceText: '+HK$20',
+      title: getText(lang, 'caramelAddonTitle'),
+      desc: getText(lang, 'caramelAddonDesc'),
+      isToggle: true,
+    },
+    {
+      key: 'ganache',
+      enabled: Boolean(state.addons?.ganache),
+      priceText: '+HK$20',
+      title: getText(lang, 'ganacheAddonTitle'),
+      desc: getText(lang, 'ganacheAddonDesc'),
+      isToggle: true,
+    },
+  ];
 
   return (
     <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:max-h-[580px] xl:overflow-y-auto xl:pr-0.5">
@@ -593,7 +664,6 @@ export default function StepsAccordion({
 
         {activeStep === 4 && (
           <div className="p-3.5 space-y-2.5">
-            {/* First row: No Burnaway Layer checkbox */}
             <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
               <span className="text-xs font-semibold text-espresso">
                 {lang === 'zh-HK' ? '無燒紙層' : 'No Burnaway Layer'}
@@ -606,7 +676,6 @@ export default function StepsAccordion({
               />
             </label>
 
-            {/* Second row: Top Layer and Reveal Layer buttons styled like Step 3 style options */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -645,6 +714,62 @@ export default function StepsAccordion({
                 </p>
               </button>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* STEP 5 */}
+      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+        <button
+          type="button"
+          aria-expanded={activeStep === 5}
+          onClick={() => toggleStep(5)}
+          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+            activeStep === 5 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
+          }`}
+        >
+          <div className="min-w-0">
+            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+              {getText(lang, 'step5Title')}
+            </h2>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="font-mono text-[11px] font-semibold text-terracotta">
+              {step5SummaryBadge}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-taupe transition-transform duration-200 ${
+                activeStep === 5 ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+        </button>
+
+        {activeStep === 5 && (
+          <div className="p-3.5 space-y-2">
+            {addonCards.map((item) => {
+              const isSelectedForPanel = activeAddonOption === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleAddonClick(item.key, item.isToggle)}
+                  className={`w-full text-left p-2.5 rounded-xl transition ${
+                    item.enabled || isSelectedForPanel
+                      ? 'border-2 border-terracotta bg-terracotta-soft/55'
+                      : 'border border-sand bg-porcelain hover:border-terracotta/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-espresso">{item.title}</span>
+                    <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+                      {item.priceText}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-taupe mt-0.5 leading-snug">{item.desc}</p>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
