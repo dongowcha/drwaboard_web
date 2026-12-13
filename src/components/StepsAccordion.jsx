@@ -25,21 +25,31 @@ const SIMPLIFIED_SWATCH_LABELS = {
   '#c86d51': { en: 'Terracotta', zh: '陶土色' },
 };
 
+function toSafeText(val) {
+  if (val == null) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  if (typeof val === 'object') {
+    return toSafeText(val.name ?? val.label ?? val.title ?? val.text ?? '');
+  }
+  return '';
+}
+
 function getSimpleSwatchName(lang, hex, fallbackName) {
-  if (!hex) return '';
-  const lower = String(hex).trim().toLowerCase();
+  const safeHex = toSafeText(hex).trim();
+  if (!safeHex) return '';
+  const lower = safeHex.toLowerCase();
   const preset = SIMPLIFIED_SWATCH_LABELS[lower];
   if (preset) {
     return lang === 'zh-HK' ? preset.zh : preset.en;
   }
-  const parts = String(fallbackName || getColorName(hex) || '')
-    .trim()
-    .split(/\s+/);
+  const rawFallback = toSafeText(fallbackName) || getColorName(safeHex) || '';
+  const parts = rawFallback.trim().split(/\s+/).filter(Boolean);
   return parts[parts.length - 1] || '';
 }
 
 function getLabelWithFallback(lang, key, fallbackEn, fallbackZh) {
-  const val = getText(lang, key);
+  const val = toSafeText(getText(lang, key));
   if (val && val !== key) return val;
   return lang === 'zh-HK' ? fallbackZh : fallbackEn;
 }
@@ -85,7 +95,10 @@ export default function StepsAccordion({
   const shapeTitle = isHeartShape
     ? getText(lang, 'shapeHeartTitle')
     : getText(lang, 'shapeRoundTitle');
-  const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
+  const rawMonths = (TRANSLATIONS[lang] || TRANSLATIONS.en)?.months;
+  const monthNames = Array.isArray(rawMonths)
+    ? rawMonths.map((m, idx) => toSafeText(m) || String(idx + 1))
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
 
@@ -197,8 +210,7 @@ export default function StepsAccordion({
     {
       key: 'alphabet',
       enabled: Boolean(state.addons?.alphabet),
-      priceText:
-        getLabelWithFallback(lang, 'perLetterPrice', 'HK$12 / letter', '每字 HK$12'),
+      priceText: getLabelWithFallback(lang, 'perLetterPrice', 'HK$12 / letter', '每字 HK$12'),
       title: getLabelWithFallback(lang, 'alphabetAddonTitle', 'Alphabet Letters', '英文字母裝飾'),
       desc: getLabelWithFallback(
         lang,
