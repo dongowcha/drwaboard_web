@@ -1027,6 +1027,7 @@ export default function BurnAwayBoard() {
             <SwatchSidebar
               state={renderState}
               setState={setState}
+              pricing={pricing}
               activeColor={state.activeColor}
               onSelectSwatch={selectSwatch}
               onPaintZone={paintZone}
