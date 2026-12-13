@@ -62,7 +62,7 @@ export const EXTRA_COLOR_NAMES = {
 };
 
 export function tintWithWhite(hex, ratio = 0.68) {
-  let c = String(hex || '#FFFFFF').replace('#', '');
+  let c = String(hex ?? '#FFFFFF').replace('#', '');
   if (c.length === 3) c = c.split('').map((x) => x + x).join('');
   const num = parseInt(c, 16);
   if (Number.isNaN(num)) return WHITE_HEX;
@@ -73,7 +73,7 @@ export function tintWithWhite(hex, ratio = 0.68) {
 }
 
 export function getPaleBaseColor(pipingHex) {
-  const lower = String(pipingHex || '').trim().toLowerCase();
+  const lower = String(pipingHex ?? '').trim().toLowerCase();
   if (!lower || lower === WHITE_HEX.toLowerCase() || lower === '#ffffff') {
     return WHITE_HEX;
   }
@@ -82,9 +82,9 @@ export function getPaleBaseColor(pipingHex) {
 
 export function prefixSvgIds(markup, prefix) {
   const ids = Array.from(
-    new Set(Array.from(String(markup || '').matchAll(/\bid="([^"]+)"/g), (m) => m[1]))
+    new Set(Array.from(String(markup ?? '').matchAll(/\bid="([^"]+)"/g), (m) => m[1]))
   );
-  let out = String(markup || '');
+  let out = String(markup ?? '');
   for (const id of ids) {
     const next = `${prefix}${id}`;
     out = out
@@ -158,6 +158,7 @@ export function createDefaultState() {
     revealImageName: '',
     burnPct: 0,
     addons: {
+      noSideSwag: false,
       flower: false,
       flowerColorMode: 'single',
       flowerColor1: '#F7C8D6',
@@ -180,7 +181,7 @@ export function createDefaultState() {
 export function getDistinctTintedColors(zones) {
   const seen = new Map();
   for (const z of ZONES) {
-    const raw = String(zones[z.id] || '').trim();
+    const raw = String(zones?.[z.id] ?? '').trim();
     const lower = raw.toLowerCase();
     if (!lower || lower === WHITE_HEX.toLowerCase() || lower === '#ffffff') continue;
     if (!seen.has(lower)) seen.set(lower, raw);
@@ -198,7 +199,7 @@ export function getBorderMeta(id) {
 }
 
 export function shadeHex(hex, percent) {
-  let c = String(hex || '#FFFFFF').replace('#', '');
+  let c = String(hex ?? '#FFFFFF').replace('#', '');
   if (c.length === 3) c = c.split('').map((x) => x + x).join('');
   const num = parseInt(c, 16);
   if (Number.isNaN(num)) return '#FFFFFF';
@@ -209,7 +210,9 @@ export function shadeHex(hex, percent) {
 }
 
 export function getColorName(hex) {
-  const target = String(hex || '').toLowerCase();
+  if (!hex) return '';
+  const target = String(hex).trim().toLowerCase();
+  if (!target) return '';
   const found = BUTTERCREAM_PALETTE.find((p) => p.hex.toLowerCase() === target);
   if (found) return found.name;
   if (PALE_PALETTE_NAMES[target]) return PALE_PALETTE_NAMES[target];
@@ -218,7 +221,8 @@ export function getColorName(hex) {
 }
 
 export function formatColorLabel(hex) {
-  const raw = String(hex || '').trim();
+  if (!hex) return '—';
+  const raw = String(hex).trim();
   if (!raw) return '—';
   const upper = raw.toUpperCase();
   const lower = raw.toLowerCase();
@@ -267,7 +271,7 @@ export function loadSvgImage(svgMarkup) {
       reject(new Error('Image rendering is not supported in this environment'));
       return;
     }
-    const blob = new Blob([String(svgMarkup || '')], {
+    const blob = new Blob([String(svgMarkup ?? '')], {
       type: 'image/svg+xml;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
