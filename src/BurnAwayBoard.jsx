@@ -281,9 +281,10 @@ export default function BurnAwayBoard() {
     return getText(lang, 'topSummaryPhoto', { fileName: state.topImageName });
   }, [state.topMode, state.calendar, state.topMsg, state.topImageName, lang]);
 
-  const paintZone = useCallback((zoneId) => {
+const paintZone = useCallback((zoneId, colorOverride) => {
     if (!ALLOWED_ZONE_IDS.has(zoneId)) return;
     setState((prev) => {
+      const paintHex = colorOverride || prev.activeColor;
       const heart = prev.shape === 'heart';
       const heartSingle = heart && (prev.heartColorOption || 'single') === 'single';
       const singleA =
@@ -299,10 +300,10 @@ export default function BurnAwayBoard() {
             ...prev,
             zones: {
               ...prev.zones,
-              base: getPaleBaseColor(prev.activeColor),
-              crown: prev.activeColor,
-              rim: prev.activeColor,
-              bottom: prev.activeColor,
+              base: getPaleBaseColor(paintHex),
+              crown: paintHex,
+              rim: paintHex,
+              bottom: paintHex,
               middle: WHITE_HEX,
               swags: WHITE_HEX,
             },
@@ -311,8 +312,6 @@ export default function BurnAwayBoard() {
       }
 
       if (heartSingle) {
-        // Heart Single Color: body, middle piping & upper swag locked to white;
-        // crown, rim, border & lower swag grouped together.
         if (zoneId === 'base' || STYLE_A_SINGLE_LOCKED_WHITE_IDS.has(zoneId)) {
           return prev;
         }
@@ -323,25 +322,24 @@ export default function BurnAwayBoard() {
               ...prev.zones,
               base: WHITE_HEX,
               middle: WHITE_HEX,
-              crown: prev.activeColor,
-              rim: prev.activeColor,
-              bottom: prev.activeColor,
-              swags: prev.activeColor,
+              crown: paintHex,
+              rim: paintHex,
+              bottom: paintHex,
+              swags: paintHex,
             },
           };
         }
       }
 
       if (heart) {
-        // Heart Multi-Color: cake base, middle piping & upper side swags share 'middle'
         if (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags') {
           return {
             ...prev,
             zones: {
               ...prev.zones,
-              base: prev.activeColor,
-              middle: prev.activeColor,
-              swags: prev.activeColor,
+              base: paintHex,
+              middle: paintHex,
+              swags: paintHex,
             },
           };
         }
@@ -351,7 +349,6 @@ export default function BurnAwayBoard() {
         if (STYLE_B_LOCKED_WHITE_IDS.has(zoneId)) {
           return prev;
         }
-        // Group 1: crown, rim, bottom border piping & side-swag strings
         if (STYLE_B_GROUPED_IDS.has(zoneId)) {
           return {
             ...prev,
@@ -360,9 +357,9 @@ export default function BurnAwayBoard() {
               base: WHITE_HEX,
               middle: WHITE_HEX,
               swags: WHITE_HEX,
-              crown: prev.activeColor,
-              rim: prev.activeColor,
-              bottom: prev.activeColor,
+              crown: paintHex,
+              rim: paintHex,
+              bottom: paintHex,
             },
           };
         }
@@ -372,7 +369,7 @@ export default function BurnAwayBoard() {
         ...prev,
         zones: {
           ...prev.zones,
-          [zoneId]: prev.activeColor,
+          [zoneId]: paintHex,
         },
       };
     });
