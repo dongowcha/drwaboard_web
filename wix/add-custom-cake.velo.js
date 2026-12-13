@@ -1,48 +1,28 @@
 /**
  * Twenty Nine Cake Studio — Wix Cart Handoff Page (/add-custom-cake)
  *
- * SETUP IN WIX EDITOR:
- * 1. Create a new blank page with URL slug: /add-custom-cake
- *    (Hide it from your site's top menu so customers only arrive from the Draw Board.)
- * 2. Add one Text element centered on the page and set its Velo ID to: statusText
- * 3. Turn on Dev Mode and paste this entire file into the page's Velo code panel.
- * 4. Replace the Product IDs & Variant IDs below with your real Wix Stores IDs.
- * 5. Point your subdomain (e.g. studio.twentyninecake.com) to your Vercel project
- *    and link your Wix "Design Your Cake" button straight to https://studio.twentyninecake.com
+ * Adds the custom cake as ONE SOLE ITEM into the native Wix Cart via the
+ * `ecom-catalog` Service Plugin (no Wix Stores products or add-on items needed).
+ *
+ * SETUP IN WIX STUDIO:
+ * 1. In Wix Studio -> Code -> Service Plugins -> eCommerce Catalog, create a
+ *    plugin named `custom-burnaway-cake` and paste:
+ *    - wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js
+ *    - wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake-config.js
+ * 2. Create `/src/backend/customCakeCart.web.js` from `wix/backend/customCakeCart.web.js`
+ *    and paste your Service Plugin's App ID into `CUSTOM_CATALOG_APP_ID`.
+ * 3. Create a blank page at `/add-custom-cake` (hidden from main nav), add a
+ *    Text element with ID `statusText`, and paste this file into its page code.
+ * 4. Publish your Wix site.
  */
 
 import wixLocationFrontend from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
-import { currentCart } from 'wix-ecom-frontend';
+import wixEcomFrontend from 'wix-ecom-frontend';
+import { addCustomCakeToCart } from 'backend/customCakeCart.web';
 
-const WIX_STORES_APP_ID = '215238eb-22a5-4c36-9e7b-e7c08025e04e';
-const DRAWBOARD_URL = 'https://studio.twentyninecake.com'; // Update to your Vercel subdomain
-const WIX_CART_PAGE_PATH = '/cart-page'; // Standard Wix Stores cart page slug
-
-// 1. Replace with your Wix Stores Base Burn Away Cake Product ID & Variant IDs
-const BASE_CAKE_PRODUCT_ID = 'YOUR_BASE_CAKE_PRODUCT_ID';
-const BASE_VARIANTS = {
-  'round_4"': 'VARIANT_ID_ROUND_4',
-  'round_5"': 'VARIANT_ID_ROUND_5',
-  'round_6"': 'VARIANT_ID_ROUND_6',
-  'round_8"': 'VARIANT_ID_ROUND_8',
-  'heart_6"': 'VARIANT_ID_HEART_6',
-  'heart_8"': 'VARIANT_ID_HEART_8',
-};
-
-// 2. Replace with your Wix Stores Add-on Product IDs
-const ADDON_PRODUCT_IDS = {
-  extraColor: 'PRODUCT_ID_EXTRA_COLOR_20',       // HK$20 each
-  flowerSingle: 'PRODUCT_ID_FLOWER_SINGLE_60',   // HK$60
-  flowerDouble: 'PRODUCT_ID_FLOWER_DOUBLE_90',   // HK$90
-  bow: 'PRODUCT_ID_BOW_40',                      // HK$40
-  alphabetLetter: 'PRODUCT_ID_ALPHABET_12',      // HK$12 per letter
-  caramel: 'PRODUCT_ID_CARAMEL_20',              // HK$20
-  ganache: 'PRODUCT_ID_GANACHE_20',              // HK$20
-};
-
-// Custom text field title configured on your Base Cake product in Wix Stores
-const DESIGN_SPEC_FIELD_TITLE = 'Design Spec';
+const DRAWBOARD_URL = 'https://studio.twentyninecake.com';
+const WIX_CART_PAGE_PATH = '/cart-page';
 
 const STATUS_MESSAGES = {
   en: {
@@ -85,8 +65,10 @@ $w.onReady(async () => {
     return;
   }
 
+  const orderRef = q.rid || `BA-${Date.now().toString(36).toUpperCase()}`;
+
   // Guard against duplicate add if shopper refreshes or clicks Back
-  if (q.rid && session.getItem('twentynine_last_rid') === q.rid) {
+  if (session.getItem('twentynine_last_rid') === orderRef) {
     setStatus(msg.done);
     wixLocationFrontend.to(WIX_CART_PAGE_PATH);
     return;
@@ -95,78 +77,30 @@ $w.onReady(async () => {
   setStatus(msg.adding);
 
   try {
-    const variantKey = `${q.shape}_${q.size}`;
-    const variantId = BASE_VARIANTS[variantKey];
-    if (!variantId) {
-      throw new Error(`Missing Wix variant ID for ${variantKey}`);
-    }
+    await addCustomCakeToCart({
+      orderRef,
+      shape: q.shape,
+      size: q.size,
+      extraColors: q.extraColors || '0',
+      flower: q.flower || '',
+      bow: q.bow === '1',
+      alphaQty: q.alphaQty || '0',
+      caramel: q.caramel === '1',
+      ganache: q.ganache === '1',
+    });
 
-    const lineItems = [
-      {
-        catalogReference: {
-          appId: WIX_STORES_APP_ID,
-          catalogItemId: BASE_CAKE_PRODUCT_ID,
-          options: {
-            variantId,
-            customTextFields: {
-              [DESIGN_SPEC_FIELD_TITLE]: String(q.spec || `${q.shape} ${q.size}`).slice(0, 500),
-            },
-          },
-        },
-        quantity: 1,
-      },
-    ];
+    session.setItem('twentynine_last_rid', orderRef);
 
-    const pushAddon = (productId, quantity = 1) => {
-      const qty = Math.max(0, Math.floor(Number(quantity) || 0));
-      if (!productId || qty <= 0) return;
-      lineItems.push({
-        catalogReference: {
-          appId: WIX_STORES_APP_ID,
-          catalogItemId: productId,
-        },
-        quantity: qty,
-      });
-    };
-
-    const extraColors = Number(q.extraColors || 0);
-    if (extraColors > 0) {
-      pushAddon(ADDON_PRODUCT_IDS.extraColor, extraColors);
-    }
-
-    if (q.flower === 'double') {
-      pushAddon(ADDON_PRODUCT_IDS.flowerDouble, 1);
-    } else if (q.flower === 'single') {
-      pushAddon(ADDON_PRODUCT_IDS.flowerSingle, 1);
-    }
-
-    if (q.bow === '1') {
-      pushAddon(ADDON_PRODUCT_IDS.bow, 1);
-    }
-
-    const alphaQty = Number(q.alphaQty || 0);
-    if (alphaQty > 0) {
-      pushAddon(ADDON_PRODUCT_IDS.alphabetLetter, alphaQty);
-    }
-
-    if (q.caramel === '1') {
-      pushAddon(ADDON_PRODUCT_IDS.caramel, 1);
-    }
-
-    if (q.ganache === '1') {
-      pushAddon(ADDON_PRODUCT_IDS.ganache, 1);
-    }
-
-    await currentCart.addToCurrentCart({ lineItems });
-
-    if (q.rid) {
-      session.setItem('twentynine_last_rid', q.rid);
+    try {
+      await wixEcomFrontend.cart?.refreshCart?.();
+    } catch {
+      // Safe fallback before navigating to cart page
     }
 
     setStatus(msg.done);
     wixLocationFrontend.to(WIX_CART_PAGE_PATH);
   } catch (err) {
-    console.error('Twenty Nine cart handoff failed:', err);
+    console.error('Twenty Nine sole-item cart handoff failed:', err);
     setStatus(`${msg.error} (${err?.message || 'Error'})`);
   }
 });
