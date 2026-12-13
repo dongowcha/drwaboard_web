@@ -12,6 +12,33 @@ import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 const STYLE_B_GROUPED_ZONE_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
 
+const SIMPLIFIED_SWATCH_LABELS = {
+  '#ffffff': { en: 'White', zh: '白色' },
+  '#f7c8d6': { en: 'Pink', zh: '粉紅' },
+  '#fce9a8': { en: 'Yellow', zh: '黃色' },
+  '#bfddf0': { en: 'Light Blue', zh: '淺藍' },
+  '#d8c2e8': { en: 'Lilac', zh: '粉紫' },
+  '#5a463f': { en: 'Brown', zh: '啡色' },
+  '#2b2623': { en: 'Black', zh: '黑色' },
+  '#e05a73': { en: 'Rose', zh: '玫瑰紅' },
+  '#e88da1': { en: 'Blush', zh: '胭脂粉' },
+  '#7fa8d9': { en: 'Sky Blue', zh: '天藍' },
+  '#a87cc9': { en: 'Purple', zh: '紫色' },
+  '#c86d51': { en: 'Terracotta', zh: '陶土色' },
+};
+
+function getSimpleSwatchName(lang, hex, fallbackName) {
+  if (!hex) return lang === 'zh-HK' ? '未選顏色' : 'None';
+  const lower = String(hex).trim().toLowerCase();
+  const preset = SIMPLIFIED_SWATCH_LABELS[lower];
+  if (preset) {
+    return lang === 'zh-HK' ? preset.zh : preset.en;
+  }
+  const localized = String(getLocalizedColorName(lang, hex, fallbackName || '') || '');
+  const parts = localized.trim().split(/\s+/);
+  return parts[parts.length - 1] || localized;
+}
+
 export default function CakeViewer({
   state,
   setState,
@@ -51,7 +78,7 @@ export default function CakeViewer({
   const canZoomOut = zoomIndex > 0;
   const canZoomIn = zoomIndex < VIEWER_ZOOM_LEVELS.length - 1;
   const canPan = viewerZoom > 1;
-  const activeColorLabel = getLocalizedColorName(lang, state.activeColor, state.activeColorName);
+  const activeColorLabel = getSimpleSwatchName(lang, state.activeColor, state.activeColorName);
 
   const getLocalizedZoneLabel = useCallback(
     (zoneId, fallbackLabel = '') => {
@@ -249,7 +276,7 @@ export default function CakeViewer({
   };
 
   const handleSvgMouseMove = (e) => {
-    if (panOnlyMode || isPanning) {
+    if (panOnlyMode || isPanning || !state.activeColor) {
       if (hoverZoneLabel) setHoverZoneLabel('');
       return;
     }
@@ -295,13 +322,14 @@ export default function CakeViewer({
     setHoverZoneLabel('');
   };
 
+  // Only paint when a swatch from the side swatch panel is currently selected
   const handleSvgClick = (e) => {
-    if (panOnlyMode || didDragRef.current) return;
+    if (panOnlyMode || didDragRef.current || !state.activeColor) return;
     const zoneEl = e.target?.closest?.('.paint-zone');
     const zoneId = zoneEl?.getAttribute?.('data-zone');
     if (zoneId && ALLOWED_ZONE_IDS.has(zoneId)) {
       e.stopPropagation();
-      onPaintZone(zoneId);
+      onPaintZone(zoneId, state.activeColor);
     }
   };
 
@@ -326,10 +354,14 @@ export default function CakeViewer({
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           <div className="hidden sm:flex items-center gap-1">
             <span className="text-[10px] text-taupe">{getText(lang, 'viewerPaintLabel')}</span>
-            <span
-              className="w-3.5 h-3.5 rounded-full border border-espresso/20 shadow-inner inline-block"
-              style={{ background: state.activeColor }}
-            />
+            {state.activeColor ? (
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-espresso/20 shadow-inner inline-block"
+                style={{ background: state.activeColor }}
+              />
+            ) : (
+              <span className="w-3.5 h-3.5 rounded-full border border-dashed border-taupe/60 inline-block" />
+            )}
             <span className="font-mono text-[10px] font-semibold text-espresso">
               {activeColorLabel}
             </span>
@@ -455,7 +487,7 @@ export default function CakeViewer({
               minHeight: `${viewerZoom * 100}%`,
             }}
             className={`relative m-auto px-2 py-3 sm:px-4 sm:py-4 flex items-center justify-center transition-[width,min-width,min-height] duration-200 ${
-              !panOnlyMode ? 'mode-fill' : ''
+              !panOnlyMode && state.activeColor ? 'mode-fill' : ''
             }`}
           >
             <div
@@ -562,10 +594,14 @@ export default function CakeViewer({
               aria-expanded={showTapZonePicker}
               className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5"
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full border border-espresso/25 shrink-0"
-                style={{ background: state.activeColor }}
-              />
+              {state.activeColor ? (
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/25 shrink-0"
+                  style={{ background: state.activeColor }}
+                />
+              ) : (
+                <span className="w-2.5 h-2.5 rounded-full border border-dashed border-taupe/60 shrink-0" />
+              )}
               <span>{getText(lang, 'tapZoneToPaint')}</span>
             </button>
 
@@ -692,8 +728,8 @@ export default function CakeViewer({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
                   {lang === 'zh-HK'
-                    ? '點選色票後再點選蛋糕區域'
-                    : 'Pick Swatch, Then Tap Cake Zone'}
+                    ? '點選色票後再點選蛋糕區域（再點一次取消選取）'
+                    : 'Pick Swatch, Then Tap Cake Zone (Click Again to Deselect)'}
                 </span>
                 <button
                   type="button"
@@ -703,11 +739,11 @@ export default function CakeViewer({
                   {lang === 'zh-HK' ? '關閉' : 'Close'}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-flow-row grid-cols-4 gap-1.5">
                 {BUTTERCREAM_PALETTE.map((sw) => {
                   const active =
                     String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
-                  const label = getLocalizedColorName(lang, sw.hex, sw.name);
+                  const label = getSimpleSwatchName(lang, sw.hex, sw.name);
                   return (
                     <button
                       key={`viewer-tap-picker-${sw.hex}`}
@@ -715,16 +751,23 @@ export default function CakeViewer({
                       title={label}
                       aria-label={label}
                       onClick={() => {
-                        onSelectSwatch?.(sw.hex, sw.name);
+                        onSelectSwatch?.(sw.hex, label);
                         setShowTapZonePicker(false);
                       }}
-                      className={`w-6 h-6 rounded-full border transition hover:scale-110 ${
+                      className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition ${
                         active
-                          ? 'border-terracotta ring-2 ring-terracotta ring-offset-1 scale-105'
-                          : 'border-espresso/20'
+                          ? 'border-terracotta bg-terracotta-soft/40 ring-1 ring-terracotta shadow-sm'
+                          : 'border-sand/80 bg-white hover:border-terracotta/70'
                       }`}
-                      style={{ background: sw.hex }}
-                    />
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                        style={{ background: sw.hex }}
+                      />
+                      <span className="text-[9px] font-medium text-espresso truncate">
+                        {label}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
