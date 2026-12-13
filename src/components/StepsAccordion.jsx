@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Lock } from 'lucide-react';
 import {
-  BORDER_LAYER_TABS,
-  BORDER_STYLES,
+  BUTTERCREAM_PALETTE,
   CURATED_FONTS,
   FLAVOURS,
   HEART_SWATCHES,
@@ -14,12 +13,10 @@ import {
 } from '../constants/cakeOptions.js';
 import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
 import {
-  getBorderMeta,
   getColorName,
   getDaysInMonth,
   toIsoDate,
 } from '../utils/colorAndFormat.js';
-import { BorderStyleThumbnail } from '../utils/svgPiping.jsx';
 import MiniColorControl from './MiniColorControl.jsx';
 
 export default function StepsAccordion({
@@ -34,8 +31,6 @@ export default function StepsAccordion({
   isStyleAMulti,
   isHeartSingle = false,
   isHeartMulti = false,
-  isNozzleLocked,
-  lockedShellKeys,
   isMultiColor,
   tintedColors,
   extraColorCount,
@@ -47,19 +42,25 @@ export default function StepsAccordion({
   onStyleAColorOption,
   onHeartColorOption,
   onPaintZone,
+  onSelectSwatch,
   onApplySingleColorPreset,
   onUpdateCalendar,
   onQuickDateChange,
   onPhotoUpload,
   lang = 'en',
 }) {
-  const [activeStep, setActiveStep] = useState(3);
-  const [activeBorderTab, setActiveBorderTab] = useState('crownStyle');
+  const [activeStep, setActiveStep] = useState(1);
+  const [pickerZoneId, setPickerZoneId] = useState(null);
+
+  useEffect(() => {
+    if (activeStep !== 3) setPickerZoneId(null);
+  }, [activeStep]);
 
   const toggleStep = (stepNum) => setActiveStep((prev) => (prev === stepNum ? null : stepNum));
   const isHeartShape = isHeart || state.shape === 'heart';
   const isSingleColorMode = isStyleASingle || isHeartSingle;
   const isMultiColorPaidMode = isStyleAMulti || isHeartMulti;
+  const noSideSwag = Boolean(state.addons?.noSideSwag);
 
   const shapeTitle = isHeartShape
     ? getText(lang, 'shapeHeartTitle')
@@ -72,15 +73,6 @@ export default function StepsAccordion({
     state.zones.crown,
     getColorName(state.zones.crown)
   );
-
-  const activeLayerMeta =
-    BORDER_LAYER_TABS.find((t) => t.key === activeBorderTab) || BORDER_LAYER_TABS[0];
-
-  const isLayerLocked = (layerKey) =>
-    isNozzleLocked ||
-    ((isRoundB || isHeartSingle) && Boolean(lockedShellKeys?.has(layerKey)));
-
-  const activeLayerLocked = isLayerLocked(activeLayerMeta.key);
 
   const getLayerLabel = (zoneId, fallback) => {
     if (isHeartShape && !isHeartSingle) {
@@ -100,16 +92,6 @@ export default function StepsAccordion({
       swags: getText(lang, 'zoneSwags'),
     };
     return map[zoneId] || fallback;
-  };
-
-  const getLayerSub = (key, fallback) => {
-    const map = {
-      crownStyle: getText(lang, 'layerCrownSub'),
-      middleStyle: getText(lang, 'layerMiddleSub'),
-      rimStyle: getText(lang, 'layerRimSub'),
-      bottomBorderStyle: getText(lang, 'layerBottomSub'),
-    };
-    return map[key] || fallback;
   };
 
   const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
@@ -137,6 +119,67 @@ export default function StepsAccordion({
         : getText(lang, 'tabPhoto');
 
   const visibleZones = isHeartShape ? ZONES.filter((z) => z.id !== 'swags') : ZONES;
+
+  const handleToggleNoSideSwag = (checked) => {
+    setState((prev) => ({
+      ...prev,
+      addons: {
+        ...prev.addons,
+        noSideSwag: checked,
+      },
+    }));
+  };
+
+  const handleOpenZoneSwatchPicker = (zoneId) => {
+    setPickerZoneId((prev) => (prev === zoneId ? null : zoneId));
+  };
+
+  const handlePickSwatchForZone = (sw) => {
+    onSelectSwatch?.(sw.hex, sw.name);
+    setPickerZoneId(null);
+  };
+
+  const renderPopoutSwatchPicker = (zoneId) => {
+    if (pickerZoneId !== zoneId) return null;
+    return (
+      <div className="p-2.5 rounded-xl border border-terracotta/50 bg-cream/90 space-y-2 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
+            {lang === 'zh-HK' ? '選擇色票' : 'Pick a Color Swatch'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPickerZoneId(null)}
+            className="text-[10px] font-semibold text-taupe hover:text-espresso"
+          >
+            {lang === 'zh-HK' ? '關閉' : 'Close'}
+          </button>
+        </div>
+        <div className="grid grid-cols-7 gap-1.5">
+          {BUTTERCREAM_PALETTE.map((sw) => {
+            const isSelected =
+              String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
+            const label = getLocalizedColorName(lang, sw.hex, sw.name);
+            return (
+              <button
+                key={`zone-pop-${zoneId}-${sw.hex}`}
+                type="button"
+                title={label}
+                aria-label={label}
+                onClick={() => handlePickSwatchForZone(sw)}
+                className={`w-6 h-6 rounded-full border transition hover:scale-110 ${
+                  isSelected
+                    ? 'border-terracotta ring-2 ring-terracotta ring-offset-1 scale-105'
+                    : 'border-espresso/20'
+                }`}
+                style={{ background: sw.hex }}
+              />
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:max-h-[580px] xl:overflow-y-auto xl:pr-0.5">
@@ -552,105 +595,19 @@ export default function StepsAccordion({
               </div>
             )}
 
-            <div className="pt-2.5 border-t border-sand/80 space-y-2">
-              <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe inline-flex items-center gap-1">
-                  <span>{getText(lang, 'nozzleStyleLabel')}</span>
-                  {activeLayerLocked && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-cream border border-sand text-[9px] font-semibold text-espresso normal-case">
-                      <Lock className="w-2.5 h-2.5 text-terracotta" />
-                      {getText(lang, 'shellFixedBadge')}
-                    </span>
-                  )}
+            {/* No side swag checkbox */}
+            <div className="pt-2.5 border-t border-sand/80">
+              <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta/60 cursor-pointer transition">
+                <span className="text-xs font-semibold text-espresso">
+                  {lang === 'zh-HK' ? '不要側邊垂飾' : 'No side swag'}
                 </span>
-                <span className="text-[10px] font-mono text-terracotta font-semibold">
-                  {getBorderMeta(activeLayerLocked ? 'shell' : state[activeLayerMeta.key]).name} (
-                  {getBorderMeta(activeLayerLocked ? 'shell' : state[activeLayerMeta.key]).nozzle})
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                {BORDER_LAYER_TABS.map((tab) => {
-                  const isActive = activeBorderTab === tab.key;
-                  const tabLocked = isLayerLocked(tab.key);
-                  const meta = getBorderMeta(tabLocked ? 'shell' : state[tab.key]);
-                  const dotColor =
-                    tab.zoneId === 'middle' ? effectiveMiddleColor : state.zones[tab.zoneId];
-                  const tabLabel = getLayerLabel(tab.zoneId, tab.label);
-                  const tabSub = getLayerSub(tab.key, tab.sub);
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setActiveBorderTab(tab.key)}
-                      className={`px-2 py-1.5 rounded-xl text-left transition border ${
-                        isActive
-                          ? 'border-terracotta bg-espresso text-white shadow-sm'
-                          : 'border-sand bg-cream/60 hover:border-terracotta/60 text-espresso'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold truncate inline-flex items-center gap-1">
-                          {tabLocked && <Lock className="w-2.5 h-2.5 shrink-0 opacity-80" />}
-                          <span className="truncate">{tabLabel}</span>
-                        </span>
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
-                          style={{ background: dotColor }}
-                        />
-                      </div>
-                      <div
-                        className={`text-[9px] font-mono mt-0.5 truncate ${
-                          isActive ? 'text-amber-100' : 'text-taupe'
-                        }`}
-                      >
-                        {tabSub} • {meta.name}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                className={`grid grid-cols-4 gap-1.5 ${
-                  activeLayerLocked ? 'opacity-55 pointer-events-none select-none' : ''
-                }`}
-                aria-disabled={activeLayerLocked}
-              >
-                {BORDER_STYLES.map((b) => {
-                  const active = (activeLayerLocked ? 'shell' : state[activeLayerMeta.key]) === b.id;
-                  const thumbColor =
-                    activeLayerMeta.zoneId === 'middle'
-                      ? effectiveMiddleColor
-                      : state.zones[activeLayerMeta.zoneId];
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      disabled={activeLayerLocked}
-                      onClick={() =>
-                        setState((prev) => ({
-                          ...prev,
-                          [activeLayerMeta.key]: b.id,
-                        }))
-                      }
-                      className={`p-1 rounded-xl text-center transition flex flex-col items-center ${
-                        active
-                          ? 'border-2 border-terracotta bg-terracotta-soft/60 text-espresso shadow-sm'
-                          : 'border border-sand bg-porcelain hover:border-terracotta/60 text-espresso'
-                      }`}
-                    >
-                      <BorderStyleThumbnail style={b.id} color={thumbColor} />
-                      <div className="text-[10px] font-bold leading-tight truncate w-full">
-                        {b.name}
-                      </div>
-                      <div className="text-[8px] text-taupe font-mono mt-0.5 truncate w-full">
-                        {b.nozzle}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                <input
+                  type="checkbox"
+                  checked={noSideSwag}
+                  onChange={(e) => handleToggleNoSideSwag(e.target.checked)}
+                  className="w-4 h-4 rounded accent-terracotta"
+                />
+              </label>
             </div>
 
             <div className="pt-2.5 border-t border-sand/80 space-y-2">
@@ -671,12 +628,12 @@ export default function StepsAccordion({
 
               {isSingleColorMode ? (
                 <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onPaintZone('crown')}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
-                  >
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 transition">
+                    <button
+                      type="button"
+                      onClick={() => onPaintZone('crown')}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <span className="block text-[11px] font-bold text-espresso">
                         {isHeartSingle
                           ? lang === 'zh-HK'
@@ -687,12 +644,17 @@ export default function StepsAccordion({
                       <span className="block text-[9px] text-taupe">
                         {isHeartSingle
                           ? lang === 'zh-HK'
-                            ? '點選以同步套用至頂冠、邊緣、底邊及下層垂飾'
-                            : 'Tap to paint crown, rim, bottom border & lower swag together'
+                            ? '點選左側以套用顏色；點選右側色票開啟色板'
+                            : 'Tap left to paint; tap swatch on right to open color picker'
                           : getText(lang, 'groupedZonesDesc')}
                       </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenZoneSwatchPicker('crown')}
+                      title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 hover:bg-white border border-sand shrink-0 transition"
+                    >
                       <span className="text-[10px] font-mono text-espresso font-semibold">
                         {crownColorLabel}
                       </span>
@@ -700,8 +662,10 @@ export default function StepsAccordion({
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20"
                         style={{ background: state.zones.crown }}
                       />
-                    </span>
-                  </button>
+                    </button>
+                  </div>
+
+                  {renderPopoutSwatchPicker('crown')}
 
                   {isHeartSingle ? (
                     <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
@@ -745,12 +709,12 @@ export default function StepsAccordion({
                 </div>
               ) : isRoundB ? (
                 <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onPaintZone('crown')}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
-                  >
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 transition">
+                    <button
+                      type="button"
+                      onClick={() => onPaintZone('crown')}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <span className="block text-[11px] font-bold text-espresso">
                         {lang === 'zh-HK'
                           ? '群組唧花（頂冠／邊緣／底邊及垂線）'
@@ -758,11 +722,16 @@ export default function StepsAccordion({
                       </span>
                       <span className="block text-[9px] text-taupe">
                         {lang === 'zh-HK'
-                          ? '點選以同步套用至頂冠、邊緣、底邊及細線垂飾'
-                          : 'Tap to paint crown, rim, bottom border & swag strings together'}
+                          ? '點選左側套用顏色；點選右側色票開啟色板'
+                          : 'Tap left to paint; tap swatch on right to open color picker'}
                       </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenZoneSwatchPicker('crown')}
+                      title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 hover:bg-white border border-sand shrink-0 transition"
+                    >
                       <span className="text-[10px] font-mono text-espresso font-semibold">
                         {crownColorLabel}
                       </span>
@@ -770,8 +739,10 @@ export default function StepsAccordion({
                         className="w-3.5 h-3.5 rounded-full border border-espresso/20"
                         style={{ background: state.zones.crown }}
                       />
-                    </span>
-                  </button>
+                    </button>
+                  </div>
+
+                  {renderPopoutSwatchPicker('crown')}
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
@@ -803,27 +774,38 @@ export default function StepsAccordion({
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {visibleZones.map((z) => {
-                    const zLabel = getLayerLabel(z.id, z.label);
-                    return (
-                      <button
-                        key={z.id}
-                        type="button"
-                        onClick={() => onPaintZone(z.id)}
-                        title={getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)}
-                        className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
-                      >
-                        <span className="text-[11px] font-semibold text-espresso truncate">
-                          {zLabel}
-                        </span>
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                          style={{ background: state.zones[z.id] }}
-                        />
-                      </button>
-                    );
-                  })}
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {visibleZones.map((z) => {
+                      const zLabel = getLayerLabel(z.id, z.label);
+                      const zoneHex =
+                        z.id === 'middle' ? effectiveMiddleColor : state.zones[z.id];
+                      return (
+                        <div
+                          key={z.id}
+                          className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onPaintZone(z.id)}
+                            title={getText(lang, 'paintZoneTitle', zLabel, activeColorLabel)}
+                            className="text-[11px] font-semibold text-espresso truncate text-left flex-1"
+                          >
+                            {zLabel}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenZoneSwatchPicker(z.id)}
+                            title={lang === 'zh-HK' ? '開啟色票選擇器' : 'Open swatch picker'}
+                            aria-label={`${zLabel} color picker`}
+                            className="w-4 h-4 rounded-full border border-espresso/25 shrink-0 hover:scale-110 transition"
+                            style={{ background: zoneHex }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {renderPopoutSwatchPicker(pickerZoneId)}
                 </div>
               )}
 
