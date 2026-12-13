@@ -1018,8 +1018,20 @@ const paintZone = useCallback((zoneId, colorOverride) => {
             />
 
             <SwatchSidebar
+              state={renderState}
               activeColor={state.activeColor}
               onSelectSwatch={selectSwatch}
+              onPaintZone={paintZone}
+              onApplySingleColorPreset={applySingleColorPreset}
+              isHeart={isHeart}
+              isRoundB={isRoundB}
+              isStyleASingle={isStyleASingle}
+              isHeartSingle={isHeartSingle}
+              isMultiColorPaidMode={isMultiColorPaidMode}
+              isMultiColor={isMultiColor}
+              effectiveBaseColor={effectiveBaseColor}
+              effectiveMiddleColor={effectiveMiddleColor}
+              extraColorCost={extraColorCost}
               lang={lang}
             />
           </div>
