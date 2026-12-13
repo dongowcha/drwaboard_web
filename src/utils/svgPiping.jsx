@@ -550,10 +550,6 @@ function renderStyledBorder({
   return interactive ? `<g class="paint-zone" data-zone="${zoneId}">${inner}</g>` : `<g>${inner}</g>`;
 }
 
-/**
- * Large slender satin coquette bow matching Ref Photo 1 (IMG_1047.jpg):
- * wide elongated satin loops + neat folded knot + long flowing tails reaching the cake board.
- */
 function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
   const dark = shadeHex(color, -24);
   const deep = shadeHex(color, -34);
@@ -599,10 +595,6 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
     </g>`;
 }
 
-/**
- * Side-shoulder draped bow (left / right silhouette seen in IMG_1047.jpg).
- * side = -1 (left shoulder) or +1 (right shoulder).
- */
 function renderShoulderSatinBow(x, y, side, color, tailDrop = 114) {
   const dark = shadeHex(color, -24);
   const sheen = tintWithWhite(color, 0.36);
@@ -624,9 +616,6 @@ function renderShoulderSatinBow(x, y, side, color, tailDrop = 114) {
     </g>`;
 }
 
-/**
- * Top-view perimeter satin bow positioned tangentially along the rim with tails extending onto the board.
- */
 function renderTopPerimeterBow(x, y, deg, scale, color) {
   const dark = shadeHex(color, -24);
   const deep = shadeHex(color, -34);
@@ -961,7 +950,6 @@ export function buildTopViewInnerSvg(state) {
       cy,
     });
   } else {
-    // Heart cake body: locked to WHITE_HEX in Heart Single Color
     content += `<path ${
       isHeartSingle ? '' : 'class="paint-zone" data-zone="base"'
     } d="${buildHeartPath(cx, cy + 4, 7.25)}" fill="url(#topBaseGrad)" stroke="${baseDark}" stroke-width="1.8"/>`;
@@ -1066,6 +1054,7 @@ export function buildSideViewInnerSvg(state) {
   const isRoundB = !isHeart && state.pipingStyle === 'B';
   const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
   const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
+  const noSideSwag = Boolean(state.addons?.noSideSwag);
 
   const baseColor = isStyleASingle
     ? getPaleBaseColor(z.crown)
@@ -1075,8 +1064,6 @@ export function buildSideViewInnerSvg(state) {
   const middleColor = isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : z.middle;
   const swagColor = isStyleASingle || isRoundB ? WHITE_HEX : z.swags;
 
-  // Heart Single Color & Style B: crown, rim, and bottom border piping share z.crown;
-  // in Heart Single Color, lower swag (tier2) is also grouped with crown/rim/border.
   const rimColor = isRoundB || isHeartSingle ? z.crown : z.rim;
   const bottomColor = isRoundB || isHeartSingle ? z.crown : z.bottom;
   const heartLowerSwagColor = isHeartSingle ? z.crown : swagColor;
@@ -1089,7 +1076,6 @@ export function buildSideViewInnerSvg(state) {
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -14);
   const baseDark = shadeHex(baseColor, -11);
 
-  // Unified cake dimensions and height across Style A and Style B
   const cakeW = 204;
   const cakeH = 120;
   const leftX = 180 - cakeW / 2;
@@ -1133,105 +1119,104 @@ export function buildSideViewInnerSvg(state) {
         fill="url(#sideBodyGrad)" stroke="${baseDark}" stroke-width="1.5"/>`;
   }
 
-  if (isRoundA) {
-    content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
+  if (!noSideSwag) {
+    if (isRoundA) {
+      content += isStyleASingle ? '<g>' : '<g class="paint-zone" data-zone="swags">';
 
-    const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 13, 2, 3);
-    content += renderSwagBorder(upperAnchors, 24, -1, false, swagColor, 0.96, {
-      includeRosettes: false,
-    });
+      const upperAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 13, 2, 3);
+      content += renderSwagBorder(upperAnchors, 24, -1, false, swagColor, 0.96, {
+        includeRosettes: false,
+      });
 
-    const starRow1Y = topY + 48;
-    const starRow2Y = topY + 66;
-    const starColumns = [
-      { x: leftX + 6, r: 7.2, sx: 0.56, sy: 0.92 },
-      { x: leftX + cakeW * 0.25, r: 7.6, sx: 1, sy: 1 },
-      { x: leftX + cakeW * 0.75, r: 7.6, sx: 1, sy: 1 },
-      { x: rightX - 6, r: 7.2, sx: 0.56, sy: 0.92 },
-    ];
+      const starRow1Y = topY + 48;
+      const starRow2Y = topY + 66;
+      const starColumns = [
+        { x: leftX + 6, r: 7.2, sx: 0.56, sy: 0.92 },
+        { x: leftX + cakeW * 0.25, r: 7.6, sx: 1, sy: 1 },
+        { x: leftX + cakeW * 0.75, r: 7.6, sx: 1, sy: 1 },
+        { x: rightX - 6, r: 7.2, sx: 0.56, sy: 0.92 },
+      ];
 
-    starColumns.forEach(({ x, r, sx, sy }) => {
-      if (!isStyleASingle) {
-        content += `<rect x="${(x - 11).toFixed(1)}" y="${(starRow1Y - 10).toFixed(1)}" width="22" height="${(starRow2Y - starRow1Y + 20).toFixed(1)}" rx="8" fill="transparent"/>`;
+      starColumns.forEach(({ x, r, sx, sy }) => {
+        if (!isStyleASingle) {
+          content += `<rect x="${(x - 11).toFixed(1)}" y="${(starRow1Y - 10).toFixed(1)}" width="22" height="${(starRow2Y - starRow1Y + 20).toFixed(1)}" rx="8" fill="transparent"/>`;
+        }
+        content += renderStarRosette(x, starRow1Y, r, swagColor, sx, sy);
+        content += renderStarRosette(x, starRow2Y, r, swagColor, sx, sy);
+      });
+
+      content += '</g>';
+    } else if (isRoundB) {
+      const upperRibbonColor = WHITE_HEX;
+      const upperRibbonDark = shadeHex(upperRibbonColor, -18);
+      const upperRibbonLight = shadeHex(upperRibbonColor, 14);
+      const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 14, 2, 4);
+      content += '<g>';
+      for (let i = 0; i < ribbonAnchors.length - 1; i++) {
+        const p0 = ribbonAnchors[i];
+        const p1 = ribbonAnchors[i + 1];
+        const mx = (p0.x + p1.x) / 2;
+        const my = (p0.y + p1.y) / 2 + 12;
+        const dRib = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+        content += `
+          <path d="${dRib}" fill="none" stroke="${upperRibbonDark}" stroke-width="9.5" stroke-linecap="round"/>
+          <path d="${dRib}" fill="none" stroke="${upperRibbonColor}" stroke-width="7.8" stroke-linecap="round"/>
+          <path d="${dRib}" fill="none" stroke="${upperRibbonLight}" stroke-width="1.6" stroke-linecap="round"/>`;
       }
-      content += renderStarRosette(x, starRow1Y, r, swagColor, sx, sy);
-      content += renderStarRosette(x, starRow2Y, r, swagColor, sx, sy);
-    });
+      content += '</g>';
 
-    content += '</g>';
-  } else if (isRoundB) {
-    const upperRibbonColor = WHITE_HEX;
-    const upperRibbonDark = shadeHex(upperRibbonColor, -18);
-    const upperRibbonLight = shadeHex(upperRibbonColor, 14);
-    const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 14, 2, 4);
-    content += '<g>';
-    for (let i = 0; i < ribbonAnchors.length - 1; i++) {
-      const p0 = ribbonAnchors[i];
-      const p1 = ribbonAnchors[i + 1];
-      const mx = (p0.x + p1.x) / 2;
-      const my = (p0.y + p1.y) / 2 + 12;
-      const dRib = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-      content += `
-        <path d="${dRib}" fill="none" stroke="${upperRibbonDark}" stroke-width="9.5" stroke-linecap="round"/>
-        <path d="${dRib}" fill="none" stroke="${upperRibbonColor}" stroke-width="7.8" stroke-linecap="round"/>
-        <path d="${dRib}" fill="none" stroke="${upperRibbonLight}" stroke-width="1.6" stroke-linecap="round"/>`;
+      const stringAnchors = [
+        { x: leftX + 3, y: topY + 48 },
+        { x: leftX + cakeW * 0.31, y: topY + 52 },
+        { x: leftX + cakeW * 0.69, y: topY + 52 },
+        { x: rightX - 3, y: topY + 48 },
+      ];
+
+      content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
+        stringAnchors,
+        30,
+        -1,
+        false,
+        z.crown,
+        1.02,
+        { includeStrands: true, includeDots: false }
+      )}</g>`;
+
+      content += `<g>
+        ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
+        ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, WHITE_HEX)}
+        ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 52, 0.94, WHITE_HEX)}
+        ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, WHITE_HEX)}
+      </g>`;
+
+      content += `<g>${renderTinyNozzle3Border(
+        stringAnchors,
+        30,
+        -1,
+        false,
+        WHITE_HEX,
+        1.02,
+        { includeStrands: false, includeDots: true, pearlMode: true }
+      )}</g>`;
+    } else {
+      const tier1 = [
+        { x: leftX + 2, y: topY + 20 },
+        { x: 180, y: topY + 24 },
+        { x: rightX - 2, y: topY + 20 },
+      ];
+      const tier2 = [
+        { x: leftX + 2, y: topY + 60 },
+        { x: 180, y: topY + 64 },
+        { x: rightX - 2, y: topY + 60 },
+      ];
+      content += isHeartSingle
+        ? `<g>${renderSwagBorder(tier1, 30, -1, false, WHITE_HEX)}</g>`
+        : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
+
+      content += isHeartSingle
+        ? `<g class="paint-zone" data-zone="crown">${renderSwagBorder(tier2, 30, -1, false, heartLowerSwagColor)}</g>`
+        : `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
     }
-    content += '</g>';
-
-    const stringAnchors = [
-      { x: leftX + 3, y: topY + 48 },
-      { x: leftX + cakeW * 0.31, y: topY + 52 },
-      { x: leftX + cakeW * 0.69, y: topY + 52 },
-      { x: rightX - 3, y: topY + 48 },
-    ];
-
-    content += `<g class="paint-zone" data-zone="crown">${renderTinyNozzle3Border(
-      stringAnchors,
-      30,
-      -1,
-      false,
-      z.crown,
-      1.02,
-      { includeStrands: true, includeDots: false }
-    )}</g>`;
-
-    content += `<g>
-      ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
-      ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, WHITE_HEX)}
-      ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 52, 0.94, WHITE_HEX)}
-      ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, WHITE_HEX)}
-    </g>`;
-
-    content += `<g>${renderTinyNozzle3Border(
-      stringAnchors,
-      30,
-      -1,
-      false,
-      WHITE_HEX,
-      1.02,
-      { includeStrands: false, includeDots: true, pearlMode: true }
-    )}</g>`;
-  } else {
-    // Heart shape cake:
-    // - Upper side swag (tier1): locked white in Heart Single Color; grouped with middle piping in Heart Multi-Color
-    // - Lower side swag (tier2): grouped with crown/rim/border in Heart Single Color; grouped with cake body in Heart Multi-Color
-    const tier1 = [
-      { x: leftX + 2, y: topY + 20 },
-      { x: 180, y: topY + 24 },
-      { x: rightX - 2, y: topY + 20 },
-    ];
-    const tier2 = [
-      { x: leftX + 2, y: topY + 60 },
-      { x: 180, y: topY + 64 },
-      { x: rightX - 2, y: topY + 60 },
-    ];
-    content += isHeartSingle
-      ? `<g>${renderSwagBorder(tier1, 30, -1, false, WHITE_HEX)}</g>`
-      : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
-
-    content += isHeartSingle
-      ? `<g class="paint-zone" data-zone="crown">${renderSwagBorder(tier2, 30, -1, false, heartLowerSwagColor)}</g>`
-      : `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
   }
 
   const layerScale = 0.95;
