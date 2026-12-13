@@ -25,14 +25,11 @@ import {
 } from './utils/colorAndFormat.js';
 import { buildWhatsAppSummary, exportPngSpec } from './utils/exportHelpers.js';
 import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping.jsx';
-import AddonsSection from './components/AddonsSection.jsx';
 import CakeViewer from './components/CakeViewer.jsx';
 import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
 import SwatchSidebar from './components/SwatchSidebar.jsx';
 
-// Style B: crown, rim, bottom border piping & side-swag strings share one color group;
-// cake body, middle, upper swag, shells between strings, and side-swag pearls stay white.
 const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'bottom']);
 const STYLE_B_LOCKED_WHITE_IDS = new Set(['base', 'middle', 'swags']);
 const STYLE_B_LOCKED_SHELL_KEYS = new Set(['crownStyle', 'middleStyle', 'rimStyle']);
@@ -50,6 +47,7 @@ export default function BurnAwayBoard() {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [isStep4Open, setIsStep4Open] = useState(false);
+  const [activeAddonOption, setActiveAddonOption] = useState(null);
 
   const cartTimeoutRef = useRef(null);
   const canvasRef = useRef(null);
@@ -78,9 +76,6 @@ export default function BurnAwayBoard() {
     return null;
   }, [isRoundB, isHeartSingle]);
 
-  // Heart Single Color:
-  // - body (base), middle piping & upper swag locked to WHITE_HEX
-  // - crown, rim, bottom border & lower swag share z.crown
   const effectiveMiddleColor =
     isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : state.zones.middle;
   const effectiveBaseColor = isStyleASingle
@@ -149,7 +144,6 @@ export default function BurnAwayBoard() {
     return isMultiColorZones(effectiveZones);
   }, [isSingleColorMode, isRoundB, isMultiColorPaidMode, effectiveZones]);
 
-  // Initialize pricing early before any dependent callbacks or hooks
   const pricing = useMemo(
     () => calculateCakePricing(renderState, extraColorCount, extraColorCost, tintedColors, lang),
     [renderState, extraColorCount, extraColorCost, tintedColors, lang]
@@ -178,7 +172,6 @@ export default function BurnAwayBoard() {
     document.documentElement.lang = lang === 'zh-HK' ? 'zh-Hant-HK' : 'en';
   }, [lang]);
 
-  // Notify Wix parent container once mounted
   useEffect(() => {
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'TWENTYNINE_BOARD_READY' }, '*');
@@ -720,6 +713,7 @@ export default function BurnAwayBoard() {
     }
     setIsAddingToCart(false);
     setIsStep4Open(false);
+    setActiveAddonOption(null);
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
     pushToast(getText(lang, 'toastReset'));
@@ -878,7 +872,6 @@ export default function BurnAwayBoard() {
               : null,
           bow: state.addons.bow,
           bowColor: state.addons.bow ? getColorName(state.addons.bowColor) : null,
-          plaque: state.addons.plaque,
           alphabetLetters: state.addons.alphabet ? pricing.letterCount : 0,
           caramel: state.addons.caramel,
           ganache: state.addons.ganache,
@@ -941,7 +934,6 @@ export default function BurnAwayBoard() {
     state.addons.flowerColor2,
     state.addons.bow,
     state.addons.bowColor,
-    state.addons.plaque,
     state.addons.alphabet,
     state.addons.caramel,
     state.addons.ganache,
@@ -1001,6 +993,8 @@ export default function BurnAwayBoard() {
               extraColorCost={extraColorCost}
               effectiveBaseColor={effectiveBaseColor}
               effectiveMiddleColor={effectiveMiddleColor}
+              activeAddonOption={activeAddonOption}
+              onSelectAddonOption={setActiveAddonOption}
               onShapeChange={handleShapeChange}
               onPipingPreset={handlePipingPreset}
               onStyleAColorOption={handleStyleAColorOption}
@@ -1041,6 +1035,8 @@ export default function BurnAwayBoard() {
               onQuickDateChange={handleQuickDateChange}
               onPhotoUpload={handlePhotoUpload}
               isStep4Open={isStep4Open}
+              activeAddonOption={activeAddonOption}
+              onClearAddonOption={() => setActiveAddonOption(null)}
               isHeart={isHeart}
               isRoundB={isRoundB}
               isStyleASingle={isStyleASingle}
@@ -1055,19 +1051,6 @@ export default function BurnAwayBoard() {
           </div>
         </section>
       </div>
-
-      <AddonsSection
-        state={renderState}
-        setState={setState}
-        pricing={pricing}
-        shapeTitle={shapeTitle}
-        activeFlavour={activeFlavour}
-        styleLabel={styleLabel}
-        topLayerSummary={topLayerSummary}
-        onAddToCart={handleAddToWixCart}
-        isAddingToCart={isAddingToCart}
-        lang={lang}
-      />
 
       <div className="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (
