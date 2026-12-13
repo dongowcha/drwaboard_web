@@ -1,12 +1,16 @@
 import { Lock } from 'lucide-react';
 import {
   BUTTERCREAM_PALETTE,
+  CURATED_FONTS,
+  HEART_SWATCHES,
   STYLE_A_EXTRA_COLOR_PRICE,
+  TEXT_SWATCHES,
   WHITE_HEX,
   ZONES,
 } from '../constants/cakeOptions.js';
-import { getLocalizedColorName, getText } from '../i18n/translations.js';
-import { getColorName } from '../utils/colorAndFormat.js';
+import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
+import { getColorName, getDaysInMonth, toIsoDate } from '../utils/colorAndFormat.js';
+import MiniColorControl from './MiniColorControl.jsx';
 
 const SIMPLIFIED_SWATCH_LABELS = {
   '#ffffff': { en: 'White', zh: '白色' },
@@ -37,10 +41,15 @@ function getSimpleSwatchName(lang, hex, fallbackName) {
 
 export default function SwatchSidebar({
   state,
+  setState,
   activeColor,
   onSelectSwatch,
   onPaintZone,
   onApplySingleColorPreset,
+  onUpdateCalendar,
+  onQuickDateChange,
+  onPhotoUpload,
+  isStep4Open = false,
   isHeart = false,
   isRoundB = false,
   isStyleASingle = false,
@@ -56,6 +65,14 @@ export default function SwatchSidebar({
   const isHeartShape = isHeart || state?.shape === 'heart';
   const isSingleColorMode = isStyleASingle || isHeartSingle;
   const zones = state?.zones || {};
+  const noBurnawayLayer = Boolean(state?.addons?.noBurnawayLayer);
+  const selectedLayerTab =
+    isStep4Open && (noBurnawayLayer || state?.step4LayerTab === 'reveal') ? 'reveal' : 'top';
+
+  const daysInSelectedMonth = state?.calendar
+    ? getDaysInMonth(state.calendar.year, state.calendar.month)
+    : 31;
+  const monthNames = (TRANSLATIONS[lang] || TRANSLATIONS.en).months;
 
   const activeColorLabel = activeColor
     ? getSimpleSwatchName(lang, activeColor, state?.activeColorName)
@@ -96,6 +113,452 @@ export default function SwatchSidebar({
     onPaintZone?.(zoneId, activeColor);
   };
 
+  if (isStep4Open && state) {
+    return (
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
+        <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+            {selectedLayerTab === 'top'
+              ? lang === 'zh-HK'
+                ? '頂層糯米紙設定'
+                : 'Top Wafer Paper Layer'
+              : lang === 'zh-HK'
+                ? '底層揭示層設定'
+                : 'Reveal Layer'}
+          </span>
+        </div>
+
+        <div className="p-2.5 space-y-3 overflow-y-auto">
+          {selectedLayerTab === 'top' && !noBurnawayLayer ? (
+            <div className="space-y-2.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
+                {getText(lang, 'topWaferLayerLabel')}
+              </span>
+
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-cream border border-sand/80">
+                {[
+                  { id: 'calendar', label: getText(lang, 'tabCalendar') },
+                  { id: 'message', label: getText(lang, 'tabMessage') },
+                  { id: 'photo', label: getText(lang, 'tabPhoto') },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setState?.((prev) => ({ ...prev, topMode: tab.id }))}
+                    className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition ${
+                      state.topMode === tab.id
+                        ? 'bg-espresso text-white shadow-sm'
+                        : 'text-taupe hover:text-espresso'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {state.topMode === 'calendar' && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                      {getText(lang, 'quickDatePicker')}
+                    </label>
+                    <input
+                      type="date"
+                      min="2024-01-01"
+                      max="2030-12-31"
+                      value={toIsoDate(
+                        state.calendar.year,
+                        state.calendar.month,
+                        state.calendar.day
+                      )}
+                      onChange={(e) => onQuickDateChange?.(e.target.value)}
+                      className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-xs font-mono text-espresso focus:outline-none focus:border-terracotta"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-12 gap-1.5">
+                    <div className="col-span-5">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'monthLabel')}
+                      </label>
+                      <select
+                        value={state.calendar.month}
+                        onChange={(e) => onUpdateCalendar?.({ month: Number(e.target.value) })}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {monthNames.map((m, idx) => (
+                          <option key={m} value={idx}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-span-4">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'yearLabel')}
+                      </label>
+                      <select
+                        value={state.calendar.year}
+                        onChange={(e) => onUpdateCalendar?.({ year: Number(e.target.value) })}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-span-3">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'dayLabel')}
+                      </label>
+                      <select
+                        value={state.calendar.day}
+                        onChange={(e) => onUpdateCalendar?.({ day: Number(e.target.value) })}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {Array.from({ length: daysInSelectedMonth }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-sand/70 space-y-2">
+                    <label className="flex items-center justify-between gap-2 cursor-pointer">
+                      <span className="text-[11px] font-semibold text-espresso inline-flex items-center gap-1">
+                        <span className="text-rose-500">♡</span> {getText(lang, 'heartOnDateLabel')}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={state.calendar.heartEnabled}
+                        onChange={(e) => onUpdateCalendar?.({ heartEnabled: e.target.checked })}
+                        className="w-3.5 h-3.5 rounded accent-terracotta"
+                      />
+                    </label>
+                    <div
+                      className={`space-y-1 ${
+                        state.calendar.heartEnabled ? '' : 'opacity-40 pointer-events-none'
+                      }`}
+                    >
+                      <span className="block text-[10px] text-taupe font-medium">
+                        {getText(lang, 'heartColorLabel')}
+                      </span>
+                      <MiniColorControl
+                        swatches={HEART_SWATCHES}
+                        value={state.calendar.heartColor}
+                        onChange={(heartColor) => onUpdateCalendar?.({ heartColor })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-sand/70 space-y-2">
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'calendarFontLabel')}
+                      </label>
+                      <select
+                        value={state.calendar.font}
+                        onChange={(e) => onUpdateCalendar?.({ font: e.target.value })}
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {CURATED_FONTS.map((f) => (
+                          <option key={f.name} value={f.name}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block text-[10px] text-taupe font-medium">
+                        {getText(lang, 'calendarTextColorLabel')}
+                      </span>
+                      <MiniColorControl
+                        swatches={TEXT_SWATCHES}
+                        value={state.calendar.color}
+                        onChange={(color) => onUpdateCalendar?.({ color })}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {state.topMode === 'message' && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                      {getText(lang, 'topMessageLabel')}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={state.topMsg.text}
+                      onChange={(e) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          topMsg: { ...prev.topMsg, text: e.target.value },
+                        }))
+                      }
+                      placeholder={getText(lang, 'topMessagePlaceholder')}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs text-espresso focus:outline-none focus:border-terracotta"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'messageFontLabel')}
+                      </label>
+                      <select
+                        value={state.topMsg.font}
+                        onChange={(e) =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            topMsg: { ...prev.topMsg, font: e.target.value },
+                          }))
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {CURATED_FONTS.map((f) => (
+                          <option key={f.name} value={f.name}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
+                          {getText(lang, 'sizeLabel')}
+                        </label>
+                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                          {state.topMsg.size}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="11"
+                        max="28"
+                        value={state.topMsg.size}
+                        onChange={(e) =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            topMsg: { ...prev.topMsg, size: Number(e.target.value) },
+                          }))
+                        }
+                        className="w-full h-1.5 mt-1 cursor-pointer accent-terracotta"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[10px] text-taupe font-medium">
+                      {getText(lang, 'textColorLabel')}
+                    </span>
+                    <MiniColorControl
+                      swatches={TEXT_SWATCHES}
+                      value={state.topMsg.color}
+                      onChange={(color) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          topMsg: { ...prev.topMsg, color },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {state.topMode === 'photo' && (
+                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                  <p className="text-[10px] text-taupe leading-snug">
+                    {getText(lang, 'topPhotoHint')}
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
+                      <span>{state.topImageName || getText(lang, 'chooseTopPhotoBtn')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) onPhotoUpload?.('top', f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {state.topImage && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setState?.((prev) => ({ ...prev, topImage: null, topImageName: '' }))
+                        }
+                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
+                      >
+                        {getText(lang, 'removeBtn')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                  {getText(lang, 'revealLayerLabel')}
+                </span>
+                <span className="text-[10px] text-terracotta font-semibold">
+                  {getText(lang, 'revealShownBadge')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-cream border border-sand/80">
+                {[
+                  { id: 'message', label: getText(lang, 'tabRevealMessage') },
+                  { id: 'photo', label: getText(lang, 'tabRevealPhoto') },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setState?.((prev) => ({ ...prev, revealMode: tab.id }))}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
+                      state.revealMode === tab.id
+                        ? 'bg-espresso text-white shadow-sm'
+                        : 'text-taupe hover:text-espresso'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {state.revealMode === 'message' ? (
+                <div className="p-2.5 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                      {getText(lang, 'revealMessageLabel')}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={state.revealMsg.text}
+                      onChange={(e) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          revealMsg: { ...prev.revealMsg, text: e.target.value },
+                        }))
+                      }
+                      placeholder={getText(lang, 'revealMessagePlaceholder')}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs text-espresso focus:outline-none focus:border-terracotta"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                        {getText(lang, 'revealFontLabel')}
+                      </label>
+                      <select
+                        value={state.revealMsg.font}
+                        onChange={(e) =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            revealMsg: { ...prev.revealMsg, font: e.target.value },
+                          }))
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                      >
+                        {CURATED_FONTS.map((f) => (
+                          <option key={f.name} value={f.name}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
+                          {getText(lang, 'sizeLabel')}
+                        </label>
+                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                          {state.revealMsg.size}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="11"
+                        max="28"
+                        value={state.revealMsg.size}
+                        onChange={(e) =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            revealMsg: { ...prev.revealMsg, size: Number(e.target.value) },
+                          }))
+                        }
+                        className="w-full h-1.5 mt-1 cursor-pointer accent-terracotta"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-[10px] text-taupe font-medium">
+                      {getText(lang, 'revealTextColorLabel')}
+                    </span>
+                    <MiniColorControl
+                      swatches={TEXT_SWATCHES}
+                      value={state.revealMsg.color}
+                      onChange={(color) =>
+                        setState?.((prev) => ({
+                          ...prev,
+                          revealMsg: { ...prev.revealMsg, color },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="p-2.5 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2">
+                  <p className="text-[10px] text-taupe leading-snug">
+                    {getText(lang, 'revealPhotoHint')}
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
+                      <span>{state.revealImageName || getText(lang, 'chooseRevealPhotoBtn')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) onPhotoUpload?.('reveal', f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {state.revealImage && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setState?.((prev) => ({
+                            ...prev,
+                            revealImage: null,
+                            revealImageName: '',
+                          }))
+                        }
+                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
+                      >
+                        {getText(lang, 'removeBtn')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0">
       <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
@@ -105,7 +568,6 @@ export default function SwatchSidebar({
       </div>
 
       <div className="p-2 space-y-3 overflow-y-auto">
-        {/* Zone Colours on top of the swatches */}
         {state && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-1.5 flex-wrap">
@@ -316,7 +778,6 @@ export default function SwatchSidebar({
           </div>
         )}
 
-        {/* Color Swatches below Zone Colours */}
         <div className="pt-2 border-t border-sand/80">
           <div className="grid grid-cols-4 gap-1.5">
             {BUTTERCREAM_PALETTE.map((p) => {
