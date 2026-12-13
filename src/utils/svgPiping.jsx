@@ -896,6 +896,8 @@ export function buildTopViewInnerSvg(state) {
       ? WHITE_HEX
       : z.base;
   const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle;
+  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.rimStyle;
+  const rimColor = isRoundB || isHeartSingle ? z.crown : z.rim;
 
   const boardDark = shadeHex(FIXED_BOARD_COLOR, -13);
   const baseDark = shadeHex(baseColor, -11);
@@ -951,6 +953,16 @@ export function buildTopViewInnerSvg(state) {
         cx,
         cy,
       });
+    } else {
+      // When No Burnaway Layer is checked, crown & middle piping are hidden and rim piping shows on top view
+      content += renderStyledBorder({
+        style: rimStyle,
+        placement: 'round-top',
+        color: rimColor,
+        zoneId: isRoundB ? 'crown' : 'rim',
+        cx,
+        cy,
+      });
     }
   } else {
     content += `<path ${
@@ -963,6 +975,16 @@ export function buildTopViewInnerSvg(state) {
         placement: 'heart-top',
         color: z.crown,
         zoneId: 'crown',
+        cx,
+        cy,
+      });
+    } else {
+      // When No Burnaway Layer is checked, crown & middle piping are hidden and rim piping shows on top view
+      content += renderStyledBorder({
+        style: rimStyle,
+        placement: 'heart-top',
+        color: rimColor,
+        zoneId: isHeartSingle ? 'crown' : 'rim',
         cx,
         cy,
       });
@@ -1026,18 +1048,6 @@ export function buildTopViewInnerSvg(state) {
   if (state.addons.bow) {
     content += renderTopViewBows(cx, cy, isHeart, state.addons.bowColor);
   }
-  if (state.addons.plaque) {
-    const py = isHeart ? cy + 70 : cy + 64;
-    content += `
-      <g transform="translate(${cx},${py})">
-        <rect x="-50" y="-13" width="100" height="26" rx="13" fill="#FFFDF8" stroke="#D5C6B4" stroke-width="1.4"/>
-        <rect x="-47" y="-10" width="94" height="20" rx="10" fill="none" stroke="#E8DCCB" stroke-width="0.7"/>
-        <text x="0" y="3.8" text-anchor="middle" font-family="'${state.addons.plaqueFont}', serif" font-size="10.5" font-weight="600" fill="${state.addons.plaqueColor}">${escapeXml(state.addons.plaqueText || 'Plaque')}</text>
-      </g>`;
-  }
-
-  content += '</g>';
-
   if (state.addons.alphabet && state.addons.alphabetText.trim()) {
     const txt = state.addons.alphabetText.toUpperCase();
     content += `
@@ -1048,6 +1058,8 @@ export function buildTopViewInnerSvg(state) {
         <textPath href="#topBoardArc" startOffset="50%" text-anchor="middle">${escapeXml(txt)}</textPath>
       </text>`;
   }
+
+  content += '</g>';
 
   return content;
 }
@@ -1301,13 +1313,6 @@ export function buildSideViewInnerSvg(state) {
     content += renderShoulderSatinBow(leftX + 1, bowY - 4, -1, state.addons.bowColor, tailReach);
     content += renderShoulderSatinBow(rightX - 1, bowY - 4, 1, state.addons.bowColor, tailReach);
     content += renderFrontSatinBow(180, bowY, 1.08, state.addons.bowColor, tailReach);
-  }
-  if (state.addons.plaque) {
-    content += `
-      <g transform="translate(180,${topY + cakeH * 0.62})">
-        <rect x="-50" y="-13" width="100" height="26" rx="13" fill="#FFFDF8" stroke="#D5C6B4" stroke-width="1.4"/>
-        <text x="0" y="3.8" text-anchor="middle" font-family="'${state.addons.plaqueFont}', serif" font-size="10.5" font-weight="600" fill="${state.addons.plaqueColor}">${escapeXml(state.addons.plaqueText || 'Plaque')}</text>
-      </g>`;
   }
 
   content += '</g>';
