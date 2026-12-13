@@ -134,31 +134,47 @@ export default function StepsAccordion({
     setPickerZoneId((prev) => (prev === zoneId ? null : zoneId));
   };
 
-  const handlePickSwatchForZone = (sw) => {
+  // Select the swatch AND immediately paint the currently targeted zone
+  const handlePickSwatchForZone = (sw, targetZoneId) => {
     onSelectSwatch?.(sw.hex, sw.name);
+    if (targetZoneId) {
+      onPaintZone?.(targetZoneId, sw.hex);
+    }
     setPickerZoneId(null);
   };
 
+  // Arrange swatches row-first, then column (4 columns across rows)
   const renderPopoutSwatchPicker = (zoneId) => {
-    if (pickerZoneId !== zoneId) return null;
+    if (!zoneId || pickerZoneId !== zoneId) return null;
+    const currentZoneHex =
+      zoneId === 'middle' ? effectiveMiddleColor : state.zones[zoneId] || state.activeColor;
+    const zoneLabel =
+      isSingleColorMode || isRoundB
+        ? lang === 'zh-HK'
+          ? '群組顏色'
+          : 'Grouped Zone'
+        : getLayerLabel(zoneId, zoneId);
+
     return (
-      <div className="p-2.5 rounded-xl border border-terracotta/50 bg-cream/90 space-y-2 shadow-sm">
+      <div className="p-2.5 rounded-xl border border-terracotta/50 bg-cream/95 space-y-2 shadow-sm">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
-            {lang === 'zh-HK' ? '選擇色票' : 'Pick a Color Swatch'}
+          <span className="text-[10px] font-bold uppercase tracking-wider text-espresso truncate">
+            {lang === 'zh-HK' ? `選擇顏色 — ${zoneLabel}` : `Pick Color — ${zoneLabel}`}
           </span>
           <button
             type="button"
             onClick={() => setPickerZoneId(null)}
-            className="text-[10px] font-semibold text-taupe hover:text-espresso"
+            className="text-[10px] font-semibold text-taupe hover:text-espresso shrink-0"
           >
             {lang === 'zh-HK' ? '關閉' : 'Close'}
           </button>
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+
+        {/* Row-first, then column layout (grid-flow-row, 4 columns per row) */}
+        <div className="grid grid-flow-row grid-cols-4 gap-1.5">
           {BUTTERCREAM_PALETTE.map((sw) => {
             const isSelected =
-              String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
+              String(currentZoneHex || '').toLowerCase() === sw.hex.toLowerCase();
             const label = getLocalizedColorName(lang, sw.hex, sw.name);
             return (
               <button
@@ -166,14 +182,21 @@ export default function StepsAccordion({
                 type="button"
                 title={label}
                 aria-label={label}
-                onClick={() => handlePickSwatchForZone(sw)}
-                className={`w-6 h-6 rounded-full border transition hover:scale-110 ${
+                onClick={() => handlePickSwatchForZone(sw, zoneId)}
+                className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition ${
                   isSelected
-                    ? 'border-terracotta ring-2 ring-terracotta ring-offset-1 scale-105'
-                    : 'border-espresso/20'
+                    ? 'border-terracotta bg-white ring-1 ring-terracotta shadow-sm'
+                    : 'border-sand/80 bg-white/80 hover:border-terracotta/70 hover:bg-white'
                 }`}
-                style={{ background: sw.hex }}
-              />
+              >
+                <span
+                  className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: sw.hex }}
+                />
+                <span className="text-[9px] font-medium text-espresso truncate">
+                  {label}
+                </span>
+              </button>
             );
           })}
         </div>
@@ -645,7 +668,7 @@ export default function StepsAccordion({
                         {isHeartSingle
                           ? lang === 'zh-HK'
                             ? '點選左側以套用顏色；點選右側色票開啟色板'
-                            : 'Tap left to paint; tap swatch on right to open color picker'
+                            : 'Tap left to paint; tap swatch on right to pick a new color'
                           : getText(lang, 'groupedZonesDesc')}
                       </span>
                     </button>
@@ -723,7 +746,7 @@ export default function StepsAccordion({
                       <span className="block text-[9px] text-taupe">
                         {lang === 'zh-HK'
                           ? '點選左側套用顏色；點選右側色票開啟色板'
-                          : 'Tap left to paint; tap swatch on right to open color picker'}
+                          : 'Tap left to paint; tap swatch on right to pick a new color'}
                       </span>
                     </button>
                     <button
@@ -780,10 +803,15 @@ export default function StepsAccordion({
                       const zLabel = getLayerLabel(z.id, z.label);
                       const zoneHex =
                         z.id === 'middle' ? effectiveMiddleColor : state.zones[z.id];
+                      const isOpen = pickerZoneId === z.id;
                       return (
                         <div
                           key={z.id}
-                          className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition"
+                          className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border transition ${
+                            isOpen
+                              ? 'border-terracotta bg-terracotta-soft/35'
+                              : 'border-sand bg-porcelain/70 hover:border-terracotta'
+                          }`}
                         >
                           <button
                             type="button"
