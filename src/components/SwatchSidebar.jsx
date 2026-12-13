@@ -102,17 +102,6 @@ export default function SwatchSidebar({
         <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
           {getText(lang, 'swatchesTitle')}
         </span>
-        <label
-          title={getText(lang, 'customColorTitle')}
-          className="inline-flex items-center gap-1 cursor-pointer shrink-0"
-        >
-          <input
-            type="color"
-            value={activeColor || '#F7C8D6'}
-            onChange={(e) => onSelectSwatch?.(e.target.value)}
-            className="w-5 h-5 rounded border border-sand cursor-pointer p-0 bg-transparent"
-          />
-        </label>
       </div>
 
       <div className="p-2 space-y-3 overflow-y-auto">
