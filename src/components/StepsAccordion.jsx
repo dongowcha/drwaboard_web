@@ -38,6 +38,12 @@ function getSimpleSwatchName(lang, hex, fallbackName) {
   return parts[parts.length - 1] || '';
 }
 
+function getLabelWithFallback(lang, key, fallbackEn, fallbackZh) {
+  const val = getText(lang, key);
+  if (val && val !== key) return val;
+  return lang === 'zh-HK' ? fallbackZh : fallbackEn;
+}
+
 export default function StepsAccordion({
   state,
   setState,
@@ -166,40 +172,66 @@ export default function StepsAccordion({
       key: 'flower',
       enabled: Boolean(state.addons?.flower),
       priceText: flowerPriceLabel,
-      title: getText(lang, 'flowerAddonTitle'),
-      desc: getText(lang, 'flowerAddonDesc'),
+      title: getLabelWithFallback(lang, 'flowerAddonTitle', 'Fresh Flowers', '鮮花裝飾'),
+      desc: getLabelWithFallback(
+        lang,
+        'flowerAddonDesc',
+        'Single or double-tone floral arrangement',
+        '單色或雙色鮮花點綴'
+      ),
       isToggle: true,
     },
     {
       key: 'bow',
       enabled: Boolean(state.addons?.bow),
       priceText: '+HK$40',
-      title: getText(lang, 'bowAddonTitle'),
-      desc: getText(lang, 'bowAddonDesc'),
+      title: getLabelWithFallback(lang, 'bowAddonTitle', 'Satin Bow', '絲帶蝴蝶結'),
+      desc: getLabelWithFallback(
+        lang,
+        'bowAddonDesc',
+        'Front & side satin ribbon bows',
+        '正面及側邊緞帶蝴蝶結'
+      ),
       isToggle: true,
     },
     {
       key: 'alphabet',
       enabled: Boolean(state.addons?.alphabet),
-      priceText: getText(lang, 'perLetterPrice', 12),
-      title: getText(lang, 'alphabetAddonTitle'),
-      desc: getText(lang, 'alphabetAddonDesc'),
+      priceText:
+        getLabelWithFallback(lang, 'perLetterPrice', 'HK$12 / letter', '每字 HK$12'),
+      title: getLabelWithFallback(lang, 'alphabetAddonTitle', 'Alphabet Letters', '英文字母裝飾'),
+      desc: getLabelWithFallback(
+        lang,
+        'alphabetAddonDesc',
+        'Custom message letters on the board',
+        '蛋糕盤自訂字母文字'
+      ),
       isToggle: true,
     },
     {
       key: 'caramel',
       enabled: Boolean(state.addons?.caramel),
       priceText: '+HK$20',
-      title: getText(lang, 'caramelAddonTitle'),
-      desc: getText(lang, 'caramelAddonDesc'),
+      title: getLabelWithFallback(lang, 'caramelAddonTitle', 'Caramel', '焦糖'),
+      desc: getLabelWithFallback(
+        lang,
+        'caramelAddonDesc',
+        'Sweet caramel layer accent',
+        '香滑焦糖風味層次'
+      ),
       isToggle: true,
     },
     {
       key: 'ganache',
       enabled: Boolean(state.addons?.ganache),
       priceText: '+HK$20',
-      title: getText(lang, 'ganacheAddonTitle'),
-      desc: getText(lang, 'ganacheAddonDesc'),
+      title: getLabelWithFallback(lang, 'ganacheAddonTitle', 'Ganache', '朱古力甘納許'),
+      desc: getLabelWithFallback(
+        lang,
+        'ganacheAddonDesc',
+        'Rich chocolate ganache accent',
+        '濃郁朱古力甘納許風味'
+      ),
       isToggle: true,
     },
   ];
@@ -730,7 +762,7 @@ export default function StepsAccordion({
         >
           <div className="min-w-0">
             <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
-              {getText(lang, 'step5Title')}
+              {getLabelWithFallback(lang, 'step5Title', 'Add-ons', '附加選項')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
