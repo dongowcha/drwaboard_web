@@ -3,11 +3,14 @@
  * File path in Wix Editor / Wix Studio IDE:
  *   Service Plugins -> ecom-catalog -> custom-burnaway-cake -> custom-burnaway-cake.js
  *
+ * Pure JS (zero Wix runtime imports) so both Wix Studio SPI and Node unit
+ * tests can verify 100% HKD pricing parity.
+ *
  * Returns ONE sole custom-priced item for the Wix Cart — no Wix Stores catalog
  * products, variants, or add-on items required.
  */
 
-const BASE_PRICES = {
+export const BASE_PRICES = {
   round: { '4"': 518, '5"': 628, '6"': 738, '8"': 1228 },
   heart: { '6"': 698, '8"': 938 },
 };
@@ -20,12 +23,32 @@ const ALPHABET_LETTER_PRICE = 12;
 const CARAMEL_PRICE = 20;
 const GANACHE_PRICE = 20;
 
-function normalizeShape(rawShape) {
-  return rawShape === 'heart' ? 'heart' : 'round';
+const ORDER_REF_REGEX = /^BA-[A-Z0-9-]{4,36}$/i;
+
+function sanitizeOrderRef(raw, fallback = 'CUSTOM') {
+  const trimmed = String(raw || '').trim();
+  if (ORDER_REF_REGEX.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  const cleaned = trimmed.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  return cleaned || fallback;
 }
 
-function normalizeSize(shape, rawSize) {
-  const sizeTable = BASE_PRICES[shape];
+function sanitizeSummaryLine(raw) {
+  return String(raw || '')
+    .replace(/[\u0000-\u001F\u007F<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+}
+
+export function normalizeShape(rawShape) {
+  return String(rawShape || '').trim().toLowerCase() === 'heart' ? 'heart' : 'round';
+}
+
+export function normalizeSize(shape, rawSize) {
+  const safeShape = normalizeShape(shape);
+  const sizeTable = BASE_PRICES[safeShape];
   const cleaned = String(rawSize || '')
     .trim()
     .replace(/[″”"']/g, '');
@@ -36,31 +59,57 @@ function normalizeSize(shape, rawSize) {
   return '6"';
 }
 
-function computeVerifiedTotal(opts = {}) {
-  const shape = normalizeShape(opts.shape);
-  const size = normalizeSize(shape, opts.size);
+export function computeVerifiedTotal(opts = {}) {
+  const safeOpts = opts && typeof opts === 'object' ? opts : {};
+  const shape = normalizeShape(safeOpts.shape);
+  const size = normalizeSize(shape, safeOpts.size);
   const basePrice = BASE_PRICES[shape][size];
 
   let total = basePrice;
 
-  const extraColors = Math.max(0, Math.min(10, Math.floor(Number(opts.extraColors) || 0)));
+  const rawExtraColors = safeOpts.extraColors ?? safeOpts.extraColorCount ?? 0;
+  const extraColors = Math.max(0, Math.min(10, Math.floor(Number(rawExtraColors) || 0)));
   total += extraColors * EXTRA_COLOR_PRICE;
 
-  if (opts.flower === 'double') total += FLOWER_DOUBLE_PRICE;
-  else if (opts.flower === 'single') total += FLOWER_SINGLE_PRICE;
+  if (
+    safeOpts.flower === 'double' ||
+    (safeOpts.flower === true && safeOpts.flowerColorMode === 'double')
+  ) {
+    total += FLOWER_DOUBLE_PRICE;
+  } else if (safeOpts.flower === 'single' || safeOpts.flower === true) {
+    total += FLOWER_SINGLE_PRICE;
+  }
 
-  if (opts.bow === '1' || opts.bow === true) total += BOW_PRICE;
+  if (safeOpts.bow === '1' || safeOpts.bow === true || safeOpts.bow === 1 || safeOpts.bow === 'true') {
+    total += BOW_PRICE;
+  }
 
-  const alphaQty = Math.max(0, Math.min(24, Math.floor(Number(opts.alphaQty) || 0)));
+  const rawAlphaQty = safeOpts.alphaQty ?? safeOpts.alphabetLetters ?? 0;
+  const alphaQty = Math.max(0, Math.min(24, Math.floor(Number(rawAlphaQty) || 0)));
   total += alphaQty * ALPHABET_LETTER_PRICE;
 
-  if (opts.caramel === '1' || opts.caramel === true) total += CARAMEL_PRICE;
-  if (opts.ganache === '1' || opts.ganache === true) total += GANACHE_PRICE;
+  if (
+    safeOpts.caramel === '1' ||
+    safeOpts.caramel === true ||
+    safeOpts.caramel === 1 ||
+    safeOpts.caramel === 'true'
+  ) {
+    total += CARAMEL_PRICE;
+  }
+  if (
+    safeOpts.ganache === '1' ||
+    safeOpts.ganache === true ||
+    safeOpts.ganache === 1 ||
+    safeOpts.ganache === 'true'
+  ) {
+    total += GANACHE_PRICE;
+  }
 
   return { shape, size, total };
 }
 
 export const getCatalogItems = async (options, context) => {
+  void context;
   const catalogReferences = options?.catalogReferences || [];
 
   const catalogItems = catalogReferences
@@ -72,7 +121,22 @@ export const getCatalogItems = async (options, context) => {
       const opts = catalogRef.options || {};
       const { shape, size, total: verifiedTotal } = computeVerifiedTotal(opts);
       const shapeLabel = shape === 'heart' ? 'Heart' : 'Round';
-      const orderRef = String(opts.orderRef || catalogRef.catalogItemId || 'CUSTOM');
+      const orderRef = sanitizeOrderRef(opts.orderRef || catalogRef.catalogItemId, 'CUSTOM');
+      const safeSummary = sanitizeSummaryLine(opts.summary);
+
+      const descriptionLines = [
+        {
+          name: { original: 'Order Ref' },
+          plainText: { original: orderRef },
+        },
+      ];
+
+      if (safeSummary) {
+        descriptionLines.push({
+          name: { original: 'Summary' },
+          plainText: { original: safeSummary },
+        });
+      }
 
       console.info('[custom-burnaway-cake] getCatalogItems resolved', {
         appId: catalogRef.appId,
@@ -98,12 +162,7 @@ export const getCatalogItems = async (options, context) => {
             sku: orderRef.slice(0, 40),
             shippable: true,
           },
-          descriptionLines: [
-            {
-              name: { original: 'Order Ref' },
-              plainText: { original: orderRef },
-            },
-          ],
+          descriptionLines,
         },
       };
     })

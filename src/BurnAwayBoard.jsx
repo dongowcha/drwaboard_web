@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { Check, ExternalLink, RefreshCw, Share2, ShoppingCart, X } from 'lucide-react';
 import {
   ALLOWED_ZONE_IDS,
   FONT_LINK_HREF,
@@ -25,9 +25,23 @@ import {
   ordinalSuffix,
 } from './utils/colorAndFormat.js';
 import { buildWhatsAppSummary, exportPngSpec } from './utils/exportHelpers.js';
+import {
+  getPreferredParentOrigin,
+  isTrustedWixOrigin,
+  sanitizeImageDataUrl,
+  sanitizeOrderRef,
+  validateUploadedImageFile,
+} from './utils/security.js';
+import { decodeDesignFromShareParam } from './utils/shareHelpers.js';
 import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping.jsx';
-import { buildWixCartHandoffUrl, WIX_STORE_URL } from './utils/wixHandoff.js';
+import {
+  buildCartBridgePayload,
+  computeDesignFingerprint,
+  generateOrderRef,
+  WIX_STORE_URL,
+} from './utils/wixHandoff.js';
 import CakeViewer from './components/CakeViewer.jsx';
+import SharePreviewModal from './components/SharePreviewModal.jsx';
 import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
 import SwatchSidebar from './components/SwatchSidebar.jsx';
@@ -47,11 +61,23 @@ export default function BurnAwayBoard() {
   const [lang, setLang] = useState('en');
   const [toasts, setToasts] = useState([]);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [cartSuccess, setCartSuccess] = useState(false);
+  const [cartFallback, setCartFallback] = useState(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [activeStep, setActiveStep] = useState(1);
 
   const cartTimeoutRef = useRef(null);
+  const addedResetTimerRef = useRef(null);
+  const readyPingTimersRef = useRef([]);
   const parentBridgeReadyRef = useRef(false);
+  const parentOriginRef = useRef(null);
+  const addingLockRef = useRef(false);
+  const bridgeAckReceivedRef = useRef(false);
+  const activeOrderRefRef = useRef(null);
+  const lastDesignFingerprintRef = useRef('');
+  const lastPendingPayloadRef = useRef(null);
+  const lastLoadedShareParamRef = useRef('');
   const canvasRef = useRef(null);
   const strokesRef = useRef([]);
 
@@ -137,14 +163,18 @@ export default function BurnAwayBoard() {
     [state, isRoundB, isHeartSingle, effectiveZones]
   );
 
-  const tintedColors = useMemo(() => getDistinctTintedColors(effectiveZones), [effectiveZones]);
+  const excludeSwags = Boolean(state.addons?.noSideSwag);
+  const tintedColors = useMemo(
+    () => getDistinctTintedColors(effectiveZones, { excludeSwags }),
+    [effectiveZones, excludeSwags]
+  );
   const extraColorCount = isMultiColorPaidMode ? Math.max(0, tintedColors.length - 1) : 0;
   const extraColorCost = extraColorCount * STYLE_A_EXTRA_COLOR_PRICE;
   const isMultiColor = useMemo(() => {
     if (isSingleColorMode || isRoundB) return false;
     if (isMultiColorPaidMode) return true;
-    return isMultiColorZones(effectiveZones);
-  }, [isSingleColorMode, isRoundB, isMultiColorPaidMode, effectiveZones]);
+    return isMultiColorZones(effectiveZones, { excludeSwags });
+  }, [isSingleColorMode, isRoundB, isMultiColorPaidMode, effectiveZones, excludeSwags]);
 
   const pricing = useMemo(
     () => calculateCakePricing(renderState, extraColorCount, extraColorCost, tintedColors, lang),
@@ -159,6 +189,33 @@ export default function BurnAwayBoard() {
     }, 2600);
   }, []);
 
+  const applySharedDesignParam = useCallback((rawParam) => {
+    const param = typeof rawParam === 'string' ? rawParam.trim() : '';
+    if (!param || param === lastLoadedShareParamRef.current) return false;
+    const decoded = decodeDesignFromShareParam(param);
+    if (!decoded) return false;
+    lastLoadedShareParamRef.current = param;
+    if (decoded.lang) {
+      setLang(decoded.lang);
+    }
+    setState((prev) => ({
+      ...prev,
+      ...decoded.statePatch,
+    }));
+    activeOrderRefRef.current = null;
+    lastDesignFingerprintRef.current = '';
+    return true;
+  }, []);
+
+  const clearReadyPingTimers = useCallback(() => {
+    if (readyPingTimersRef.current.length > 0) {
+      for (const timerId of readyPingTimersRef.current) {
+        clearTimeout(timerId);
+      }
+      readyPingTimersRef.current = [];
+    }
+  }, []);
+
   useEffect(() => {
     const linkId = 'burnaway-google-fonts';
     if (!document.getElementById(linkId)) {
@@ -171,18 +228,53 @@ export default function BurnAwayBoard() {
   }, []);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sharedParam = params.get('d');
+      if (sharedParam) {
+        applySharedDesignParam(sharedParam);
+      }
+    } catch {
+      // Ignore malformed query strings
+    }
+  }, [applySharedDesignParam]);
+
+  useEffect(() => {
     document.documentElement.lang =
       lang === 'zh-HK' ? 'zh-Hant-HK' : lang === 'zh-CN' ? 'zh-Hans-CN' : 'en';
   }, [lang]);
 
   useEffect(() => {
-    if (window.parent !== window) {
-      window.parent.postMessage({ type: 'TWENTYNINE_BOARD_READY' }, '*');
-    }
-    if (window.top && window.top !== window.parent) {
-      window.top.postMessage({ type: 'TWENTYNINE_BOARD_READY' }, '*');
-    }
-  }, []);
+    if (window.parent === window) return undefined;
+
+    const sendReadyPing = () => {
+      if (parentBridgeReadyRef.current) return;
+      const msg = { type: 'TWENTYNINE_BOARD_READY', version: 2 };
+      const preferred = parentOriginRef.current || getPreferredParentOrigin();
+      try {
+        window.parent.postMessage(msg, preferred);
+      } catch {
+        // Ignore targetOrigin mismatch
+      }
+      // If referrer was stripped, emit one non-sensitive discovery ping to '*'
+      if (!parentOriginRef.current && typeof document !== 'undefined' && !document.referrer) {
+        try {
+          window.parent.postMessage(msg, '*');
+        } catch {
+          // Ignore discovery ping errors
+        }
+      }
+    };
+
+    sendReadyPing();
+    const t400 = setTimeout(sendReadyPing, 400);
+    const t1200 = setTimeout(sendReadyPing, 1200);
+    readyPingTimersRef.current = [t400, t1200];
+
+    return () => {
+      clearReadyPingTimers();
+    };
+  }, [clearReadyPingTimers]);
 
   useEffect(() => {
     const onPageShow = (event) => {
@@ -191,6 +283,7 @@ export default function BurnAwayBoard() {
           clearTimeout(cartTimeoutRef.current);
           cartTimeoutRef.current = null;
         }
+        addingLockRef.current = false;
         setIsAddingToCart(false);
       }
     };
@@ -200,40 +293,139 @@ export default function BurnAwayBoard() {
   }, []);
 
   useEffect(() => {
+    if (!cartFallback) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCartFallback(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cartFallback]);
+
+  useEffect(() => {
     const onWixMessage = (event) => {
+      if (!isTrustedWixOrigin(event.origin)) return;
+
       const data = event.data;
-      if (!data) return;
+      if (!data || typeof data !== 'object') return;
 
       if (data.type === 'TWENTYNINE_WIX_BRIDGE_READY') {
         parentBridgeReadyRef.current = true;
+        parentOriginRef.current = event.origin;
+        clearReadyPingTimers();
+        return;
+      }
+
+      if (data.type === 'TWENTYNINE_LOAD_SHARED_DESIGN') {
+        parentBridgeReadyRef.current = true;
+        parentOriginRef.current = event.origin;
+        applySharedDesignParam(data.d);
+        return;
+      }
+
+      if (data.type === 'TWENTYNINE_ADD_CUSTOM_CAKE_ACK') {
+        const incomingOrderRef = sanitizeOrderRef(data.orderRef);
+        if (
+          incomingOrderRef &&
+          activeOrderRefRef.current &&
+          incomingOrderRef !== activeOrderRefRef.current
+        ) {
+          return;
+        }
+
+        parentBridgeReadyRef.current = true;
+        parentOriginRef.current = event.origin;
+        bridgeAckReceivedRef.current = true;
+        clearReadyPingTimers();
+
+        if (cartTimeoutRef.current) {
+          clearTimeout(cartTimeoutRef.current);
+          cartTimeoutRef.current = null;
+        }
+
+        cartTimeoutRef.current = setTimeout(() => {
+          cartTimeoutRef.current = null;
+          addingLockRef.current = false;
+          setIsAddingToCart(false);
+          pushToast(getText(lang, 'toastWixTimeout'));
+          if (lastPendingPayloadRef.current) {
+            setCartFallback({
+              handoffUrl: lastPendingPayloadRef.current.handoffUrl,
+              orderRef: lastPendingPayloadRef.current.orderRef,
+              reason: 'timeout',
+            });
+          }
+        }, 15000);
         return;
       }
 
       if (data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return;
 
+      const incomingOrderRef = sanitizeOrderRef(data.orderRef);
+      if (
+        incomingOrderRef &&
+        activeOrderRefRef.current &&
+        incomingOrderRef !== activeOrderRefRef.current
+      ) {
+        return;
+      }
+
       parentBridgeReadyRef.current = true;
+      parentOriginRef.current = event.origin;
+      clearReadyPingTimers();
+
       if (cartTimeoutRef.current) {
         clearTimeout(cartTimeoutRef.current);
         cartTimeoutRef.current = null;
       }
+
+      addingLockRef.current = false;
       setIsAddingToCart(false);
 
       if (data.ok) {
-        pushToast(getText(lang, 'toastWixAdded'));
+        activeOrderRefRef.current = null;
+        lastDesignFingerprintRef.current = '';
+        lastPendingPayloadRef.current = null;
+        setCartFallback(null);
+        setCartSuccess(true);
+        if (addedResetTimerRef.current) {
+          clearTimeout(addedResetTimerRef.current);
+        }
+        addedResetTimerRef.current = setTimeout(() => {
+          addedResetTimerRef.current = null;
+          setCartSuccess(false);
+        }, 2500);
+        pushToast(
+          data.duplicate ? getText(lang, 'toastCartAlreadyAdded') : getText(lang, 'toastWixAdded')
+        );
       } else {
         pushToast(data.error || getText(lang, 'toastWixFailed'));
+        if (lastPendingPayloadRef.current) {
+          setCartFallback({
+            handoffUrl: lastPendingPayloadRef.current.handoffUrl,
+            orderRef: lastPendingPayloadRef.current.orderRef,
+            reason: 'error',
+          });
+        }
       }
     };
 
     window.addEventListener('message', onWixMessage);
     return () => {
       window.removeEventListener('message', onWixMessage);
+      clearReadyPingTimers();
       if (cartTimeoutRef.current) {
         clearTimeout(cartTimeoutRef.current);
         cartTimeoutRef.current = null;
       }
+      if (addedResetTimerRef.current) {
+        clearTimeout(addedResetTimerRef.current);
+        addedResetTimerRef.current = null;
+      }
     };
-  }, [lang, pushToast]);
+  }, [lang, pushToast, applySharedDesignParam, clearReadyPingTimers]);
 
   const shapeTitle =
     state.shape === 'heart' ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle');
@@ -707,14 +899,28 @@ export default function BurnAwayBoard() {
 
   const handlePhotoUpload = (target, file) => {
     if (!file) return;
+    const validation = validateUploadedImageFile(file);
+    if (!validation.ok) {
+      pushToast(
+        validation.reason === 'too_large'
+          ? getText(lang, 'toastPhotoTooLarge')
+          : getText(lang, 'toastPhotoInvalidType')
+      );
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = String(reader.result || '');
+      const safeDataUrl = sanitizeImageDataUrl(String(reader.result || ''));
+      if (!safeDataUrl) {
+        pushToast(getText(lang, 'toastPhotoInvalidType'));
+        return;
+      }
       if (target === 'top') {
-        setState((prev) => ({ ...prev, topImage: dataUrl, topImageName: file.name }));
+        setState((prev) => ({ ...prev, topImage: safeDataUrl, topImageName: file.name }));
         pushToast(getText(lang, 'toastWaferLoaded'));
       } else {
-        setState((prev) => ({ ...prev, revealImage: dataUrl, revealImageName: file.name }));
+        setState((prev) => ({ ...prev, revealImage: safeDataUrl, revealImageName: file.name }));
         pushToast(getText(lang, 'toastRevealLoaded'));
       }
     };
@@ -726,7 +932,17 @@ export default function BurnAwayBoard() {
       clearTimeout(cartTimeoutRef.current);
       cartTimeoutRef.current = null;
     }
+    if (addedResetTimerRef.current) {
+      clearTimeout(addedResetTimerRef.current);
+      addedResetTimerRef.current = null;
+    }
+    addingLockRef.current = false;
+    activeOrderRefRef.current = null;
+    lastDesignFingerprintRef.current = '';
+    lastPendingPayloadRef.current = null;
     setIsAddingToCart(false);
+    setCartSuccess(false);
+    setCartFallback(null);
     setActiveStep(1);
     setState(createDefaultState());
     setResetSignal((n) => n + 1);
@@ -846,11 +1062,8 @@ export default function BurnAwayBoard() {
     pushToast,
   ]);
 
-  void handleCopySpec;
-  void handleDownloadPng;
-
   const handleAddToWixCart = useCallback(() => {
-    if (isAddingToCart) return;
+    if (addingLockRef.current || isAddingToCart) return;
 
     const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
 
@@ -864,6 +1077,24 @@ export default function BurnAwayBoard() {
       flavour: flavourDisplayName,
       pipingStyle: styleLabel,
       extraColorCount,
+      zones: effectiveZones,
+      topDesign: {
+        mode: state.topMode,
+        noBurnawayLayer: Boolean(state.addons?.noBurnawayLayer),
+        calendar: state.topMode === 'calendar' ? state.calendar : null,
+        message: state.topMode === 'message' ? state.topMsg : null,
+        hasPhoto: Boolean(state.topImage),
+        fileName: state.topImageName || '',
+        summary: topLayerSummary,
+      },
+      revealDesign: {
+        mode: state.revealMode,
+        message: state.revealMode === 'message' ? state.revealMsg : null,
+        hasPhoto: Boolean(state.revealImage),
+        fileName: state.revealImageName || '',
+      },
+      topImageName: state.topImageName || '',
+      revealImageName: state.revealImageName || '',
       addons: {
         noSideSwag: Boolean(state.addons?.noSideSwag),
         noBurnawayLayer: Boolean(state.addons?.noBurnawayLayer),
@@ -901,7 +1132,7 @@ export default function BurnAwayBoard() {
               ? `Body, Middle Piping & Upper Swag ${getLocalizedColorName(lang, WHITE_HEX)} / Crown, Rim, Border & Lower Swag ${getLocalizedColorName(lang, state.zones.crown)}`
               : isHeart
                 ? `Base, Middle & Upper Swag ${getLocalizedColorName(lang, effectiveMiddleColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)}`
-                : `Base ${getLocalizedColorName(lang, effectiveBaseColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Middle ${getLocalizedColorName(lang, effectiveMiddleColor)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)} / Swags ${getLocalizedColorName(lang, effectiveSwagColor)}`,
+                : `Base ${getLocalizedColorName(lang, effectiveBaseColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Middle ${getLocalizedColorName(lang, effectiveMiddleColor)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)} / Swags ${state.addons?.noSideSwag ? getText(lang, 'noSideSwagLabel') : getLocalizedColorName(lang, effectiveSwagColor)}`,
         },
         {
           label: getText(lang, 'wixAddons'),
@@ -910,56 +1141,65 @@ export default function BurnAwayBoard() {
       ],
     };
 
-    const handoffUrl = buildWixCartHandoffUrl(spec, lang);
+    const fingerprint = computeDesignFingerprint(spec);
+    const orderRef =
+      activeOrderRefRef.current && lastDesignFingerprintRef.current === fingerprint
+        ? activeOrderRefRef.current
+        : generateOrderRef();
 
-    // Option 2 (Standalone subdomain on Vercel): redirect straight to Wix cart handoff page
+    activeOrderRefRef.current = orderRef;
+    lastDesignFingerprintRef.current = fingerprint;
+
+    const payload = buildCartBridgePayload({ ...spec, orderRef }, lang);
+    lastPendingPayloadRef.current = payload;
+
+    // Standalone subdomain on Vercel: navigate directly to Wix cart handoff page
     if (window.parent === window) {
+      addingLockRef.current = true;
       setIsAddingToCart(true);
+      setCartFallback(null);
       pushToast(getText(lang, 'toastWixFallback'));
-      window.location.href = handoffUrl;
+      window.location.assign(payload.handoffUrl);
       return;
     }
 
-    // Option 1 (Embedded inside Wix iframe): send spec + handoffUrl over postMessage
-    const payload = {
-      type: 'TWENTYNINE_ADD_CUSTOM_CAKE',
-      spec,
-      handoffUrl,
-    };
-
+    // Embedded inside Wix iframe (/burnawayboard): post v2 payload to window.parent ONLY
+    addingLockRef.current = true;
+    bridgeAckReceivedRef.current = false;
     setIsAddingToCart(true);
-    window.parent.postMessage(payload, '*');
-    if (window.top && window.top !== window.parent) {
-      window.top.postMessage(payload, '*');
-    }
+    setCartFallback(null);
+
+    const targetOrigin = parentOriginRef.current || getPreferredParentOrigin();
+    window.parent.postMessage(payload, targetOrigin);
     pushToast(getText(lang, 'toastWixSending'));
 
     if (cartTimeoutRef.current) clearTimeout(cartTimeoutRef.current);
+
     if (parentBridgeReadyRef.current) {
       cartTimeoutRef.current = setTimeout(() => {
+        cartTimeoutRef.current = null;
+        addingLockRef.current = false;
         setIsAddingToCart(false);
         pushToast(getText(lang, 'toastWixTimeout'));
-      }, 12000);
+        setCartFallback({
+          handoffUrl: payload.handoffUrl,
+          orderRef,
+          reason: 'timeout',
+        });
+      }, 15000);
     } else {
-      // Fallback when embedded in a Wix HTML iframe without an active Velo postMessage listener:
-      // redirect to the /add-custom-cake handoff page after a short grace period.
+      // Never auto-navigate inside an iframe: open accessible user-gesture fallback dialog
       cartTimeoutRef.current = setTimeout(() => {
-        pushToast(getText(lang, 'toastWixFallback'));
-        try {
-          if (window.top) {
-            window.top.location.href = handoffUrl;
-            return;
-          }
-        } catch {
-          // Cross-origin iframe blocked top navigation; fall back to iframe/new-tab navigation
-        }
-        try {
-          window.location.href = handoffUrl;
-        } catch {
-          setIsAddingToCart(false);
-          pushToast(getText(lang, 'toastWixTimeout'));
-        }
-      }, 1500);
+        cartTimeoutRef.current = null;
+        if (bridgeAckReceivedRef.current) return;
+        addingLockRef.current = false;
+        setIsAddingToCart(false);
+        setCartFallback({
+          handoffUrl: payload.handoffUrl,
+          orderRef,
+          reason: 'no_bridge',
+        });
+      }, 3500);
     }
   }, [
     isAddingToCart,
@@ -972,6 +1212,15 @@ export default function BurnAwayBoard() {
     isRoundB,
     state.size,
     state.shape,
+    state.topMode,
+    state.calendar,
+    state.topMsg,
+    state.topImage,
+    state.topImageName,
+    state.revealMode,
+    state.revealMsg,
+    state.revealImage,
+    state.revealImageName,
     state.addons.noSideSwag,
     state.addons.noBurnawayLayer,
     state.addons.flower,
@@ -986,6 +1235,7 @@ export default function BurnAwayBoard() {
     state.addons.caramel,
     state.addons.ganache,
     state.zones.crown,
+    effectiveZones,
     pricing.total,
     pricing.letterCount,
     pricing.addonLabels,
@@ -1068,6 +1318,7 @@ export default function BurnAwayBoard() {
             sideSvgInner={sideSvgInner}
             onPaintZone={paintZone}
             onSelectSwatch={selectSwatch}
+            onOpenShare={() => setShareModalOpen(true)}
             canvasRef={canvasRef}
             strokesRef={strokesRef}
             resetSignal={resetSignal}
@@ -1137,20 +1388,135 @@ export default function BurnAwayBoard() {
           <div className="flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
+              onClick={() => setShareModalOpen(true)}
+              title={getText(lang, 'shareDesignTitle')}
+              aria-label={getText(lang, 'shareDesignTitle')}
+              className="touch-manipulation min-h-[42px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+            >
+              <Share2 className="w-4 h-4 text-terracotta shrink-0" />
+              <span>{getText(lang, 'shareBtn')}</span>
+            </button>
+
+            <button
+              type="button"
               disabled={isAddingToCart}
               onClick={handleAddToWixCart}
-              className="touch-manipulation min-h-[42px] inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-espresso hover:bg-terracotta active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait"
+              className={`touch-manipulation min-h-[42px] inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 ${
+                cartSuccess
+                  ? 'bg-emerald-700 hover:bg-emerald-800'
+                  : 'bg-espresso hover:bg-terracotta'
+              }`}
             >
-              <ShoppingCart className="w-4 h-4 shrink-0" />
+              {cartSuccess ? (
+                <Check className="w-4 h-4 shrink-0" />
+              ) : (
+                <ShoppingCart className="w-4 h-4 shrink-0" />
+              )}
               <span>
                 {isAddingToCart
                   ? getText(lang, 'addingToCartBtn')
-                  : getText(lang, 'addToCartBtn')}
+                  : cartSuccess
+                    ? getText(lang, 'cartAddedBtn')
+                    : getText(lang, 'addToCartBtn')}
               </span>
             </button>
           </div>
         </div>
       </footer>
+
+      <SharePreviewModal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        state={renderState}
+        pricing={pricing}
+        shapeTitle={shapeTitle}
+        styleLabel={styleLabel}
+        activeFlavour={activeFlavour}
+        topSvgInner={topSvgInner}
+        sideSvgInner={sideSvgInner}
+        sketchCanvas={canvasRef.current}
+        strokes={strokesRef.current}
+        onDownloadFullSpec={handleDownloadPng}
+        onCopyFullSpec={handleCopySpec}
+        onToast={pushToast}
+        lang={lang}
+      />
+
+      {cartFallback && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cart-fallback-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCartFallback(null);
+          }}
+          className="fixed inset-0 z-50 bg-espresso/55 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-porcelain border border-sand rounded-3xl shadow-card p-5 sm:p-6 text-espresso space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="cart-fallback-title"
+                  className="font-serif text-lg sm:text-xl font-bold text-espresso leading-tight"
+                >
+                  {getText(lang, 'cartFallbackTitle')}
+                </h2>
+                <p className="mt-1 font-mono text-xs text-taupe">
+                  {getText(lang, 'cartOrderRefLabel')}:{' '}
+                  <span className="font-semibold text-espresso">{cartFallback.orderRef}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartFallback(null)}
+                aria-label={getText(lang, 'closeBtn')}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-taupe leading-relaxed">
+              {getText(lang, 'cartFallbackDesc')}
+            </p>
+
+            <div className="space-y-2.5 pt-1">
+              <a
+                href={cartFallback.handoffUrl}
+                target="_top"
+                onClick={() => setCartFallback(null)}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              >
+                <ShoppingCart className="w-4 h-4 shrink-0" />
+                <span>{getText(lang, 'cartOpenTopBtn')}</span>
+              </a>
+
+              <a
+                href={cartFallback.handoffUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setCartFallback(null)}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              >
+                <ExternalLink className="w-4 h-4 text-terracotta shrink-0" />
+                <span>{getText(lang, 'cartOpenNewTabBtn')}</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCartFallback(null);
+                  handleAddToWixCart();
+                }}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-sand bg-cream/70 hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              >
+                <RefreshCw className="w-4 h-4 text-terracotta shrink-0" />
+                <span>{getText(lang, 'cartRetryBtn')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (

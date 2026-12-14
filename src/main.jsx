@@ -40,8 +40,17 @@ class ErrorBoundary extends React.Component {
 
 window.addEventListener('error', (e) => {
   const root = document.getElementById('root');
-  if (root && !root.innerHTML.trim()) {
-    root.innerHTML = `<pre style="padding:20px;color:#991b1b;background:#fef2f2;white-space:pre-wrap;font-family:monospace;">Runtime Error: ${e.message}\n${e.filename}:${e.lineno}</pre>`;
+  if (root && !root.firstElementChild && !root.textContent.trim()) {
+    const pre = document.createElement('pre');
+    pre.style.padding = '20px';
+    pre.style.color = '#991b1b';
+    pre.style.background = '#fef2f2';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.fontFamily = 'monospace';
+    const message = e?.message || 'Unknown runtime error';
+    const location = e?.filename ? `\n${e.filename}:${e.lineno ?? 0}` : '';
+    pre.textContent = `Runtime Error: ${message}${location}`;
+    root.replaceChildren(pre);
   }
 });
 

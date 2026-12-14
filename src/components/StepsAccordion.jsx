@@ -186,17 +186,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 1}
           onClick={() => toggleStep(1)}
-          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 1 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
               {getText(lang, 'step1Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="font-mono text-[11px] font-semibold text-terracotta">
+            <span className="font-mono text-[10.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
               {step1SummaryBadge}
             </span>
             <ChevronDown
@@ -213,7 +213,7 @@ export default function StepsAccordion({
               <button
                 type="button"
                 onClick={() => onShapeChange('round')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl font-semibold text-xs transition ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl font-semibold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   state.shape === 'round'
                     ? 'border-2 border-terracotta bg-terracotta-soft/60 text-espresso'
                     : 'border border-sand bg-porcelain hover:border-terracotta/60 text-espresso'
@@ -225,7 +225,7 @@ export default function StepsAccordion({
               <button
                 type="button"
                 onClick={() => onShapeChange('heart')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl font-semibold text-xs transition ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl font-semibold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   state.shape === 'heart'
                     ? 'border-2 border-terracotta bg-terracotta-soft/60 text-espresso'
                     : 'border border-sand bg-porcelain hover:border-terracotta/60 text-espresso'
@@ -244,7 +244,7 @@ export default function StepsAccordion({
                     key={s.id}
                     type="button"
                     onClick={() => setState((prev) => ({ ...prev, size: s.id }))}
-                    className={`text-left p-2 rounded-xl transition ${
+                    className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                       active
                         ? 'border-2 border-terracotta bg-terracotta-soft/55'
                         : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -273,17 +273,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 2}
           onClick={() => toggleStep(2)}
-          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 2 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
               {getText(lang, 'step2Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] font-semibold text-taupe truncate max-w-[120px]">
+            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
               {step2SummaryBadge}
             </span>
             <ChevronDown
@@ -305,7 +305,7 @@ export default function StepsAccordion({
                   key={f.id}
                   type="button"
                   onClick={() => setState((prev) => ({ ...prev, flavour: f.id }))}
-                  className={`w-full text-left p-2.5 rounded-xl transition ${
+                  className={`w-full text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                     active
                       ? 'border-2 border-terracotta bg-terracotta-soft/55'
                       : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -337,17 +337,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 3}
           onClick={() => toggleStep(3)}
-          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 3 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
               {getText(lang, 'step3Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] font-semibold text-taupe truncate max-w-[130px]">
+            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
               {step3SummaryBadge}
             </span>
             <ChevronDown
@@ -390,7 +390,7 @@ export default function StepsAccordion({
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('single')}
-                      className={`text-left p-2.5 rounded-xl transition ${
+                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         isHeartSingle
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -412,7 +412,7 @@ export default function StepsAccordion({
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('multi')}
-                      className={`text-left p-2.5 rounded-xl transition ${
+                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         isHeartMulti
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -482,7 +482,7 @@ export default function StepsAccordion({
                       key={st.id}
                       type="button"
                       onClick={() => onPipingPreset(st.id)}
-                      className={`text-left p-2.5 rounded-xl transition ${
+                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         state.pipingStyle === st.id
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -511,7 +511,7 @@ export default function StepsAccordion({
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('single')}
-                        className={`text-left p-2.5 rounded-xl transition ${
+                        className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                           isStyleASingle
                             ? 'border-2 border-terracotta bg-terracotta-soft/55'
                             : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -533,7 +533,7 @@ export default function StepsAccordion({
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('multi')}
-                        className={`text-left p-2.5 rounded-xl transition ${
+                        className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                           isStyleAMulti
                             ? 'border-2 border-terracotta bg-terracotta-soft/55'
                             : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -589,7 +589,7 @@ export default function StepsAccordion({
 
             {/* No side swag checkbox */}
             <div className="pt-2.5 border-t border-sand/80">
-              <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
+              <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta">
                 <span className="text-xs font-semibold text-espresso">
                   {getText(lang, 'noSideSwagLabel')}
                 </span>
@@ -597,7 +597,7 @@ export default function StepsAccordion({
                   type="checkbox"
                   checked={noSideSwag}
                   onChange={(e) => handleToggleNoSideSwag(e.target.checked)}
-                  className="w-4 h-4 rounded accent-terracotta"
+                  className="w-4 h-4 rounded accent-terracotta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 />
               </label>
             </div>
@@ -611,17 +611,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 4}
           onClick={() => toggleStep(4)}
-          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 4 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
               {getText(lang, 'step4Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] font-semibold text-taupe truncate max-w-[110px]">
+            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[108px]">
               {step4SummaryBadge}
             </span>
             <ChevronDown
@@ -634,7 +634,7 @@ export default function StepsAccordion({
 
         {activeStep === 4 && (
           <div className="p-3.5 space-y-2.5">
-            <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition">
+            <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta">
               <span className="text-xs font-semibold text-espresso">
                 {getText(lang, 'noBurnawayLayerLabel')}
               </span>
@@ -642,7 +642,7 @@ export default function StepsAccordion({
                 type="checkbox"
                 checked={noBurnawayLayer}
                 onChange={(e) => handleToggleNoBurnawayLayer(e.target.checked)}
-                className="w-4 h-4 rounded accent-terracotta"
+                className="w-4 h-4 rounded accent-terracotta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               />
             </label>
 
@@ -651,7 +651,7 @@ export default function StepsAccordion({
                 type="button"
                 disabled={noBurnawayLayer}
                 onClick={() => handleSelectStep4Layer('top')}
-                className={`text-left p-2.5 rounded-xl transition ${
+                className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   noBurnawayLayer
                     ? 'border border-sand bg-porcelain/60 opacity-45 cursor-not-allowed'
                     : activeLayerTab === 'top'
@@ -670,7 +670,7 @@ export default function StepsAccordion({
               <button
                 type="button"
                 onClick={() => handleSelectStep4Layer('reveal')}
-                className={`text-left p-2.5 rounded-xl transition ${
+                className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   activeLayerTab === 'reveal'
                     ? 'border-2 border-terracotta bg-terracotta-soft/55'
                     : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -694,17 +694,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 5}
           onClick={() => toggleStep(5)}
-          className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 5 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
-          <div className="min-w-0">
-            <h2 className="font-serif text-sm sm:text-base font-bold text-espresso truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
               {getText(lang, 'step5Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="font-mono text-[11px] font-semibold text-terracotta">
+            <span className="font-mono text-[10.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
               {step5SummaryBadge}
             </span>
             <ChevronDown
@@ -720,7 +720,7 @@ export default function StepsAccordion({
             {addonCards.map((item) => (
               <label
                 key={item.key}
-                className={`flex items-start gap-2.5 w-full text-left p-2.5 rounded-xl cursor-pointer transition ${
+                className={`flex items-start gap-2.5 w-full text-left p-2.5 rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta ${
                   item.enabled
                     ? 'border-2 border-terracotta bg-terracotta-soft/55'
                     : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -730,7 +730,7 @@ export default function StepsAccordion({
                   type="checkbox"
                   checked={item.enabled}
                   onChange={(e) => handleToggleAddon(item.key, e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded accent-terracotta shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded accent-terracotta shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">

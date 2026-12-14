@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Hand, Lock, ZoomIn } from 'lucide-react';
+import { Hand, Lock, Share2, ZoomIn } from 'lucide-react';
 import {
   ALLOWED_ZONE_IDS,
   BUTTERCREAM_PALETTE,
@@ -32,6 +32,7 @@ export default function CakeViewer({
   sideSvgInner,
   onPaintZone,
   onSelectSwatch,
+  onOpenShare,
   canvasRef,
   strokesRef,
   resetSignal,
@@ -321,7 +322,7 @@ export default function CakeViewer({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <div className="hidden sm:flex items-center gap-1">
             <span className="text-[10px] text-taupe">{getText(lang, 'viewerPaintLabel')}</span>
             {state.activeColor ? (
@@ -351,7 +352,7 @@ export default function CakeViewer({
                 key={v.id}
                 type="button"
                 onClick={() => setState((prev) => ({ ...prev, viewMode: v.id }))}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition ${
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
                   state.viewMode === v.id
                     ? 'bg-espresso text-white shadow-sm'
                     : 'text-taupe hover:text-espresso hover:bg-cream'
@@ -361,6 +362,35 @@ export default function CakeViewer({
               </button>
             ))}
           </div>
+
+          {onOpenShare && (
+            <button
+              type="button"
+              onClick={onOpenShare}
+              title={
+                getText(lang, 'shareDesignTitle') ||
+                (lang === 'zh-HK'
+                  ? '分享或儲存蛋糕預覽圖'
+                  : lang === 'zh-CN'
+                    ? '分享或保存蛋糕预览图'
+                    : 'Share or save cake preview')
+              }
+              aria-label={
+                getText(lang, 'shareDesignTitle') ||
+                (lang === 'zh-HK'
+                  ? '分享或儲存蛋糕預覽圖'
+                  : lang === 'zh-CN'
+                    ? '分享或保存蛋糕预览图'
+                    : 'Share or save cake preview')
+              }
+              className="inline-flex items-center justify-center gap-1 min-h-[28px] px-2 sm:px-2.5 py-0.5 rounded-xl border border-sand bg-white/95 hover:border-terracotta hover:bg-terracotta-soft/35 text-[10px] font-semibold text-espresso shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1"
+            >
+              <Share2 className="w-3.5 h-3.5 text-terracotta shrink-0" />
+              <span className="hidden sm:inline">
+                {getText(lang, 'shareBtn') || (lang === 'zh-HK' || lang === 'zh-CN' ? '分享' : 'Share')}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -372,7 +402,7 @@ export default function CakeViewer({
             aria-label={getText(lang, 'toggleZoomAria')}
             title={getText(lang, 'toggleZoomTitle')}
             onClick={() => setZoomControlsOpen((prev) => !prev)}
-            className={`inline-flex items-center justify-center p-1.5 rounded-lg transition ${
+            className={`inline-flex items-center justify-center p-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
               zoomControlsOpen || viewerZoom > 1 || panOnlyMode
                 ? 'bg-espresso text-white'
                 : 'text-espresso hover:bg-cream'
@@ -389,7 +419,7 @@ export default function CakeViewer({
                 title={getText(lang, 'zoomOutAria')}
                 disabled={!canZoomOut}
                 onClick={handleZoomOut}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed"
+                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               >
                 -
               </button>
@@ -399,7 +429,7 @@ export default function CakeViewer({
                 title={getText(lang, 'zoomInAria')}
                 disabled={!canZoomIn}
                 onClick={handleZoomIn}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed"
+                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               >
                 +
               </button>
@@ -415,7 +445,7 @@ export default function CakeViewer({
                     : getText(lang, 'panTitleDefault')
                 }
                 onClick={handleTogglePan}
-                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition ${
+                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
                   panOnlyMode
                     ? 'bg-terracotta text-white shadow-sm'
                     : 'text-espresso hover:bg-cream'
@@ -543,7 +573,7 @@ export default function CakeViewer({
           <button
             type="button"
             onClick={handleToggleBurnAnimation}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso hover:bg-terracotta text-porcelain text-[10px] font-semibold transition shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso hover:bg-terracotta text-porcelain text-[10px] font-semibold transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1"
           >
             <span>{isBurning ? '⏸' : state.burnPct >= 99 ? '↺' : '▶'}</span>
             <span>
@@ -562,7 +592,7 @@ export default function CakeViewer({
               type="button"
               onClick={() => setShowTapZonePicker((prev) => !prev)}
               aria-expanded={showTapZonePicker}
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5"
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
             >
               {state.activeColor ? (
                 <span
@@ -581,7 +611,7 @@ export default function CakeViewer({
                   type="button"
                   onClick={() => onPaintZone('crown')}
                   title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
@@ -614,7 +644,7 @@ export default function CakeViewer({
                   type="button"
                   onClick={() => onPaintZone('crown')}
                   title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
@@ -637,7 +667,7 @@ export default function CakeViewer({
                   type="button"
                   onClick={() => onPaintZone('crown')}
                   title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
@@ -666,7 +696,7 @@ export default function CakeViewer({
                       zoneLabel: label,
                       activeColorName: activeColorLabel,
                     })}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                   >
                     <span
                       className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
@@ -688,7 +718,7 @@ export default function CakeViewer({
                 <button
                   type="button"
                   onClick={() => setShowTapZonePicker(false)}
-                  className="text-[10px] font-semibold text-taupe hover:text-espresso"
+                  className="text-[10px] font-semibold text-taupe hover:text-espresso rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                 >
                   {getText(lang, 'closeBtn')}
                 </button>
@@ -708,7 +738,7 @@ export default function CakeViewer({
                         onSelectSwatch?.(sw.hex, label);
                         setShowTapZonePicker(false);
                       }}
-                      className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition ${
+                      className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
                         active
                           ? 'border-terracotta bg-terracotta-soft/40 ring-1 ring-terracotta shadow-sm'
                           : 'border-sand/80 bg-white hover:border-terracotta/70'

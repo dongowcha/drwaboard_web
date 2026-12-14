@@ -1,7 +1,10 @@
 import {
   FIXED_BOARD_COLOR,
+  FLOWER_DOUBLE_PRICE,
+  FLOWER_SINGLE_PRICE,
   MONTH_NAMES,
   STYLE_A_EXTRA_COLOR_PRICE,
+  WHITE_HEX,
 } from '../constants/cakeOptions.js';
 import {
   buildEmbeddedFontCss,
@@ -33,6 +36,8 @@ export function buildWhatsAppSummary({
   bottomBorderMeta,
   strokes,
 }) {
+  const noSideSwag = Boolean(state.addons?.noSideSwag);
+  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
   const sideSwagDesc = getSideSwagsPatternDesc(state.shape, state.pipingStyle);
 
   const colorModeLine = isStyleASingle
@@ -63,14 +68,20 @@ export function buildWhatsAppSummary({
     `  • Bottom Border: ${bottomBorderMeta.name} (${bottomBorderMeta.nozzle}) — ${formatColorLabel(state.zones.bottom)}${
       isStyleASingle ? ' [Grouped w/ Crown & Rim]' : ''
     }`,
-    `  • Side Swags: ${sideSwagDesc} — ${formatColorLabel(effectiveSwagColor)}${
-      isStyleASingle ? ' [Fixed White]' : ''
-    }`,
+    noSideSwag
+      ? '  • Side Swags: None (No side swag selected)'
+      : `  • Side Swags: ${sideSwagDesc} — ${formatColorLabel(effectiveSwagColor)}${
+          isStyleASingle ? ' [Fixed White]' : ''
+        }`,
     `  • Cake Board: ${FIXED_BOARD_COLOR} (fixed)`,
   ];
 
   const topDesignLines = [];
-  if (state.topMode === 'calendar') {
+  if (noBurnawayLayer) {
+    topDesignLines.push(
+      '  • Design Type: No Burnaway Layer (direct buttercream top — wafer burn layer omitted)'
+    );
+  } else if (state.topMode === 'calendar') {
     const mName = MONTH_NAMES[state.calendar.month];
     topDesignLines.push(
       `  • Design Type: Full Month Calendar`,
@@ -119,8 +130,14 @@ export function buildWhatsAppSummary({
 
   const detailedAddons = [];
   if (state.addons.flower) {
+    const isDoubleFlower = state.addons.flowerColorMode === 'double';
+    const flowerPrice = isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
+    const c1Label = formatColorLabel(state.addons.flowerColor1 || '#F7C8D6');
+    const c2Label = formatColorLabel(state.addons.flowerColor2 || WHITE_HEX);
     detailedAddons.push(
-      `  • Flower Decoration (+HK$60) — Matching ${formatColorLabel(state.zones.crown)} & Ivory/Blush blooms`
+      isDoubleFlower
+        ? `  • Flower Decoration — Double Color (+HK$${flowerPrice}) — ${c1Label} + ${c2Label}`
+        : `  • Flower Decoration — Single Color (+HK$${flowerPrice}) — ${c1Label}`
     );
   }
   if (state.addons.bow) {
@@ -169,7 +186,9 @@ export function buildWhatsAppSummary({
     '*3. TOP WAFER PAPER (BURN AWAY LAYER)*',
     ...topDesignLines,
     '',
-    '*4. HIDDEN REVEAL LAYER (UNDERNEATH)*',
+    noBurnawayLayer
+      ? '*4. TOP LAYER DESIGN (NO BURNAWAY LAYER)*'
+      : '*4. HIDDEN REVEAL LAYER (UNDERNEATH)*',
     ...revealDesignLines,
     '',
     '*5. ADD-ONS & DECORATIONS*',
@@ -214,23 +233,32 @@ export async function exportPngSpec({
   sketchCanvas,
   strokes,
 }) {
+  const noSideSwag = Boolean(state.addons?.noSideSwag);
+  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
+
   const usedFonts = [
-    state.topMode === 'calendar' ? state.calendar.font : null,
-    state.topMode === 'calendar' ? 'Quicksand' : null,
-    state.topMode === 'message' ? state.topMsg.font : null,
+    !noBurnawayLayer && state.topMode === 'calendar' ? state.calendar.font : null,
+    !noBurnawayLayer && state.topMode === 'calendar' ? 'Quicksand' : null,
+    !noBurnawayLayer && state.topMode === 'message' ? state.topMsg.font : null,
     state.revealMode === 'message' ? state.revealMsg.font : null,
     state.addons.plaque ? state.addons.plaqueFont : null,
     state.addons.alphabet ? 'Fredoka' : null,
   ].filter(Boolean);
 
-  const [embeddedFontCss] = await Promise.all([
-    buildEmbeddedFontCss(usedFonts),
-    document.fonts
-      ? Promise.allSettled(
-          Array.from(new Set(usedFonts)).map((f) => document.fonts.load(`600 18px '${f}'`))
-        )
-      : Promise.resolve(),
-  ]);
+  let embeddedFontCss = '';
+  try {
+    const [css] = await Promise.all([
+      buildEmbeddedFontCss(usedFonts),
+      document.fonts
+        ? Promise.allSettled(
+            Array.from(new Set(usedFonts)).map((f) => document.fonts.load(`600 18px '${f}'`))
+          )
+        : Promise.resolve(),
+    ]);
+    embeddedFontCss = css || '';
+  } catch {
+    embeddedFontCss = '';
+  }
 
   const fontStyleTag = embeddedFontCss ? `<defs><style>${embeddedFontCss}</style></defs>` : '';
   const topMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 360 360">${fontStyleTag}${topSvgInner}</svg>`;
@@ -378,18 +406,25 @@ export async function exportPngSpec({
     { label: 'Middle Piping (Mid)', detail: `${middleMeta.name} (${middleMeta.nozzle})`, hex: effectiveMiddleColor, tag: isStyleASingle ? 'Fixed White' : '' },
     { label: 'Rim Piping (Lower)', detail: `${rimMeta.name} (${rimMeta.nozzle})`, hex: state.zones.rim, tag: isStyleASingle ? 'Grouped w/ Crown & Bottom' : '' },
     { label: 'Bottom Border', detail: `${bottomBorderMeta.name} (${bottomBorderMeta.nozzle})`, hex: state.zones.bottom, tag: isStyleASingle ? 'Grouped w/ Crown & Rim' : '' },
-    { label: 'Side Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: effectiveSwagColor, tag: isStyleASingle ? 'Fixed White' : '' },
+    noSideSwag
+      ? { label: 'Side Swags', detail: 'None (No side swag selected)', hex: null, tag: 'Omitted per selection' }
+      : { label: 'Side Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: effectiveSwagColor, tag: isStyleASingle ? 'Fixed White' : '' },
   ];
 
   for (const row of zoneSpecRows) {
-    drawDot(lx + 9, ly - 4, row.hex, 7);
+    if (row.hex) {
+      drawDot(lx + 9, ly - 4, row.hex, 7);
+    }
     ctx.fillStyle = '#2B2623';
     ctx.font = 'bold 13.5px "DM Sans", sans-serif';
     ctx.fillText(`${row.label}: ${row.detail}`, lx + 24, ly);
 
     ctx.fillStyle = '#57534E';
     ctx.font = '500 12px "JetBrains Mono", monospace';
-    ctx.fillText(`${formatColorLabel(row.hex)}${row.tag ? `  •  ${row.tag}` : ''}`, lx + 24, ly + 17);
+    const subLine = row.hex
+      ? `${formatColorLabel(row.hex)}${row.tag ? `  •  ${row.tag}` : ''}`
+      : row.tag || 'None';
+    ctx.fillText(subLine, lx + 24, ly + 17);
     ly += 44;
   }
 
@@ -414,7 +449,18 @@ export async function exportPngSpec({
   let ry = cardY + 34;
 
   ry = drawSectionHeading('4. Top Wafer Paper Design (Burn Away Layer)', rx, ry, rw);
-  if (state.topMode === 'calendar') {
+  if (noBurnawayLayer) {
+    ry = drawWrapped(
+      'No Burnaway Layer selected (top wafer paper omitted — reveal layer sits directly on top).',
+      rx,
+      ry,
+      rw,
+      20,
+      'bold 13.5px "DM Sans", sans-serif',
+      '#7A6F67'
+    );
+    ry += 12;
+  } else if (state.topMode === 'calendar') {
     const mName = MONTH_NAMES[state.calendar.month];
     ry = drawWrapped(`Full Month Calendar: ${mName} ${state.calendar.year}`, rx, ry, rw, 21, 'bold 14px "DM Sans", sans-serif');
     ry = drawWrapped(
@@ -467,7 +513,12 @@ export async function exportPngSpec({
   }
 
   ry += 8;
-  ry = drawSectionHeading('5. Hidden Reveal Layer (Underneath)', rx, ry, rw);
+  ry = drawSectionHeading(
+    noBurnawayLayer ? '5. Top Layer Design (No Burnaway Layer)' : '5. Hidden Reveal Layer (Underneath)',
+    rx,
+    ry,
+    rw
+  );
   if (state.revealMode === 'message') {
     ry = drawWrapped(`Reveal Message: "${(state.revealMsg.text || '').replace(/\r?\n/g, ' / ')}"`, rx, ry, rw, 20, 'bold 13.5px "DM Sans", sans-serif');
     ctx.fillStyle = '#57534E';
@@ -502,11 +553,17 @@ export async function exportPngSpec({
     });
   }
   if (state.addons.flower) {
+    const isDoubleFlower = state.addons.flowerColorMode === 'double';
+    const flowerPrice = isDoubleFlower ? FLOWER_DOUBLE_PRICE : FLOWER_SINGLE_PRICE;
+    const c1Hex = state.addons.flowerColor1 || '#F7C8D6';
+    const c2Hex = state.addons.flowerColor2 || WHITE_HEX;
     addonDetailRows.push({
-      text: 'Flower Decoration',
-      sub: `Matches ${formatColorLabel(state.zones.crown)} & Ivory/Blush`,
-      hex: state.zones.crown,
-      amount: 60,
+      text: isDoubleFlower ? 'Flower Decoration (Double Color)' : 'Flower Decoration (Single Color)',
+      sub: isDoubleFlower
+        ? `${formatColorLabel(c1Hex)} + ${formatColorLabel(c2Hex)}`
+        : formatColorLabel(c1Hex),
+      hex: c1Hex,
+      amount: flowerPrice,
     });
   }
   if (state.addons.bow) {

@@ -15,6 +15,11 @@ import {
   shadeHex,
   tintWithWhite,
 } from './colorAndFormat.js';
+import {
+  sanitizeFontName,
+  sanitizeHexColor,
+  sanitizeImageDataUrl,
+} from './security.js';
 
 function heartPoint(t, cx, cy, scale) {
   const x = 16 * Math.pow(Math.sin(t), 3);
@@ -114,8 +119,9 @@ function buildBurnPath(cx, cy, radius, steps = 56) {
 }
 
 function renderStarRosette(x, y, r, color, scaleX = 1, scaleY = 1) {
-  const dark = shadeHex(color, -22);
-  const light = shadeHex(color, 18);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -22);
+  const light = shadeHex(safeColor, 18);
   let d = '';
   const spikes = 6;
   for (let i = 0; i < spikes * 2; i++) {
@@ -128,15 +134,16 @@ function renderStarRosette(x, y, r, color, scaleX = 1, scaleY = 1) {
   d += ' Z';
   return `
     <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scaleX.toFixed(2)},${scaleY.toFixed(2)})">
-      <path d="${d}" fill="${color}" stroke="${dark}" stroke-width="0.72" stroke-linejoin="round"/>
+      <path d="${d}" fill="${safeColor}" stroke="${dark}" stroke-width="0.72" stroke-linejoin="round"/>
       <circle cx="${(-r * 0.14).toFixed(1)}" cy="${(-r * 0.14).toFixed(1)}" r="${(r * 0.24).toFixed(1)}" fill="${light}"/>
     </g>`;
 }
 
 function renderVerticalE08Drop(x, y, scale, color) {
-  const dark = shadeHex(color, -23);
-  const light = shadeHex(color, 18);
-  const deep = shadeHex(color, -32);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -23);
+  const light = shadeHex(safeColor, 18);
+  const deep = shadeHex(safeColor, -32);
   const s = 12 * scale;
   return `
     <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
@@ -146,7 +153,7 @@ function renderVerticalE08Drop(x, y, scale, color) {
                L 0 ${(s * 1.48).toFixed(1)}
                L ${(-s * 0.42).toFixed(1)} ${(s * 0.88).toFixed(1)}
                C ${(-s * 0.96).toFixed(1)} ${(s * 0.34).toFixed(1)}, ${(-s * 0.72).toFixed(1)} ${(-s * 0.32).toFixed(1)}, 0 ${(-s * 0.42).toFixed(1)} Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.88" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.88" stroke-linejoin="round"/>
       <path d="M ${(-s * 0.46).toFixed(1)} ${(s * 0.04).toFixed(1)} Q ${(-s * 0.34).toFixed(1)} ${(s * 0.66).toFixed(1)} ${(-s * 0.08).toFixed(1)} ${(s * 1.24).toFixed(1)}"
         fill="none" stroke="${dark}" stroke-width="0.85" stroke-linecap="round"/>
       <path d="M ${(s * 0.46).toFixed(1)} ${(s * 0.04).toFixed(1)} Q ${(s * 0.34).toFixed(1)} ${(s * 0.66).toFixed(1)} ${(s * 0.08).toFixed(1)} ${(s * 1.24).toFixed(1)}"
@@ -161,9 +168,10 @@ function renderVerticalE08Drop(x, y, scale, color) {
 }
 
 function renderShellUnits(pts, size, color) {
-  const dark = shadeHex(color, -20);
-  const deep = shadeHex(color, -30);
-  const light = shadeHex(color, 16);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -20);
+  const deep = shadeHex(safeColor, -30);
+  const light = shadeHex(safeColor, 16);
   const s = size;
 
   return pts
@@ -174,7 +182,7 @@ function renderShellUnits(pts, size, color) {
                  C ${(-s * 0.96).toFixed(1)} ${(-s * 0.72).toFixed(1)}, ${(-s * 0.12).toFixed(1)} ${(-s * 0.92).toFixed(1)}, ${(s * 0.42).toFixed(1)} ${(-s * 0.36).toFixed(1)}
                  C ${(s * 0.78).toFixed(1)} ${(s * 0.02).toFixed(1)}, ${(s * 1.02).toFixed(1)} ${(s * 0.22).toFixed(1)}, ${(s * 0.92).toFixed(1)} ${(s * 0.44).toFixed(1)}
                  C ${(s * 0.34).toFixed(1)} ${(s * 0.56).toFixed(1)}, ${(-s * 0.68).toFixed(1)} ${(s * 0.54).toFixed(1)}, ${(-s * 0.92).toFixed(1)} ${(s * 0.22).toFixed(1)} Z"
-          fill="${color}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
+          fill="${safeColor}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
         <path d="M ${(-s * 0.68).toFixed(1)} ${(-s * 0.12).toFixed(1)} C ${(-s * 0.18).toFixed(1)} ${(-s * 0.62).toFixed(1)}, ${(s * 0.32).toFixed(1)} ${(-s * 0.28).toFixed(1)}, ${(s * 0.74).toFixed(1)} ${(s * 0.24).toFixed(1)}"
           fill="none" stroke="${light}" stroke-width="1.15" stroke-linecap="round"/>
         <path d="M ${(-s * 0.66).toFixed(1)} ${(s * 0.08).toFixed(1)} C ${(-s * 0.14).toFixed(1)} ${(-s * 0.34).toFixed(1)}, ${(s * 0.34).toFixed(1)} ${(-s * 0.06).toFixed(1)}, ${(s * 0.76).toFixed(1)} ${(s * 0.32).toFixed(1)}"
@@ -189,8 +197,9 @@ function renderShellUnits(pts, size, color) {
 }
 
 function renderRopeUnits(pts, size, color) {
-  const dark = shadeHex(color, -22);
-  const light = shadeHex(color, 18);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -22);
+  const light = shadeHex(safeColor, 18);
   const s = size;
 
   return pts
@@ -200,7 +209,7 @@ function renderRopeUnits(pts, size, color) {
         <path d="M ${(-s * 0.86).toFixed(1)} ${(s * 0.42).toFixed(1)}
                  C ${(-s * 0.56).toFixed(1)} ${(-s * 0.66).toFixed(1)}, ${(s * 0.18).toFixed(1)} ${(-s * 0.74).toFixed(1)}, ${(s * 0.88).toFixed(1)} ${(-s * 0.34).toFixed(1)}
                  C ${(s * 0.58).toFixed(1)} ${(s * 0.58).toFixed(1)}, ${(-s * 0.18).toFixed(1)} ${(s * 0.68).toFixed(1)}, ${(-s * 0.86).toFixed(1)} ${(s * 0.42).toFixed(1)} Z"
-          fill="${color}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
+          fill="${safeColor}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
         <path d="M ${(-s * 0.64).toFixed(1)} ${(s * 0.22).toFixed(1)} C ${(-s * 0.28).toFixed(1)} ${(-s * 0.42).toFixed(1)}, ${(s * 0.22).toFixed(1)} ${(-s * 0.46).toFixed(1)}, ${(s * 0.64).toFixed(1)} ${(-s * 0.18).toFixed(1)}"
           fill="none" stroke="${light}" stroke-width="1.15" stroke-linecap="round"/>
         <path d="M ${(-s * 0.56).toFixed(1)} ${(s * 0.36).toFixed(1)} C ${(-s * 0.18).toFixed(1)} ${(-s * 0.18).toFixed(1)}, ${(s * 0.26).toFixed(1)} ${(-s * 0.22).toFixed(1)}, ${(s * 0.62).toFixed(1)} ${(s * 0.02).toFixed(1)}"
@@ -213,9 +222,10 @@ function renderRopeUnits(pts, size, color) {
 }
 
 function renderDropUnits(pts, size, color) {
-  const dark = shadeHex(color, -18);
-  const softShadow = shadeHex(color, -11);
-  const light = shadeHex(color, 20);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -18);
+  const softShadow = shadeHex(safeColor, -11);
+  const light = shadeHex(safeColor, 20);
   const r = size * 0.72;
   const h = size * 1.15;
 
@@ -227,7 +237,7 @@ function renderDropUnits(pts, size, color) {
                  C ${(r * 0.28).toFixed(1)} ${(-h * 0.44).toFixed(1)}, ${(r * 1.06).toFixed(1)} ${(-r * 0.12).toFixed(1)}, ${(r * 0.94).toFixed(1)} ${(r * 0.48).toFixed(1)}
                  C ${(r * 0.82).toFixed(1)} ${(r * 0.98).toFixed(1)}, ${(-r * 0.82).toFixed(1)} ${(r * 0.98).toFixed(1)}, ${(-r * 0.94).toFixed(1)} ${(r * 0.48).toFixed(1)}
                  C ${(-r * 1.06).toFixed(1)} ${(-r * 0.12).toFixed(1)}, ${(-r * 0.28).toFixed(1)} ${(-h * 0.44).toFixed(1)}, 0 ${(-h).toFixed(1)} Z"
-          fill="${color}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
+          fill="${safeColor}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
         <path d="M ${(-r * 0.62).toFixed(1)} ${(r * 0.58).toFixed(1)} Q 0 ${(r * 0.96).toFixed(1)} ${(r * 0.72).toFixed(1)} ${(r * 0.44).toFixed(1)}"
           fill="none" stroke="${softShadow}" stroke-width="1.45" stroke-linecap="round" opacity="0.7"/>
         <path d="M ${(-r * 0.36).toFixed(1)} ${(r * 0.32).toFixed(1)} C ${(-r * 0.46).toFixed(1)} ${(-r * 0.08).toFixed(1)}, ${(-r * 0.18).toFixed(1)} ${(-h * 0.46).toFixed(1)}, ${(-r * 0.04).toFixed(1)} ${(-h * 0.68).toFixed(1)}"
@@ -246,8 +256,9 @@ function renderSwagBorder(
   scale = 1,
   { includeRosettes = true } = {}
 ) {
-  const dark = shadeHex(color, -21);
-  const light = shadeHex(color, 17);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -21);
+  const light = shadeHex(safeColor, 17);
   const segCount = closed ? anchors.length : anchors.length - 1;
   const swDark = (9.0 * scale).toFixed(2);
   const swFill = (7.2 * scale).toFixed(2);
@@ -282,7 +293,7 @@ function renderSwagBorder(
     arches += `
       <path d="${dMain}" fill="none" stroke="transparent" stroke-width="${(16 * scale).toFixed(1)}" stroke-linecap="round"/>
       <path d="${dMain}" fill="none" stroke="${dark}" stroke-width="${swDark}" stroke-linecap="round"/>
-      <path d="${dMain}" fill="none" stroke="${color}" stroke-width="${swFill}" stroke-linecap="round"/>
+      <path d="${dMain}" fill="none" stroke="${safeColor}" stroke-width="${swFill}" stroke-linecap="round"/>
       <path d="${dOut}" fill="none" stroke="${light}" stroke-width="${swLight}" stroke-linecap="round"/>
       <path d="${dMain}" fill="none" stroke="${dark}" stroke-width="${swGroove}" stroke-linecap="round" opacity="0.85"/>
       <path d="${dIn}" fill="none" stroke="${light}" stroke-width="${swLight}" stroke-linecap="round"/>`;
@@ -290,7 +301,7 @@ function renderSwagBorder(
 
   if (includeRosettes) {
     anchors.forEach((p) => {
-      rosettes += renderStarRosette(p.x, p.y, 5.8 * scale, color);
+      rosettes += renderStarRosette(p.x, p.y, 5.8 * scale, safeColor);
     });
   }
 
@@ -298,10 +309,11 @@ function renderSwagBorder(
 }
 
 function renderRuffleUnits(pts, size, color) {
-  const dark = shadeHex(color, -24);
-  const midShadow = shadeHex(color, -12);
-  const light = shadeHex(color, 16);
-  const rim = shadeHex(color, 26);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -24);
+  const midShadow = shadeHex(safeColor, -12);
+  const light = shadeHex(safeColor, 16);
+  const rim = shadeHex(safeColor, 26);
   const s = size;
 
   return pts
@@ -316,7 +328,7 @@ function renderRuffleUnits(pts, size, color) {
           <path d="M ${(-s * 0.52).toFixed(1)} ${(s * 0.52).toFixed(1)}
                    C ${(-s * 0.62).toFixed(1)} ${(-s * 0.22).toFixed(1)}, ${(-s * 0.14).toFixed(1)} ${(-s * 0.84).toFixed(1)}, ${(s * 0.24).toFixed(1)} ${(-s * 0.76).toFixed(1)}
                    C ${(s * 0.66).toFixed(1)} ${(-s * 0.66).toFixed(1)}, ${(s * 0.42).toFixed(1)} ${(s * 0.14).toFixed(1)}, ${(s * 0.34).toFixed(1)} ${(s * 0.54).toFixed(1)} Z"
-            fill="${color}" stroke="${dark}" stroke-width="0.72"/>
+            fill="${safeColor}" stroke="${dark}" stroke-width="0.72"/>
           <path d="M ${(-s * 0.46).toFixed(1)} ${(-s * 0.18).toFixed(1)}
                    C ${(-s * 0.22).toFixed(1)} ${(-s * 0.82).toFixed(1)}, ${(s * 0.22).toFixed(1)} ${(-s * 0.82).toFixed(1)}, ${(s * 0.48).toFixed(1)} ${(-s * 0.28).toFixed(1)}"
             fill="none" stroke="${rim}" stroke-width="1.35" stroke-linecap="round"/>
@@ -328,9 +340,10 @@ function renderRuffleUnits(pts, size, color) {
 }
 
 function renderClosedStar28Units(pts, size, color) {
-  const dark = shadeHex(color, -25);
-  const deep = shadeHex(color, -34);
-  const light = shadeHex(color, 19);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -25);
+  const deep = shadeHex(safeColor, -34);
+  const light = shadeHex(safeColor, 19);
   const rOuter = size * 0.88;
   const rInner = size * 0.5;
   const teeth = 8;
@@ -357,7 +370,7 @@ function renderClosedStar28Units(pts, size, color) {
 
       return `
         <g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.deg.toFixed(1)})">
-          <path d="${starPath}" fill="${color}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
+          <path d="${starPath}" fill="${safeColor}" stroke="${dark}" stroke-width="0.82" stroke-linejoin="round"/>
           ${groovePaths}
           ${ridgePaths}
           <circle cx="0" cy="0" r="${(size * 0.2).toFixed(1)}" fill="${light}" stroke="${dark}" stroke-width="0.5"/>
@@ -367,9 +380,10 @@ function renderClosedStar28Units(pts, size, color) {
 }
 
 function renderClosedStarE08Units(pts, size, color) {
-  const dark = shadeHex(color, -24);
-  const deep = shadeHex(color, -34);
-  const light = shadeHex(color, 19);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -24);
+  const deep = shadeHex(safeColor, -34);
+  const light = shadeHex(safeColor, 19);
   const s = size * 1.06;
 
   return pts
@@ -380,7 +394,7 @@ function renderClosedStarE08Units(pts, size, color) {
                  C ${(-s * 1.05).toFixed(1)} ${(-s * 0.62).toFixed(1)}, ${(-s * 0.34).toFixed(1)} ${(-s * 0.98).toFixed(1)}, ${(s * 0.24).toFixed(1)} ${(-s * 0.72).toFixed(1)}
                  C ${(s * 0.78).toFixed(1)} ${(-s * 0.46).toFixed(1)}, ${(s * 1.06).toFixed(1)} ${(s * 0.08).toFixed(1)}, ${(s * 0.94).toFixed(1)} ${(s * 0.48).toFixed(1)}
                  C ${(s * 0.42).toFixed(1)} ${(s * 0.64).toFixed(1)}, ${(-s * 0.62).toFixed(1)} ${(s * 0.62).toFixed(1)}, ${(-s * 0.94).toFixed(1)} ${(s * 0.28).toFixed(1)} Z"
-          fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+          fill="${safeColor}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
         <path d="M ${(-s * 0.76).toFixed(1)} ${(-s * 0.08).toFixed(1)} C ${(-s * 0.32).toFixed(1)} ${(-s * 0.76).toFixed(1)}, ${(s * 0.28).toFixed(1)} ${(-s * 0.56).toFixed(1)}, ${(s * 0.76).toFixed(1)} ${(s * 0.14).toFixed(1)}"
           fill="none" stroke="${light}" stroke-width="1.35" stroke-linecap="round"/>
         <path d="M ${(-s * 0.72).toFixed(1)} ${(s * 0.12).toFixed(1)} C ${(-s * 0.24).toFixed(1)} ${(-s * 0.52).toFixed(1)}, ${(s * 0.32).toFixed(1)} ${(-s * 0.32).toFixed(1)}, ${(s * 0.8).toFixed(1)} ${(s * 0.26).toFixed(1)}"
@@ -416,8 +430,9 @@ function renderTinyNozzle3Border(
   scale = 1,
   { includeStrands = true, includeDots = true, pearlMode = false } = {}
 ) {
-  const dark = shadeHex(color, -20);
-  const light = shadeHex(color, 18);
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
+  const dark = shadeHex(safeColor, -20);
+  const light = shadeHex(safeColor, 18);
   const segCount = closed ? anchors.length : anchors.length - 1;
   const thinOuter = (2.6 * scale).toFixed(2);
   const thinFill = (1.85 * scale).toFixed(2);
@@ -454,9 +469,9 @@ function renderTinyNozzle3Border(
         <path d="${path1}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
         <path d="${path2}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/>
         <path d="${path1}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
-        <path d="${path1}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
+        <path d="${path1}" fill="none" stroke="${safeColor}" stroke-width="${thinFill}" stroke-linecap="round"/>
         <path d="${path2}" fill="none" stroke="${dark}" stroke-width="${thinOuter}" stroke-linecap="round"/>
-        <path d="${path2}" fill="none" stroke="${color}" stroke-width="${thinFill}" stroke-linecap="round"/>
+        <path d="${path2}" fill="none" stroke="${safeColor}" stroke-width="${thinFill}" stroke-linecap="round"/>
         <path d="${path2}" fill="none" stroke="${light}" stroke-width="${thinLight}" stroke-linecap="round" opacity="0.85"/>`;
     }
 
@@ -468,7 +483,7 @@ function renderTinyNozzle3Border(
       } else {
         dots += `
           <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10" fill="transparent"/>
-          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${midDotR.toFixed(2)}" fill="${color}" stroke="${dark}" stroke-width="0.65"/>
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${midDotR.toFixed(2)}" fill="${safeColor}" stroke="${dark}" stroke-width="0.65"/>
           <circle cx="${(bx - 0.5 * scale).toFixed(1)}" cy="${(by - 0.5 * scale).toFixed(1)}" r="${(0.65 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
       }
     }
@@ -481,7 +496,7 @@ function renderTinyNozzle3Border(
       } else {
         dots += `
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent"/>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR.toFixed(2)}" fill="${color}" stroke="${dark}" stroke-width="0.72"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR.toFixed(2)}" fill="${safeColor}" stroke="${dark}" stroke-width="0.72"/>
           <circle cx="${(p.x - 0.6 * scale).toFixed(1)}" cy="${(p.y - 0.6 * scale).toFixed(1)}" r="${(0.8 * scale).toFixed(2)}" fill="${light}" opacity="0.85"/>`;
       }
     });
@@ -504,61 +519,64 @@ function renderStyledBorder({
   sag = 0,
   unitScale = 1,
 }) {
+  const safeColor = sanitizeHexColor(color, WHITE_HEX);
   let inner = '';
 
   if (placement === 'round-top') {
-    if (style === 'shell') inner = renderShellUnits(sampleCirclePath(cx, cy, 108, 22), 14.5 * unitScale, color);
-    else if (style === 'rope') inner = renderRopeUnits(sampleCirclePath(cx, cy, 108, 28), 13.5 * unitScale, color);
-    else if (style === 'drop') inner = renderDropUnits(sampleCirclePath(cx, cy, 104, 24), 13.5 * unitScale, color);
-    else if (style === 'swag') inner = renderSwagBorder(sampleCirclePath(cx, cy, 100, 12), 20 * unitScale, 1, true, color, unitScale);
-    else if (style === 'closed28') inner = renderClosedStar28Units(sampleCirclePath(cx, cy, 107, 22), 14.5 * unitScale, color);
-    else if (style === 'closedE08') inner = renderClosedStarE08Units(sampleCirclePath(cx, cy, 108, 19), 15.2 * unitScale, color);
-    else if (style === 'tiny3') inner = renderTinyNozzle3Border(sampleCirclePath(cx, cy, 100, 14), 15 * unitScale, 1, true, color, unitScale);
-    else inner = renderRuffleUnits(sampleCirclePath(cx, cy, 107, 32), 13.5 * unitScale, color);
+    if (style === 'shell') inner = renderShellUnits(sampleCirclePath(cx, cy, 108, 22), 14.5 * unitScale, safeColor);
+    else if (style === 'rope') inner = renderRopeUnits(sampleCirclePath(cx, cy, 108, 28), 13.5 * unitScale, safeColor);
+    else if (style === 'drop') inner = renderDropUnits(sampleCirclePath(cx, cy, 104, 24), 13.5 * unitScale, safeColor);
+    else if (style === 'swag') inner = renderSwagBorder(sampleCirclePath(cx, cy, 100, 12), 20 * unitScale, 1, true, safeColor, unitScale);
+    else if (style === 'closed28') inner = renderClosedStar28Units(sampleCirclePath(cx, cy, 107, 22), 14.5 * unitScale, safeColor);
+    else if (style === 'closedE08') inner = renderClosedStarE08Units(sampleCirclePath(cx, cy, 108, 19), 15.2 * unitScale, safeColor);
+    else if (style === 'tiny3') inner = renderTinyNozzle3Border(sampleCirclePath(cx, cy, 100, 14), 15 * unitScale, 1, true, safeColor, unitScale);
+    else inner = renderRuffleUnits(sampleCirclePath(cx, cy, 107, 32), 13.5 * unitScale, safeColor);
   } else if (placement === 'heart-top') {
-    if (style === 'shell') inner = renderShellUnits(sampleHeartPath(cx, cy + 4, 6.72, 26), 13.2 * unitScale, color);
-    else if (style === 'rope') inner = renderRopeUnits(sampleHeartPath(cx, cy + 4, 6.72, 32), 12.2 * unitScale, color);
-    else if (style === 'drop') inner = renderDropUnits(sampleHeartPath(cx, cy + 4, 6.45, 28), 12.2 * unitScale, color);
-    else if (style === 'swag') inner = renderSwagBorder(sampleHeartPath(cx, cy + 4, 6.25, 14), 18 * unitScale, 1, true, color, unitScale);
-    else if (style === 'closed28') inner = renderClosedStar28Units(sampleHeartPath(cx, cy + 4, 6.66, 26), 13.0 * unitScale, color);
-    else if (style === 'closedE08') inner = renderClosedStarE08Units(sampleHeartPath(cx, cy + 4, 6.7, 22), 13.8 * unitScale, color);
-    else if (style === 'tiny3') inner = renderTinyNozzle3Border(sampleHeartPath(cx, cy + 4, 6.25, 16), 13 * unitScale, 1, true, color, unitScale);
-    else inner = renderRuffleUnits(sampleHeartPath(cx, cy + 4, 6.68, 36), 12.4 * unitScale, color);
+    if (style === 'shell') inner = renderShellUnits(sampleHeartPath(cx, cy + 4, 6.72, 26), 13.2 * unitScale, safeColor);
+    else if (style === 'rope') inner = renderRopeUnits(sampleHeartPath(cx, cy + 4, 6.72, 32), 12.2 * unitScale, safeColor);
+    else if (style === 'drop') inner = renderDropUnits(sampleHeartPath(cx, cy + 4, 6.45, 28), 12.2 * unitScale, safeColor);
+    else if (style === 'swag') inner = renderSwagBorder(sampleHeartPath(cx, cy + 4, 6.25, 14), 18 * unitScale, 1, true, safeColor, unitScale);
+    else if (style === 'closed28') inner = renderClosedStar28Units(sampleHeartPath(cx, cy + 4, 6.66, 26), 13.0 * unitScale, safeColor);
+    else if (style === 'closedE08') inner = renderClosedStarE08Units(sampleHeartPath(cx, cy + 4, 6.7, 22), 13.8 * unitScale, safeColor);
+    else if (style === 'tiny3') inner = renderTinyNozzle3Border(sampleHeartPath(cx, cy + 4, 6.25, 16), 13 * unitScale, 1, true, safeColor, unitScale);
+    else inner = renderRuffleUnits(sampleHeartPath(cx, cy + 4, 6.68, 36), 12.4 * unitScale, safeColor);
   } else if (placement === 'side-top' || placement === 'side-bottom') {
     const isBottom = placement === 'side-bottom';
     const xStart = leftX + 4;
     const xEnd = rightX - 4;
     const spanRatio = Math.max(0.8, (xEnd - xStart) / 196);
     if (style === 'shell') {
-      inner = renderShellUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(12 * spanRatio)), 12.6 * unitScale, color);
+      inner = renderShellUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(12 * spanRatio)), 12.6 * unitScale, safeColor);
     } else if (style === 'rope') {
-      inner = renderRopeUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(15 * spanRatio)), 11.8 * unitScale, color);
+      inner = renderRopeUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(15 * spanRatio)), 11.8 * unitScale, safeColor);
     } else if (style === 'drop') {
-      inner = renderDropUnits(sampleSideArc(xStart, xEnd, y + (isBottom ? 0 : 1.5), sag, Math.round(13 * spanRatio)), 11.4 * unitScale, color);
+      inner = renderDropUnits(sampleSideArc(xStart, xEnd, y + (isBottom ? 0 : 1.5), sag, Math.round(13 * spanRatio)), 11.4 * unitScale, safeColor);
     } else if (style === 'swag') {
-      inner = renderSwagBorder(sampleSideArc(leftX + 2, rightX - 2, y - (isBottom ? 6 : 3), sag, 6), 14 * unitScale, -1, false, color, unitScale * 0.9);
+      inner = renderSwagBorder(sampleSideArc(leftX + 2, rightX - 2, y - (isBottom ? 6 : 3), sag, 6), 14 * unitScale, -1, false, safeColor, unitScale * 0.9);
     } else if (style === 'closed28') {
-      inner = renderClosedStar28Units(sampleSideArc(xStart, xEnd, y, sag, Math.round(12 * spanRatio)), 12.4 * unitScale, color);
+      inner = renderClosedStar28Units(sampleSideArc(xStart, xEnd, y, sag, Math.round(12 * spanRatio)), 12.4 * unitScale, safeColor);
     } else if (style === 'closedE08') {
-      inner = renderClosedStarE08Units(sampleSideArc(xStart, xEnd, y, sag, Math.round(10 * spanRatio)), 13.2 * unitScale, color);
+      inner = renderClosedStarE08Units(sampleSideArc(xStart, xEnd, y, sag, Math.round(10 * spanRatio)), 13.2 * unitScale, safeColor);
     } else if (style === 'tiny3') {
-      inner = renderTinyNozzle3Border(sampleSideArc(leftX + 3, rightX - 3, y - (isBottom ? 5 : 2), sag, 7), 12 * unitScale, -1, false, color, unitScale * 0.95);
+      inner = renderTinyNozzle3Border(sampleSideArc(leftX + 3, rightX - 3, y - (isBottom ? 5 : 2), sag, 7), 12 * unitScale, -1, false, safeColor, unitScale * 0.95);
     } else {
-      inner = renderRuffleUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(17 * spanRatio)), 11.8 * unitScale, color);
+      inner = renderRuffleUnits(sampleSideArc(xStart, xEnd, y, sag, Math.round(17 * spanRatio)), 11.8 * unitScale, safeColor);
     }
   }
 
-  return interactive ? `<g class="paint-zone" data-zone="${zoneId}">${inner}</g>` : `<g>${inner}</g>`;
+  return interactive ? `<g class="paint-zone" data-zone="${escapeXml(zoneId)}">${inner}</g>` : `<g>${inner}</g>`;
 }
 
 function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
-  const dark = shadeHex(color, -24);
-  const deep = shadeHex(color, -34);
-  const sheen = tintWithWhite(color, 0.36);
-  const t = tailDrop;
+  const safeColor = sanitizeHexColor(color, '#1B3A63');
+  const safeScale = Number.isFinite(Number(scale)) ? Number(scale) : 1;
+  const dark = shadeHex(safeColor, -24);
+  const deep = shadeHex(safeColor, -34);
+  const sheen = tintWithWhite(safeColor, 0.36);
+  const t = Number.isFinite(Number(tailDrop)) ? Number(tailDrop) : 112;
 
   return `
-    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})" pointer-events="none">
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${safeScale})" pointer-events="none">
       <g opacity="0.16" transform="translate(0, 2.6)">
         <path d="M -5 0 C -22 -14, -44 -14, -46 -2 C -47 8, -28 11, -5 4 Z" fill="#2B2623"/>
         <path d="M 5 0 C 22 -14, 44 -14, 46 -2 C 47 8, 28 11, 5 4 Z" fill="#2B2623"/>
@@ -567,76 +585,80 @@ function renderFrontSatinBow(x, y, scale, color, tailDrop = 112) {
       </g>
 
       <path d="M -4 3 C -28 16, -50 54, -67 ${t} L -60 ${(t + 3.5).toFixed(1)} C -44 56, -22 21, -1 6 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M -4 4 C -26 17, -47 54, -63 ${(t + 1.5).toFixed(1)}"
         fill="none" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
 
       <path d="M 4 3 C 28 16, 50 54, 67 ${t} L 60 ${(t + 3.5).toFixed(1)} C 44 56, 22 21, 1 6 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M 4 4 C 26 17, 47 54, 63 ${(t + 1.5).toFixed(1)}"
         fill="none" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
 
       <path d="M -3 -1 C -19 -14, -44 -15, -46 -2 C -47 8, -26 11, -3 4 Z"
-        fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
       <path d="M -8 -2 C -21 -9, -37 -9, -41 -2 C -41 2, -26 4, -8 2 Z"
         fill="${deep}" opacity="0.32"/>
       <path d="M -7 -4 C -20 -11, -37 -11, -42 -4"
         fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
 
       <path d="M 3 -1 C 19 -14, 44 -15, 46 -2 C 47 8, 26 11, 3 4 Z"
-        fill="${color}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="1.05" stroke-linejoin="round"/>
       <path d="M 8 -2 C 21 -9, 37 -9, 41 -2 C 41 2, 26 4, 8 2 Z"
         fill="${deep}" opacity="0.32"/>
       <path d="M 7 -4 C 20 -11, 37 -11, 42 -4"
         fill="none" stroke="${sheen}" stroke-width="1.45" stroke-linecap="round" opacity="0.72"/>
 
-      <rect x="-5.8" y="-4.2" width="11.6" height="9.4" rx="2.6" fill="${color}" stroke="${dark}" stroke-width="1"/>
+      <rect x="-5.8" y="-4.2" width="11.6" height="9.4" rx="2.6" fill="${safeColor}" stroke="${dark}" stroke-width="1"/>
       <path d="M -3.5 -2.2 L 3.5 -2.2" stroke="${sheen}" stroke-width="1.35" stroke-linecap="round" opacity="0.78"/>
       <path d="M -3.5 2.4 L 3.5 2.4" stroke="${deep}" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
     </g>`;
 }
 
 function renderShoulderSatinBow(x, y, side, color, tailDrop = 114) {
-  const dark = shadeHex(color, -24);
-  const sheen = tintWithWhite(color, 0.36);
-  const t = tailDrop;
+  const safeColor = sanitizeHexColor(color, '#1B3A63');
+  const safeSide = Number(side) < 0 ? -1 : 1;
+  const dark = shadeHex(safeColor, -24);
+  const sheen = tintWithWhite(safeColor, 0.36);
+  const t = Number.isFinite(Number(tailDrop)) ? Number(tailDrop) : 114;
 
   return `
-    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${side}, 1)" pointer-events="none">
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${safeSide}, 1)" pointer-events="none">
       <path d="M 1 2 C 13 22, 16 68, 12 ${t} L 5 ${(t + 3).toFixed(1)} C 9 66, 7 24, -2 5 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
       <path d="M 1 4 C 10 24, 13 68, 9 ${(t + 1).toFixed(1)}"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.62"/>
       <path d="M 2 3 C 16 14, 24 38, 28 ${(t * 0.48).toFixed(1)} L 23 ${(t * 0.51).toFixed(1)} C 18 38, 11 18, 0 6 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.85" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.85" stroke-linejoin="round"/>
       <path d="M 0 -2 C 11 -13, 18 -6, 15 3 C 12 9, 4 8, -1 3 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M 2 -4 C 9 -9, 13 -5, 12 0"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
-      <rect x="-3.5" y="-3.5" width="7.2" height="8" rx="2" fill="${color}" stroke="${dark}" stroke-width="0.9"/>
+      <rect x="-3.5" y="-3.5" width="7.2" height="8" rx="2" fill="${safeColor}" stroke="${dark}" stroke-width="0.9"/>
     </g>`;
 }
 
 function renderTopPerimeterBow(x, y, deg, scale, color) {
-  const dark = shadeHex(color, -24);
-  const deep = shadeHex(color, -34);
-  const sheen = tintWithWhite(color, 0.36);
+  const safeColor = sanitizeHexColor(color, '#1B3A63');
+  const safeScale = Number.isFinite(Number(scale)) ? Number(scale) : 1;
+  const dark = shadeHex(safeColor, -24);
+  const deep = shadeHex(safeColor, -34);
+  const sheen = tintWithWhite(safeColor, 0.36);
 
   return `
-    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${scale})" pointer-events="none">
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${safeScale})" pointer-events="none">
       <path d="M -3 2 C -15 11, -24 22, -32 34 L -26 37 C -18 25, -10 15, 0 5 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
       <path d="M 3 2 C 15 11, 24 22, 32 34 L 26 37 C 18 25, 10 15, 0 5 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.9" stroke-linejoin="round"/>
       <path d="M -3 3 C -13 12, -21 22, -29 35"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
       <path d="M 3 3 C 13 12, 21 22, 29 35"
         fill="none" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
 
       <path d="M -3 -1 C -16 -12, -37 -12, -39 -1 C -40 7, -22 10, -3 4 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M 3 -1 C 16 -12, 37 -12, 39 -1 C 40 7, 22 10, 3 4 Z"
-        fill="${color}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
+        fill="${safeColor}" stroke="${dark}" stroke-width="0.95" stroke-linejoin="round"/>
       <path d="M -7 -3 C -18 -9, -31 -9, -35 -3"
         fill="none" stroke="${sheen}" stroke-width="1.3" stroke-linecap="round" opacity="0.72"/>
       <path d="M 7 -3 C 18 -9, 31 -9, 35 -3"
@@ -646,34 +668,35 @@ function renderTopPerimeterBow(x, y, deg, scale, color) {
       <path d="M 7 -1 C 18 -6, 30 -6, 33 -1"
         fill="none" stroke="${deep}" stroke-width="0.8" opacity="0.35"/>
 
-      <rect x="-5" y="-3.8" width="10" height="8.2" rx="2.3" fill="${color}" stroke="${dark}" stroke-width="0.95"/>
+      <rect x="-5" y="-3.8" width="10" height="8.2" rx="2.3" fill="${safeColor}" stroke="${dark}" stroke-width="0.95"/>
       <path d="M -3 -1.8 L 3 -1.8" stroke="${sheen}" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
     </g>`;
 }
 
 function renderTopViewBows(cx, cy, isHeart, color) {
+  const safeColor = sanitizeHexColor(color, '#1B3A63');
   if (isHeart) {
     return `
       <g class="addon-bows-top" pointer-events="none">
-        ${renderTopPerimeterBow(cx, cy + 100, 0, 0.92, color)}
-        ${renderTopPerimeterBow(cx - 94, cy - 36, 122, 0.85, color)}
-        ${renderTopPerimeterBow(cx + 94, cy - 36, -122, 0.85, color)}
+        ${renderTopPerimeterBow(cx, cy + 100, 0, 0.92, safeColor)}
+        ${renderTopPerimeterBow(cx - 94, cy - 36, 122, 0.85, safeColor)}
+        ${renderTopPerimeterBow(cx + 94, cy - 36, -122, 0.85, safeColor)}
       </g>`;
   }
   const r = 114;
   return `
     <g class="addon-bows-top" pointer-events="none">
-      ${renderTopPerimeterBow(cx, cy + r, 0, 0.96, color)}
-      ${renderTopPerimeterBow(cx + r, cy, -90, 0.92, color)}
-      ${renderTopPerimeterBow(cx, cy - r, 180, 0.92, color)}
-      ${renderTopPerimeterBow(cx - r, cy, 90, 0.92, color)}
+      ${renderTopPerimeterBow(cx, cy + r, 0, 0.96, safeColor)}
+      ${renderTopPerimeterBow(cx + r, cy, -90, 0.92, safeColor)}
+      ${renderTopPerimeterBow(cx, cy - r, 180, 0.92, safeColor)}
+      ${renderTopPerimeterBow(cx - r, cy, 90, 0.92, safeColor)}
     </g>`;
 }
 
 const FLOWER_SLOT_PATTERN = [0, 1, 0, 0, 1];
 
 function isLightWhiteFlower(hex) {
-  const lower = String(hex || '').trim().toLowerCase();
+  const lower = sanitizeHexColor(hex, '#F7C8D6').toLowerCase();
   return (
     lower === '#ffffff' ||
     lower === '#fff' ||
@@ -683,12 +706,13 @@ function isLightWhiteFlower(hex) {
 }
 
 function renderMiniBloom(x, y, hex = '#F7C8D6', scale = 1, rotDeg = 0) {
+  const safeHex = sanitizeHexColor(hex, '#F7C8D6');
   const tx = Number(x).toFixed(1);
   const ty = Number(y).toFixed(1);
   const sc = Number(scale).toFixed(2);
   const rot = Number(rotDeg).toFixed(1);
 
-  if (isLightWhiteFlower(hex)) {
+  if (isLightWhiteFlower(safeHex)) {
     return `
       <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
         <ellipse cx="0.8" cy="1.6" rx="7.2" ry="6.2" fill="rgba(74, 48, 42, 0.16)"/>
@@ -704,11 +728,11 @@ function renderMiniBloom(x, y, hex = '#F7C8D6', scale = 1, rotDeg = 0) {
       </g>`;
   }
 
-  const outerFill = shadeHex(hex, -8);
-  const outerStroke = shadeHex(hex, -24);
-  const midFill = tintWithWhite(hex, 0.24);
-  const innerFill = tintWithWhite(hex, 0.56);
-  const centerDot = shadeHex(hex, -26);
+  const outerFill = shadeHex(safeHex, -8);
+  const outerStroke = shadeHex(safeHex, -24);
+  const midFill = tintWithWhite(safeHex, 0.24);
+  const innerFill = tintWithWhite(safeHex, 0.56);
+  const centerDot = shadeHex(safeHex, -26);
 
   return `
     <g transform="translate(${tx},${ty}) rotate(${rot}) scale(${sc})" pointer-events="none">
@@ -735,8 +759,11 @@ function renderMiniBloom(x, y, hex = '#F7C8D6', scale = 1, rotDeg = 0) {
 }
 
 function getFlowerColorsFromAddons(addons) {
-  const c1 = addons?.flowerColor1 || '#F7C8D6';
-  const c2 = addons?.flowerColorMode === 'double' ? addons?.flowerColor2 || WHITE_HEX : c1;
+  const c1 = sanitizeHexColor(addons?.flowerColor1, '#F7C8D6');
+  const c2 =
+    addons?.flowerColorMode === 'double'
+      ? sanitizeHexColor(addons?.flowerColor2, WHITE_HEX)
+      : c1;
   return [c1, c2];
 }
 
@@ -799,7 +826,17 @@ function renderSideViewFlowers({ leftX, rightX, topY, botY, stackStep, addons })
 }
 
 function renderCalendarSvg(calendar, cx, cy, isHeart) {
-  const { year, month, day, heartEnabled, heartColor, font, color } = calendar;
+  const parsedYear = Number.parseInt(calendar?.year, 10);
+  const year = Number.isFinite(parsedYear) ? parsedYear : 2026;
+  const parsedMonth = Number.parseInt(calendar?.month, 10);
+  const month = Number.isFinite(parsedMonth) && parsedMonth >= 0 && parsedMonth <= 11 ? parsedMonth : 0;
+  const parsedDay = Number.parseInt(calendar?.day, 10);
+  const day = Number.isFinite(parsedDay) ? parsedDay : 1;
+  const heartEnabled = Boolean(calendar?.heartEnabled);
+  const heartColor = sanitizeHexColor(calendar?.heartColor, '#E05A73');
+  const font = sanitizeFontName(calendar?.font, 'Great Vibes');
+  const color = sanitizeHexColor(calendar?.color, '#5A463F');
+
   const daysInMonth = getDaysInMonth(year, month);
   const startDay = getFirstDayOfMonth(year, month);
   const totalCells = startDay + daysInMonth;
@@ -820,7 +857,7 @@ function renderCalendarSvg(calendar, cx, cy, isHeart) {
   let out = '<g data-wafer-calendar="true">';
   out += `
     <text x="${cx}" y="${titleY.toFixed(1)}" text-anchor="middle"
-      font-family="'${font}', cursive, serif" font-size="${titleSize}" font-weight="600"
+      font-family="'${escapeXml(font)}', cursive, serif" font-size="${titleSize}" font-weight="600"
       fill="${color}">${escapeXml(monthTitle)}</text>
     <line x1="${(cx - colStep * 2.8).toFixed(1)}" y1="${ruleY.toFixed(1)}" x2="${(cx + colStep * 2.8).toFixed(1)}" y2="${ruleY.toFixed(1)}"
       stroke="${color}" stroke-width="0.6" opacity="0.32"/>`;
@@ -830,7 +867,7 @@ function renderCalendarSvg(calendar, cx, cy, isHeart) {
     out += `
       <text x="${x.toFixed(1)}" y="${weekY.toFixed(1)}" text-anchor="middle"
         font-family="'Quicksand', 'DM Sans', sans-serif" font-size="${weekFontSize}" font-weight="700"
-        fill="${color}" opacity="0.72">${wd}</text>`;
+        fill="${color}" opacity="0.72">${escapeXml(wd)}</text>`;
   });
 
   for (let d = 1; d <= daysInMonth; d++) {
@@ -863,8 +900,12 @@ function renderCalendarSvg(calendar, cx, cy, isHeart) {
 }
 
 function renderMultilineSvgText(cx, cy, text, font, color, size, isHeart) {
+  const safeFont = sanitizeFontName(font, 'Great Vibes');
+  const safeColor = sanitizeHexColor(color, '#5A463F');
+  const parsedSize = Number(size);
+  const safeSize = Number.isFinite(parsedSize) && parsedSize > 0 ? Math.min(72, Math.max(6, parsedSize)) : 18;
   const lines = String(text || '').split(/\r?\n/).slice(0, 4);
-  const effectiveSize = isHeart ? Math.max(10, size * 0.86) : size;
+  const effectiveSize = isHeart ? Math.max(10, safeSize * 0.86) : safeSize;
   const lineHeight = effectiveSize * 1.28;
   const startY = cy - ((lines.length - 1) * lineHeight) / 2 + effectiveSize * 0.34 + (isHeart ? 6 : 0);
 
@@ -872,40 +913,55 @@ function renderMultilineSvgText(cx, cy, text, font, color, size, isHeart) {
     .map(
       (line, i) => `
       <text x="${cx}" y="${(startY + i * lineHeight).toFixed(1)}" text-anchor="middle"
-        font-family="'${font}', cursive, serif" font-size="${effectiveSize.toFixed(1)}" font-weight="600"
-        fill="${color}">${escapeXml(line)}</text>`
+        font-family="'${escapeXml(safeFont)}', cursive, serif" font-size="${effectiveSize.toFixed(1)}" font-weight="600"
+        fill="${safeColor}">${escapeXml(line)}</text>`
     )
     .join('');
 }
 
 export function buildTopViewInnerSvg(state, lang = 'en') {
-  const sizeObj = SIZES[state.shape].find((s) => s.id === state.size) || SIZES[state.shape][0];
-  const sc = sizeObj.scale;
-  const z = state.zones;
+  const shapeKey = state?.shape === 'heart' ? 'heart' : 'round';
+  const sizeObj = SIZES[shapeKey].find((s) => s.id === state?.size) || SIZES[shapeKey][0];
+  const sc = Number(sizeObj.scale) || 1;
+  const z = state?.zones || {};
   const cx = 180;
   const cy = 176;
-  const isHeart = state.shape === 'heart';
-  const isRoundA = !isHeart && state.pipingStyle === 'A';
-  const isRoundB = !isHeart && state.pipingStyle === 'B';
-  const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
-  const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
-  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
+  const isHeart = shapeKey === 'heart';
+  const isRoundA = !isHeart && state?.pipingStyle === 'A';
+  const isRoundB = !isHeart && state?.pipingStyle === 'B';
+  const isStyleASingle = isRoundA && state?.styleAColorOption === 'single';
+  const isHeartSingle = isHeart && (state?.heartColorOption || 'single') === 'single';
+  const noBurnawayLayer = Boolean(state?.addons?.noBurnawayLayer);
 
-  const baseColor = isStyleASingle
-    ? getPaleBaseColor(z.crown)
-    : isRoundB || isHeartSingle
-      ? WHITE_HEX
-      : z.base;
-  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle;
-  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.rimStyle;
-  const rimColor = isRoundB || isHeartSingle ? z.crown : z.rim;
+  const zoneCrown = sanitizeHexColor(z.crown, '#F7C8D6');
+  const zoneBase = sanitizeHexColor(z.base, WHITE_HEX);
+  const zoneRim = sanitizeHexColor(z.rim, zoneCrown);
+  const safeWhite = sanitizeHexColor(WHITE_HEX, '#FFFDF7');
 
-  const boardDark = shadeHex(FIXED_BOARD_COLOR, -13);
+  const baseColor = sanitizeHexColor(
+    isStyleASingle
+      ? getPaleBaseColor(zoneCrown)
+      : isRoundB || isHeartSingle
+        ? safeWhite
+        : zoneBase,
+    safeWhite
+  );
+  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state?.crownStyle;
+  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state?.rimStyle;
+  const rimColor = sanitizeHexColor(
+    isRoundB || isHeartSingle ? zoneCrown : zoneRim,
+    zoneCrown
+  );
+
+  const boardColor = sanitizeHexColor(FIXED_BOARD_COLOR, '#EFE7DC');
+  const boardDark = shadeHex(boardColor, -13);
   const baseDark = shadeHex(baseColor, -11);
 
   const burnCenterY = isHeart ? cy + 8 : cy;
   const maxBurnR = isHeart ? 82 : 88;
-  const burnR = noBurnawayLayer ? 0 : (state.burnPct / 100) * maxBurnR;
+  const parsedBurnPct = Number(state?.burnPct);
+  const burnPct = Number.isFinite(parsedBurnPct) ? Math.min(100, Math.max(0, parsedBurnPct)) : 0;
+  const burnR = noBurnawayLayer ? 0 : (burnPct / 100) * maxBurnR;
   const burnPathOuter = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, burnR + 2.8) : '';
   const burnPathMid = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, burnR + 0.8) : '';
   const burnPathInner = burnR > 0.5 ? buildBurnPath(cx, burnCenterY, Math.max(1, burnR - 1.2)) : '';
@@ -913,8 +969,8 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
   let content = `
     <defs>
       <radialGradient id="topBoardGrad" cx="42%" cy="38%" r="68%">
-        <stop offset="0%" stop-color="${shadeHex(FIXED_BOARD_COLOR, 9)}"/>
-        <stop offset="100%" stop-color="${FIXED_BOARD_COLOR}"/>
+        <stop offset="0%" stop-color="${shadeHex(boardColor, 9)}"/>
+        <stop offset="100%" stop-color="${boardColor}"/>
       </radialGradient>
       <radialGradient id="topBaseGrad" cx="44%" cy="40%" r="65%">
         <stop offset="0%" stop-color="${shadeHex(baseColor, 5)}"/>
@@ -934,7 +990,7 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
 
     <g>
       <circle cx="180" cy="180" r="165" fill="url(#topBoardGrad)" stroke="${boardDark}" stroke-width="2.4"/>
-      <circle cx="180" cy="180" r="158" fill="none" stroke="${shadeHex(FIXED_BOARD_COLOR, -7)}" stroke-width="0.9" stroke-dasharray="3 3"/>
+      <circle cx="180" cy="180" r="158" fill="none" stroke="${shadeHex(boardColor, -7)}" stroke-width="0.9" stroke-dasharray="3 3"/>
     </g>
 
     <g transform="translate(180,176) scale(${sc}) translate(-180,-176)" filter="url(#cakeDropShadow)">
@@ -949,7 +1005,7 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
       content += renderStyledBorder({
         style: crownStyle,
         placement: 'round-top',
-        color: z.crown,
+        color: zoneCrown,
         zoneId: 'crown',
         cx,
         cy,
@@ -974,7 +1030,7 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
       content += renderStyledBorder({
         style: crownStyle,
         placement: 'heart-top',
-        color: z.crown,
+        color: zoneCrown,
         zoneId: 'crown',
         cx,
         cy,
@@ -994,16 +1050,17 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
 
   content += '<g clip-path="url(#waferClipTop)">';
   content += `<rect x="${cx - 94}" y="${cy - 94}" width="188" height="188" fill="#FFF8EE"/>`;
-  if (state.revealMode === 'photo' && state.revealImage) {
-    content += `<image href="${state.revealImage}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
+  const safeRevealImage = sanitizeImageDataUrl(state?.revealImage);
+  if (state?.revealMode === 'photo' && safeRevealImage) {
+    content += `<image href="${escapeXml(safeRevealImage)}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
   } else {
     content += renderMultilineSvgText(
       cx,
       cy,
-      state.revealMsg.text || 'Hidden Reveal',
-      state.revealMsg.font,
-      state.revealMsg.color,
-      state.revealMsg.size,
+      state?.revealMsg?.text || 'Hidden Reveal',
+      state?.revealMsg?.font,
+      state?.revealMsg?.color,
+      state?.revealMsg?.size,
       isHeart
     );
   }
@@ -1011,21 +1068,22 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
   if (!noBurnawayLayer) {
     content += '<g mask="url(#burnHoleMask)">';
     content += `<rect x="${cx - 94}" y="${cy - 94}" width="188" height="188" fill="#FFFDF9"/>`;
-    if (state.topMode === 'calendar') {
-      content += renderCalendarSvg(state.calendar, cx, cy, isHeart);
-    } else if (state.topMode === 'message') {
+    if (state?.topMode === 'calendar') {
+      content += renderCalendarSvg(state?.calendar, cx, cy, isHeart);
+    } else if (state?.topMode === 'message') {
       content += renderMultilineSvgText(
         cx,
         cy,
-        state.topMsg.text || 'Make a Wish!',
-        state.topMsg.font,
-        state.topMsg.color,
-        state.topMsg.size,
+        state?.topMsg?.text || 'Make a Wish!',
+        state?.topMsg?.font,
+        state?.topMsg?.color,
+        state?.topMsg?.size,
         isHeart
       );
-    } else if (state.topMode === 'photo') {
-      if (state.topImage) {
-        content += `<image href="${state.topImage}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
+    } else if (state?.topMode === 'photo') {
+      const safeTopImage = sanitizeImageDataUrl(state?.topImage);
+      if (safeTopImage) {
+        content += `<image href="${escapeXml(safeTopImage)}" x="${cx - 84}" y="${cy - 84}" width="168" height="168" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
         content += `
           <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="'DM Sans', sans-serif" font-size="11" font-weight="600" fill="#9B8F87">${escapeXml(getText(lang, 'svgUploadTopPhoto'))}</text>
@@ -1034,7 +1092,7 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
     }
     content += '</g>';
 
-    if (state.burnPct > 0 && state.burnPct < 100) {
+    if (burnPct > 0 && burnPct < 100) {
       content += `
         <path d="${burnPathOuter}" fill="none" stroke="#361E10" stroke-width="4.4" stroke-dasharray="6 2.5" opacity="0.88"/>
         <path d="${burnPathMid}" fill="none" stroke="#EA580C" stroke-width="3.2" opacity="0.95"/>
@@ -1043,19 +1101,20 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
   }
   content += '</g>';
 
-  if (state.addons.flower) {
+  if (state?.addons?.flower) {
     content += renderTopViewFlowers(cx, cy, isHeart, state.addons);
   }
-  if (state.addons.bow) {
+  if (state?.addons?.bow) {
     content += renderTopViewBows(cx, cy, isHeart, state.addons.bowColor);
   }
-  if (state.addons.alphabet && state.addons.alphabetText.trim()) {
-    const txt = state.addons.alphabetText.toUpperCase();
+  if (state?.addons?.alphabet && String(state.addons.alphabetText || '').trim()) {
+    const txt = String(state.addons.alphabetText).toUpperCase();
+    const safeAlphabetColor = sanitizeHexColor(state.addons.alphabetColor, '#C86D51');
     content += `
       <defs>
         <path id="topBoardArc" d="M 46 218 A 140 140 0 0 0 314 218" />
       </defs>
-      <text font-family="'Fredoka', 'DM Sans', sans-serif" font-size="13.5" font-weight="600" letter-spacing="3" fill="${state.addons.alphabetColor}">
+      <text font-family="'Fredoka', 'DM Sans', sans-serif" font-size="13.5" font-weight="600" letter-spacing="3" fill="${safeAlphabetColor}">
         <textPath href="#topBoardArc" startOffset="50%" text-anchor="middle">${escapeXml(txt)}</textPath>
       </text>`;
   }
@@ -1066,35 +1125,60 @@ export function buildTopViewInnerSvg(state, lang = 'en') {
 }
 
 export function buildSideViewInnerSvg(state) {
-  const sizeObj = SIZES[state.shape].find((s) => s.id === state.size) || SIZES[state.shape][0];
-  const sc = sizeObj.scale;
-  const z = state.zones;
-  const isHeart = state.shape === 'heart';
-  const isRoundA = !isHeart && state.pipingStyle === 'A';
-  const isRoundB = !isHeart && state.pipingStyle === 'B';
-  const isStyleASingle = isRoundA && state.styleAColorOption === 'single';
-  const isHeartSingle = isHeart && (state.heartColorOption || 'single') === 'single';
-  const noSideSwag = Boolean(state.addons?.noSideSwag);
-  const noBurnawayLayer = Boolean(state.addons?.noBurnawayLayer);
+  const shapeKey = state?.shape === 'heart' ? 'heart' : 'round';
+  const sizeObj = SIZES[shapeKey].find((s) => s.id === state?.size) || SIZES[shapeKey][0];
+  const sc = Number(sizeObj.scale) || 1;
+  const z = state?.zones || {};
+  const isHeart = shapeKey === 'heart';
+  const isRoundA = !isHeart && state?.pipingStyle === 'A';
+  const isRoundB = !isHeart && state?.pipingStyle === 'B';
+  const isStyleASingle = isRoundA && state?.styleAColorOption === 'single';
+  const isHeartSingle = isHeart && (state?.heartColorOption || 'single') === 'single';
+  const noSideSwag = Boolean(state?.addons?.noSideSwag);
+  const noBurnawayLayer = Boolean(state?.addons?.noBurnawayLayer);
 
-  const baseColor = isStyleASingle
-    ? getPaleBaseColor(z.crown)
-    : isRoundB || isHeartSingle
-      ? WHITE_HEX
-      : z.base;
-  const middleColor = isStyleASingle || isRoundB || isHeartSingle ? WHITE_HEX : z.middle;
-  const swagColor = isStyleASingle || isRoundB ? WHITE_HEX : z.swags;
+  const safeWhite = sanitizeHexColor(WHITE_HEX, '#FFFDF7');
+  const zoneCrown = sanitizeHexColor(z.crown, '#F7C8D6');
+  const zoneBase = sanitizeHexColor(z.base, safeWhite);
+  const zoneMiddle = sanitizeHexColor(z.middle, safeWhite);
+  const zoneRim = sanitizeHexColor(z.rim, zoneCrown);
+  const zoneBottom = sanitizeHexColor(z.bottom, zoneCrown);
+  const zoneSwags = sanitizeHexColor(z.swags, safeWhite);
 
-  const rimColor = isRoundB || isHeartSingle ? z.crown : z.rim;
-  const bottomColor = isRoundB || isHeartSingle ? z.crown : z.bottom;
-  const heartLowerSwagColor = isHeartSingle ? z.crown : swagColor;
+  const baseColor = sanitizeHexColor(
+    isStyleASingle
+      ? getPaleBaseColor(zoneCrown)
+      : isRoundB || isHeartSingle
+        ? safeWhite
+        : zoneBase,
+    safeWhite
+  );
+  const middleColor = sanitizeHexColor(
+    isStyleASingle || isRoundB || isHeartSingle ? safeWhite : zoneMiddle,
+    safeWhite
+  );
+  const swagColor = sanitizeHexColor(
+    isStyleASingle || isRoundB ? safeWhite : zoneSwags,
+    safeWhite
+  );
 
-  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.crownStyle;
-  const middleStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.middleStyle;
-  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state.rimStyle;
-  const bottomBorderStyle = isRoundA || isHeartSingle ? 'shell' : state.bottomBorderStyle;
+  const rimColor = sanitizeHexColor(isRoundB || isHeartSingle ? zoneCrown : zoneRim, zoneCrown);
+  const bottomColor = sanitizeHexColor(
+    isRoundB || isHeartSingle ? zoneCrown : zoneBottom,
+    zoneCrown
+  );
+  const heartLowerSwagColor = sanitizeHexColor(
+    isHeartSingle ? zoneCrown : swagColor,
+    zoneCrown
+  );
 
-  const boardDark = shadeHex(FIXED_BOARD_COLOR, -14);
+  const crownStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state?.crownStyle;
+  const middleStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state?.middleStyle;
+  const rimStyle = isRoundA || isRoundB || isHeartSingle ? 'shell' : state?.rimStyle;
+  const bottomBorderStyle = isRoundA || isHeartSingle ? 'shell' : state?.bottomBorderStyle;
+
+  const boardColor = sanitizeHexColor(FIXED_BOARD_COLOR, '#EFE7DC');
+  const boardDark = shadeHex(boardColor, -14);
   const baseDark = shadeHex(baseColor, -11);
 
   const cakeW = 204;
@@ -1119,8 +1203,8 @@ export function buildSideViewInnerSvg(state) {
     </defs>
 
     <g>
-      <ellipse cx="180" cy="274" rx="154" ry="20" fill="${shadeHex(FIXED_BOARD_COLOR, -9)}" stroke="${boardDark}" stroke-width="1.8"/>
-      <ellipse cx="180" cy="267" rx="154" ry="18" fill="${FIXED_BOARD_COLOR}" stroke="${boardDark}" stroke-width="1.5"/>
+      <ellipse cx="180" cy="274" rx="154" ry="20" fill="${shadeHex(boardColor, -9)}" stroke="${boardDark}" stroke-width="1.8"/>
+      <ellipse cx="180" cy="267" rx="154" ry="18" fill="${boardColor}" stroke="${boardDark}" stroke-width="1.5"/>
     </g>
 
     <g transform="translate(180,264) scale(${sc}) translate(-180,-264)" filter="url(#sideDropShadow)">
@@ -1168,7 +1252,7 @@ export function buildSideViewInnerSvg(state) {
 
       content += '</g>';
     } else if (isRoundB) {
-      const upperRibbonColor = WHITE_HEX;
+      const upperRibbonColor = safeWhite;
       const upperRibbonDark = shadeHex(upperRibbonColor, -18);
       const upperRibbonLight = shadeHex(upperRibbonColor, 14);
       const ribbonAnchors = sampleSideArc(leftX + 2, rightX - 2, topY + 14, 2, 4);
@@ -1199,17 +1283,17 @@ export function buildSideViewInnerSvg(state) {
           30,
           -1,
           false,
-          z.crown,
+          zoneCrown,
           1.02,
           { includeStrands: true, includeDots: false }
         )}</g>`;
       }
 
       content += `<g>
-        ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, WHITE_HEX)}
-        ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, WHITE_HEX)}
-        ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 52, 0.94, WHITE_HEX)}
-        ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, WHITE_HEX)}
+        ${renderVerticalE08Drop(leftX + 6, topY + 48, 0.84, safeWhite)}
+        ${renderVerticalE08Drop(leftX + cakeW * 0.31, topY + 52, 0.94, safeWhite)}
+        ${renderVerticalE08Drop(leftX + cakeW * 0.69, topY + 52, 0.94, safeWhite)}
+        ${renderVerticalE08Drop(rightX - 6, topY + 48, 0.84, safeWhite)}
       </g>`;
 
       content += `<g>${renderTinyNozzle3Border(
@@ -1217,7 +1301,7 @@ export function buildSideViewInnerSvg(state) {
         30,
         -1,
         false,
-        WHITE_HEX,
+        safeWhite,
         1.02,
         { includeStrands: false, includeDots: true, pearlMode: true }
       )}</g>`;
@@ -1233,7 +1317,7 @@ export function buildSideViewInnerSvg(state) {
         { x: rightX - 2, y: topY + 60 },
       ];
       content += isHeartSingle
-        ? `<g>${renderSwagBorder(tier1, 30, -1, false, WHITE_HEX)}</g>`
+        ? `<g>${renderSwagBorder(tier1, 30, -1, false, safeWhite)}</g>`
         : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
 
       content += isHeartSingle
@@ -1274,7 +1358,7 @@ export function buildSideViewInnerSvg(state) {
     content += renderStyledBorder({
       style: crownStyle,
       placement: 'side-top',
-      color: z.crown,
+      color: zoneCrown,
       zoneId: 'crown',
       interactive: true,
       leftX,
@@ -1298,7 +1382,7 @@ export function buildSideViewInnerSvg(state) {
     unitScale: layerScale,
   });
 
-  if (state.addons.flower) {
+  if (state?.addons?.flower) {
     content += renderSideViewFlowers({
       leftX,
       rightX,
@@ -1308,20 +1392,22 @@ export function buildSideViewInnerSvg(state) {
       addons: state.addons,
     });
   }
-  if (state.addons.bow) {
+  if (state?.addons?.bow) {
     const bowY = topY + 11;
     const tailReach = botY - bowY + 16;
-    content += renderShoulderSatinBow(leftX + 1, bowY - 4, -1, state.addons.bowColor, tailReach);
-    content += renderShoulderSatinBow(rightX - 1, bowY - 4, 1, state.addons.bowColor, tailReach);
-    content += renderFrontSatinBow(180, bowY, 1.08, state.addons.bowColor, tailReach);
+    const safeBowColor = sanitizeHexColor(state.addons.bowColor, '#1B3A63');
+    content += renderShoulderSatinBow(leftX + 1, bowY - 4, -1, safeBowColor, tailReach);
+    content += renderShoulderSatinBow(rightX - 1, bowY - 4, 1, safeBowColor, tailReach);
+    content += renderFrontSatinBow(180, bowY, 1.08, safeBowColor, tailReach);
   }
 
   content += '</g>';
 
-  if (state.addons.alphabet && state.addons.alphabetText.trim()) {
+  if (state?.addons?.alphabet && String(state.addons.alphabetText || '').trim()) {
+    const safeAlphabetColor = sanitizeHexColor(state.addons.alphabetColor, '#C86D51');
     content += `
-      <text x="180" y="282" text-anchor="middle" font-family="'Fredoka', 'DM Sans', sans-serif" font-size="12" font-weight="600" letter-spacing="2.5" fill="${state.addons.alphabetColor}">
-        ${escapeXml(state.addons.alphabetText.toUpperCase())}
+      <text x="180" y="282" text-anchor="middle" font-family="'Fredoka', 'DM Sans', sans-serif" font-size="12" font-weight="600" letter-spacing="2.5" fill="${safeAlphabetColor}">
+        ${escapeXml(String(state.addons.alphabetText).toUpperCase())}
       </text>`;
   }
 
@@ -1330,7 +1416,7 @@ export function buildSideViewInnerSvg(state) {
 
 export function BorderStyleThumbnail({ style, color }) {
   const inner = useMemo(() => {
-    const fill = color || '#F7C8D6';
+    const fill = sanitizeHexColor(color, '#F7C8D6');
     if (style === 'shell') {
       return renderShellUnits(sampleSideArc(14, 86, 19, 0, 5), 11, fill);
     }

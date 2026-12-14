@@ -180,9 +180,12 @@ export function createDefaultState() {
   };
 }
 
-export function getDistinctTintedColors(zones) {
+export function getDistinctTintedColors(zones, options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const skipSwags = Boolean(opts.excludeSwags || opts.noSideSwag);
   const seen = new Map();
   for (const z of ZONES) {
+    if (skipSwags && z.id === 'swags') continue;
     const raw = String(zones?.[z.id] ?? '').trim();
     const lower = raw.toLowerCase();
     if (!lower || lower === WHITE_HEX.toLowerCase() || lower === '#ffffff') continue;
@@ -191,8 +194,8 @@ export function getDistinctTintedColors(zones) {
   return Array.from(seen.values());
 }
 
-export function isMultiColorZones(zones) {
-  const tinted = getDistinctTintedColors(zones);
+export function isMultiColorZones(zones, options) {
+  const tinted = getDistinctTintedColors(zones, options);
   return tinted.length > 1;
 }
 

@@ -1,33 +1,49 @@
 # Twenty Nine Cake Studio — Launch & Wix Migration Runbook
 
 **Owner:** Launch & Wix Migration Operations  
-**Scope:** Production launch of the interactive Burn Away Cake Draw Board (`https://studio.twentyninecake.com`) integrated with the Classic Wix Editor store (`https://www.twentyninecake.com`) via the Wix eCommerce Catalog Service Plugin (`ecom-catalog`).  
-**Baseline Codebase:** `dongowcha/drwaboard_web` (`main`, commit `b8cd64c`)  
-**Status:** Pre-Launch Ready (Awaiting Wix Publish #1 → `appId` Wiring → Publish #2 → E2E QA Sign-off)
+**Scope:** Production launch of the interactive Burn Away Cake Draw Board (`https://studio.twentyninecake.com`) integrated with the Classic Wix Editor / Wix Studio store (`https://www.twentyninecake.com`) via the embedded `/burnawayboard` page, the `/add-custom-cake` handoff page, the Wix eCommerce Catalog Service Plugin (`ecom-catalog`), and the `CustomCakeDesigns` CMS sync pipeline.  
+**Baseline Codebase:** `dongowcha/drwaboard_web` (`main`)  
+**Status:** Release-Hardened (Ready for Wix File Sync → `CustomCakeDesigns` CMS Setup → Publish #1 → `appId` Wiring → Publish #2 → E2E QA Sign-off)
 
 ---
 
 ## 1. Executive Summary & Architecture Overview
 
-Twenty Nine Cake Studio operates with a clean separation of concerns:
-1. **Interactive Draw Board (`https://studio.twentyninecake.com`)**: Vite + React + Tailwind SPA hosted on Vercel (`drwaboard-web-1ykg`). Shoppers design their Burn Away Cake in EN / 繁體中文 / 简体中文 and click **Add to Cart**.
-2. **Sole-Item Wix Payment Handoff (`https://www.twentyninecake.com/add-custom-cake`)**: The Draw Board redirects standalone shoppers with compact pricing query parameters and a unique `rid` (`Order Ref`). The Wix page calls backend web method `addCustomCakeToCart`, which invokes the `ecom-catalog` Service Plugin (`custom-burnaway-cake`) to **recompute the HKD total server-side** and insert **ONE sole dynamically-priced physical line item** into the native Wix Cart — no Wix Stores products, variants, or add-on SKUs required.
-3. **External Order System**: Detailed design specifications (flavour, piping zones, hex colours, calendar/message/photo artwork) live in the studio's separate external order system; Wix acts strictly as the **payment & checkout platform**, tied back via `rid` / `Order Ref`.
+Twenty Nine Cake Studio operates with a clean, dual-entry architecture that supports **both** embedded Wix shopping and direct paid-ad / social-link landings without duplicating cart items:
+
+1. **Interactive Draw Board (`https://studio.twentyninecake.com`)**: Vite + React 18 + Tailwind SPA hosted on Vercel (`drwaboard-web-1ykg`). Shoppers design their Burn Away Cake in EN / 繁體中文 / 简体中文, preview the burn reveal, share a 4:5 preview card / `?d=` link, and click **Add to Cart**.
+2. **Primary Embedded Wix Page (`https://www.twentyninecake.com/burnawayboard` — `wix/burnawayboard.velo.js`)**:
+   - **Important Route Note:** `https://www.twentyninecake.com/burnaway` returns **HTTP 404**. The active live Wix page is **`/burnawayboard`**, which embeds `https://studio.twentyninecake.com` inside an HTML iframe element (`#html1` / DOM `comp-mwge0xnt`) configured with `allow="web-share; clipboard-write"`.
+   - Uses a version-2 `postMessage` bridge (`TWENTYNINE_WIX_BRIDGE_READY`, `TWENTYNINE_BOARD_READY`, `TWENTYNINE_LOAD_SHARED_DESIGN`, `TWENTYNINE_ADD_CUSTOM_CAKE`, `TWENTYNINE_ADD_CUSTOM_CAKE_ACK`, `TWENTYNINE_ADD_CUSTOM_CAKE_RESULT`).
+   - Immediately sends `TWENTYNINE_ADD_CUSTOM_CAKE_ACK` to suppress client fallback redirects, deduplicates in-flight and session `orderRef`s, calls `addCustomCakeToCart`, and opens the native **Wix Side Cart** (`wixEcomFrontend.openSideCart()`) in place.
+3. **Standalone / Fallback Cart Handoff (`https://www.twentyninecake.com/add-custom-cake` — `wix/add-custom-cake.velo.js`)**:
+   - Used when shoppers visit `https://studio.twentyninecake.com` directly (e.g. from Instagram/WhatsApp links or Meta/Google ads) or if the parent bridge does not respond.
+   - Guarded by in-memory `inFlightOrderRefs`, pre-await `twentynine_pending_rid` (30s TTL), bounded `twentynine_added_rids` (last 20), and optional `#retryBtn` / `#backBtn` recovery elements pointing back to `/burnawayboard`.
+4. **Server-Side Cart Idempotency & Sole-Item Pricing (`wix/backend/customCakeCart.web.js` + `custom-burnaway-cake.js`)**:
+   - `addCustomCakeToCart` accepts both flat query params and nested `spec` payloads, checks `currentCart.getCurrentCart()` via `findExistingOrderRefItem(cart, orderRef)` before calling `addToCurrentCart`, and returns `{ ok: true, duplicate: true, orderRef, cart }` if that `orderRef` is already in the cart.
+   - The `ecom-catalog` Service Plugin (`custom-burnaway-cake`) **recomputes the HKD total server-side** and inserts **ONE sole dynamically-priced physical line item** (`Order Ref: BA-...`).
+5. **Wix CMS Design Sync & Order Lifecycle (`wix/backend/customCakeDb.web.js` + `wix/backend/events.js`)**:
+   - `saveCustomCakeDesignSafe` persists structured design specs (flavour, piping style, zone colours, top/reveal metadata without raw base64 photos, add-ons, localized summary) into the **`CustomCakeDesigns`** Wix CMS collection (`IN_CART`) in a non-blocking `try/catch` block.
+   - `events.js` (`wixEcomOrders_onOrderApproved`, `wixEcomOrders_onOrderPaid`, `wixEcomOrders_onOrderCanceled`) reconciles paid Wix orders back to `CustomCakeDesigns` (`PAID` / `CANCELLED`, buyer contact, order number, and paid HKD total).
 
 ```text
-[studio.twentyninecake.com] (Vercel SPA)
-        │  window.location.href = /add-custom-cake?v=2&lang=...&rid=BA-...&shape=...&size=...
+Entry A (Embedded): [www.twentyninecake.com/burnawayboard] (#html1 allow="web-share; clipboard-write")
+        │  postMessage v2: TWENTYNINE_WIX_BRIDGE_READY <-> TWENTYNINE_BOARD_READY
+        │  ?d= shared design forwarded via TWENTYNINE_LOAD_SHARED_DESIGN
+        │  TWENTYNINE_ADD_CUSTOM_CAKE (single orderRef) -> immediate ACK (suppresses fallback)
         ▼
-[www.twentyninecake.com/add-custom-cake] (wix/add-custom-cake.velo.js)
-        │  session duplicate-rid guard -> addCustomCakeToCart(params)
-        ▼
-[Backend: customCakeCart.web.js] (currentCart.addToCurrentCart)
-        │  catalogReference: { appId: CUSTOM_CATALOG_APP_ID, catalogItemId: orderRef, options }
-        ▼
-[SPI: ecom-catalog/custom-burnaway-cake] (getCatalogItems -> computeVerifiedTotal)
-        │  returns 1 sole PHYSICAL line item in HKD with Order Ref = rid
-        ▼
-[www.twentyninecake.com/cart-page] -> Wix Checkout -> Payment Confirmation (Order Ref = rid)
+Entry B (Standalone): [studio.twentyninecake.com] ──redirect──▶ [/add-custom-cake?v=2&rid=BA-...&...]
+                                                                  (inFlightOrderRefs + twentynine_pending_rid 30s TTL)
+        │
+        ▼ (Both entries converge on backend)
+[Backend: customCakeCart.web.js] -> normalizeCartInput()
+        ├── currentCart.getCurrentCart() -> findExistingOrderRefItem() -> { ok: true, duplicate: true }
+        └── currentCart.addToCurrentCart({ catalogItemId: orderRef, options })
+                │
+                ├──▶ [SPI: ecom-catalog/custom-burnaway-cake] (computeVerifiedTotal HKD, Order Ref + optional Summary)
+                └──▶ [CMS: customCakeDb.web.js -> CustomCakeDesigns] (non-blocking IN_CART upsert)
+                        ▲
+[Wix Checkout & Payment] ──▶ [Backend: events.js] (onOrderApproved / onOrderPaid / onOrderCanceled -> PAID / CANCELLED)
 ```
 
 ---
@@ -35,8 +51,9 @@ Twenty Nine Cake Studio operates with a clean separation of concerns:
 ## 2. Full Code & Pricing Parity Audit
 
 Audited files:
-- Frontend: `src/utils/wixHandoff.js`, `src/constants/cakeOptions.js`, `src/utils/colorAndFormat.js`, `src/BurnAwayBoard.jsx`, `src/components/StepsAccordion.jsx`, `src/components/SwatchSidebar.jsx`, `src/components/AddonsSection.jsx` (legacy unused)
-- Wix: `wix/add-custom-cake.velo.js`, `wix/backend/customCakeCart.web.js`, `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js`, `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake-config.js`
+- **Frontend:** `src/utils/wixHandoff.js`, `src/utils/security.js`, `src/utils/shareHelpers.js`, `src/constants/cakeOptions.js`, `src/utils/colorAndFormat.js`, `src/BurnAwayBoard.jsx`, `src/components/StepsAccordion.jsx`, `src/components/SwatchSidebar.jsx`, `src/components/AddonsSection.jsx` (legacy unused)
+- **Wix Pages:** `wix/burnawayboard.velo.js`, `wix/add-custom-cake.velo.js`
+- **Wix Backend & SPI:** `wix/backend/customCakeCart.web.js`, `wix/backend/customCakeDb.web.js`, `wix/backend/events.js`, `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js`, `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake-config.js`
 
 ### 2.1 Base Prices Parity (100% Aligned)
 
@@ -57,125 +74,129 @@ Audited files:
 | Fresh Flowers — Single Color | `FLOWER_SINGLE_PRICE = 60` (`+HK$60`) | `FLOWER_SINGLE_PRICE = 60` | Exact |
 | Fresh Flowers — Double Color | `FLOWER_DOUBLE_PRICE = 90` (`+HK$90`) | `FLOWER_DOUBLE_PRICE = 90` | Exact |
 | Satin Ribbon Bow | `+40` (`colorAndFormat.js:366`) | `BOW_PRICE = 40` | Exact |
-| Fondant Alphabet Letters | `letterCount * 12` (`colorAndFormat.js:387`), whitespace stripped via `.replace(/\s+/g, '')`, UI `maxLength={24}` (`SwatchSidebar.jsx:477`) | `ALPHABET_LETTER_PRICE = 12`, `alphaQty` clamped `0..24` (`custom-burnaway-cake.js:38`) | Exact |
+| Fondant Alphabet Letters | `letterCount * 12` (`colorAndFormat.js:387`), whitespace stripped via `.replace(/\s+/g, '')`, UI `maxLength={24}` (`SwatchSidebar.jsx:477`) | `ALPHABET_LETTER_PRICE = 12`, `alphaQty` clamped `0..24` | Exact |
 | Salty Caramel Sauce | `+20` (`colorAndFormat.js:402`) | `CARAMEL_PRICE = 20` | Exact |
 | Chocolate Ganache | `+20` (`colorAndFormat.js:407`) | `GANACHE_PRICE = 20` | Exact |
 | *Fondant Plaque (Legacy Inactive)* | `+50` still exists in `calculateCakePricing()` (`colorAndFormat.js:371-382`) and unused `AddonsSection.jsx`, but `plaque` defaults `false` and has no toggle in `StepsAccordion.jsx` / `SwatchSidebar.jsx` | **Not implemented** in `wixHandoff.js` or SPI | Latent mismatch — keep disabled (see §7, Finding #7) |
 
-### 2.3 Query Parameter Contract Parity
+### 2.3 Query Parameter & v2 Bridge Contract Parity
 
-| Query Param | Emitted by `src/utils/wixHandoff.js` | Read by `wix/add-custom-cake.velo.js` | Passed by `customCakeCart.web.js` | Consumed by `custom-burnaway-cake.js` | Notes |
+| Field / Param | Emitted by `src/utils/wixHandoff.js` | Consumed by Wix Pages (`burnawayboard.velo.js` / `add-custom-cake.velo.js`) | Normalized by `customCakeCart.web.js` | Consumed by `custom-burnaway-cake.js` | Notes |
 |---|---|---|---|---|---|
-| `v` | `'2'` | Not read | — | — | Informational schema version. |
-| `lang` | `'en' \| 'zh-HK' \| 'zh-CN'` | `STATUS_MESSAGES[q.lang] \|\| STATUS_MESSAGES.en` | Not forwarded | Not used | Handoff status text localizes cleanly across all 3 locales; Wix Cart item title stays English (`Custom Burn Away Cake (Round 6")`). |
-| `rid` | `spec.orderRef \|\| BA-<ts36>-<4char>` | `safeDecodeParam(q.rid) \|\| BA-<ts36>` | `catalogItemId: orderRef` + `options.orderRef` (verified present in returned cart) | `physicalProperties.sku: orderRef.slice(0, 40)`, `descriptionLines["Order Ref"]` | Primary correlation key; validated in `addCustomCakeToCart`. |
-| `shape` | `'round' \| 'heart'` | Required (`!shape` redirects to Draw Board) | `'heart' ? 'heart' : 'round'` | `'heart' ? 'heart' : 'round'` | Exact match. |
-| `size` | `'4"' \| '5"' \| '6"' \| '8"'` (URL-encoded `%22`) | Required (`safeDecodeParam(q.size)`) | Normalized (`'4'` / `'4"'` → `'4"'`, fallback `'6"'`) | Normalized (`'4'` / `'4"'` → `'4"'`, fallback `'6"'`) | Fixed (Finding #5): resilient to `%22` stripping & mismatched display labels. |
-| `extraColors` | Set when `extraColorCount > 0` | `q.extraColors \|\| '0'` | Non-negative int string | Clamped `0..10` × `20` | Exact match. |
-| `flower` | `'single'` or `'double'` when `addons.flower` | `q.flower \|\| ''` | `'double' \| 'single' \| ''` | `90` / `60` / `0` | Exact match. |
-| `bow` | `'1'` when `addons.bow` | `q.bow === '1'` (bool) | `'1' \| '0'` | `+40` if `'1'` or `true` | Exact match. |
-| `alphaQty` | Set when `addons.alphabetLetters > 0` | `q.alphaQty \|\| '0'` | Non-negative int string | Clamped `0..24` × `12` | Exact match. |
-| `caramel` | `'1'` when `addons.caramel` | `q.caramel === '1'` (bool) | `'1' \| '0'` | `+20` if `'1'` or `true` | Exact match. |
-| `ganache` | `'1'` when `addons.ganache` | `q.ganache === '1'` (bool) | `'1' \| '0'` | `+20` if `'1'` or `true` | Exact match. |
-| `total` | `String(spec.total)` | Ignored | Ignored | Recomputed server-side | Good anti-tampering security; client cannot spoof cart price. |
+| `v` / `version` | `'2'` (URL) / `2` (bridge payload) | Version-2 handshake & ACK protocol | — | — | Ensures single `orderRef` across bridge & fallback URL. |
+| `requestId` | `req-<ts36>-<6char>` | Echoed in `TWENTYNINE_ADD_CUSTOM_CAKE_ACK` & `RESULT` | — | — | Correlates async iframe responses. |
+| `lang` | `'en' \| 'zh-HK' \| 'zh-CN'` | Localized status in `/add-custom-cake` | Forwarded to `CustomCakeDesigns.lang` | — | Cart item title remains English (`Custom Burn Away Cake (Round 6")`). |
+| `rid` / `orderRef` | `BA-<ts36>-<6char>` (reused per `computeDesignFingerprint`) | Validated against `/^BA-[A-Z0-9-]{4,36}$/i`; deduped in-flight + session | `catalogItemId: orderRef`, `options.orderRef`, server `getCurrentCart()` dedupe | Sanitized `physicalProperties.sku`, `descriptionLines["Order Ref"]` | Identical across `payload.orderRef`, `payload.spec.orderRef`, and `handoffUrl` `rid`. |
+| `shape` | `'round' \| 'heart'` | Validated required | `'heart' ? 'heart' : 'round'` | `normalizeShape()` | Exact match. |
+| `size` | `'4"' \| '5"' \| '6"' \| '8"'` | `safeDecodeParam(q.size)` | `normalizeSize(shape, rawSize)` | `normalizeSize(shape, rawSize)` | Resilient to `%22` stripping & quote variations. |
+| `extraColors` / `extraColorCount` | Set if `> 0` | Passed flat or in `spec` | Clamped int `0..10` | Clamped `0..10` × `20` | Accepts both flat & nested `spec` keys. |
+| `flower` | `'single' \| 'double'` | Passed flat or in `spec.addons` | `'double' \| 'single' \| ''` | `90` / `60` / `0` | Accepts both flat string and `addons.flower` + `flowerColorMode`. |
+| `bow` | `'1'` when enabled | Passed flat or in `spec.addons` | `'1' \| '0'` | `+40` | Exact match. |
+| `alphaQty` / `alphabetLetters` | Set when `> 0` | Passed flat or in `spec.addons` | Clamped int `0..24` | Clamped `0..24` × `12` | Whitespace stripped on client before counting. |
+| `caramel` | `'1'` when enabled | Passed flat or in `spec.addons` | `'1' \| '0'` | `+20` | Exact match. |
+| `ganache` | `'1'` when enabled | Passed flat or in `spec.addons` | `'1' \| '0'` | `+20` | Exact match. |
+| `summary` (optional) | `spec.summaryLines` / flavour metadata | Forwarded via `spec` | Short safe `options.summary` (`<= 120` chars) if present | Optional `descriptionLines["Summary"]` | Sanitized against control chars & `<`/`>`. |
+| `total` | `String(spec.total)` | Ignored for pricing | Recomputed for CMS audit | Recomputed server-side (`computeVerifiedTotal`) | Anti-tampering: client cannot spoof cart price. |
 
-### 2.4 Edge-Case Verification Summary
+### 2.4 Edge-Case & Idempotency Verification Summary
 
-- **Heart Sizes**: `BurnAwayBoard.jsx:524-529` resets `size` to `SIZES.heart[0].id` (`6"`) whenever switching from Round `4"` or `5"` to Heart. SPI `BASE_PRICES.heart` has `'6"': 698` and `'8"': 938`, with fallback `sizeTable['6"']` (`698`).
-- **Alphabet Whitespace Stripping**: Default `HAPPY BDAY` strips whitespace via `.replace(/\s+/g, '')` → `9` letters × `HK$12` = `HK$108`. Empty or whitespace-only text yields `letterCount = 0`, omits `alphaQty`, and charges `HK$0`. Max UI input is `maxLength={24}`, matching SPI `Math.min(24, ...)`.
-- **Single vs Double Flowers**: Toggle defaults to `'single'` (+HK$60) when checked and switches cleanly to `'double'` (+HK$90). Unchecking `addons.flower` omits `flower` param (+HK$0).
-- **Duplicate `rid` Protection**: `add-custom-cake.velo.js:71-75` checks `session.getItem('twentynine_last_rid') === orderRef` before calling `addCustomCakeToCart`, and writes `twentynine_last_rid` after success (line 92). Refreshing `/add-custom-cake` or navigating Back from `/cart-page` within the same tab redirects straight to `/cart-page` without duplicating the item.
-- **Currency / HKD Formatting**: Frontend formats integer HKD (`HK$738`, `HK$1,228`). SPI returns `price: String(verifiedTotal)` (integer string without currency symbol). Wix eCommerce applies the **Wix site's configured Store Currency**, which **must be verified as HKD** before launch.
+- **Design Fingerprinting & `orderRef` Reuse (`wixHandoff.js`)**: `computeDesignFingerprint(spec)` produces a deterministic canonical string over `shape`, `size`, `flavourId`, `pipingStyle`, `extraColorCount`, `addons`, and `summaryLines` (sorted keys/values). Retrying or double-tapping an unchanged design reuses the exact same `orderRef`, while changing any design option mints a fresh `orderRef`.
+- **Pre-Await In-Flight + Session Deduplication (`burnawayboard.velo.js` & `add-custom-cake.velo.js`)**: Both Velo pages maintain an in-memory `inFlightOrderRefs` `Set`, write `twentynine_pending_rid` (with a 30-second timestamp TTL) **before** `await addCustomCakeToCart(...)`, and track the last 20 completed `orderRef`s in `twentynine_added_rids` (while preserving `twentynine_last_rid` compatibility).
+- **Server-Side Cart Idempotency (`customCakeCart.web.js`)**: Calls `currentCart.getCurrentCart()` (ignoring empty-cart errors) and `findExistingOrderRefItem(cart, orderRef)` before calling `currentCart.addToCurrentCart(...)`. If already present, returns `{ ok: true, duplicate: true, orderRef, cart }` without creating a duplicate item.
+- **No-Dead-End Recovery (`add-custom-cake.velo.js`)**: Optional `#retryBtn` and `#backBtn` elements are hidden on load and shown in the `catch` block if an error occurs, allowing instant retry or return to `https://www.twentyninecake.com/burnawayboard`.
+- **Heart Sizes & Alphabet Whitespace**: Heart auto-resets `4"`/`5"` to `6"` (`HK$698`); `8"` is `HK$938`. Alphabet strips whitespace via `.replace(/\s+/g, '')` (`maxLength={24}`), matching SPI `0..24`.
+- **Currency / HKD Formatting**: SPI returns integer string `price: String(verifiedTotal)`. Wix Store Currency **must be verified as HKD**.
 
 ---
 
 ## 3. Vercel Deployment & Domain / HTTPS Readiness
 
-> **Environment Note:** Vercel MCP tools were not exposed in this worker session and the sandboxed terminal has no external DNS/network access, so live HTTP/deployment checks must be confirmed directly by the launch operator using the commands below before Wix Publish #2.
+> **Environment Note:** Live DNS/HTTP/Vercel checks must be confirmed directly by the launch operator from an internet-connected terminal before Wix Publish #2.
 
 ### Known Verified Baseline
 - **Vercel Project:** `drwaboard-web-1ykg` (`prj_VDV8031UOH3TdszqwJAU1HZ2vMCQ`)
 - **Vercel Team:** `team_fxNsaAE4caiZPzRHT46FuASK`
-- **Production Branch & Commit:** `dongowcha/drwaboard_web` → `main` (`b8cd64c` — *"Switch Wix cart handoff to sole-item eCommerce Catalog Service Plugin"*)
+- **Production Branch & Commit:** `dongowcha/drwaboard_web` → `main`
 - **Custom Domain:** `https://studio.twentyninecake.com`
-- **DNS (GoDaddy):** `CNAME studio -> a7c1559b54465603.vercel-dns-017.com.` (previously verified `misconfigured: false`)
-- **SPA Routing:** `vercel.json` rewrites `/(.*)` → `/index.html`; `vite.config.js` sets `base: '/'`.
+- **DNS (GoDaddy):** `CNAME studio -> a7c1559b54465603.vercel-dns-017.com.`
+- **SPA Routing & Framing Headers (`vercel.json`):** Rewrites `/(.*)` → `/index.html`, and sets security headers including `Content-Security-Policy` `frame-ancestors 'self' https://www.twentyninecake.com https://twentyninecake.com https://*.wix.com https://*.wixsite.com https://*.wixstudio.com https://*.filesusr.com` so `/burnawayboard` embeds cleanly.
 
 ### Pre-Launch Vercel & HTTPS Verification Checklist (Run Before Wix Publish #2)
 
-1. **Confirm Production Deployment Matches `b8cd64c`**:
-   - In Vercel Dashboard → Project `drwaboard-web-1ykg` → **Deployments**, verify the **Production** deployment is **Ready**, built from commit `b8cd64c` (or newer approved commit) on `main`.
+1. **Confirm Production Deployment Matches Latest Approved `main` Commit**:
+   - In Vercel Dashboard → Project `drwaboard-web-1ykg` → **Deployments**, verify the **Production** deployment is **Ready**.
 2. **Confirm Environment Variables Have No Stale Overrides**:
-   - In Vercel Dashboard → **Settings → Environment Variables**, confirm `VITE_WIX_STORE_URL` and `VITE_WIX_CART_URL` are either **unset** (falling back cleanly to `https://www.twentyninecake.com` and `https://www.twentyninecake.com/add-custom-cake`) or explicitly set to those exact production URLs.
-3. **Verify DNS, TLS Certificate & HTTP 200 (run from an internet-connected terminal)**:
+   - In Vercel Dashboard → **Settings → Environment Variables**, confirm `VITE_WIX_STORE_URL`, `VITE_WIX_CART_URL`, and `VITE_WIX_BURNAWAY_URL` are either **unset** (falling back cleanly to `https://www.twentyninecake.com`, `https://www.twentyninecake.com/add-custom-cake`, and `https://www.twentyninecake.com/burnawayboard`) or explicitly set to those exact production URLs.
+3. **Verify DNS, TLS Certificate & HTTP 200**:
    ```powershell
-   # 1. Verify CNAME resolution
    nslookup -type=CNAME studio.twentyninecake.com
-
-   # 2. Verify HTTPS 200, valid TLS cert, and security/cache headers
    curl.exe -I https://studio.twentyninecake.com
-
-   # 3. Verify HTTP -> HTTPS redirect
    curl.exe -I http://studio.twentyninecake.com
-
-   # 4. Verify Vercel deployment via CLI (optional, if logged in)
    vercel ls drwaboard-web-1ykg --scope team_fxNsaAE4caiZPzRHT46FuASK
    ```
-   **Pass Criteria:** `http://` returns `308 Permanent Redirect` to `https://studio.twentyninecake.com`; `https://` returns `HTTP/2 200` with a valid non-expired TLS certificate for `studio.twentyninecake.com`; page renders the Draw Board with 0 console errors.
+   **Pass Criteria:** `http://` redirects `308` to `https://studio.twentyninecake.com`; `https://` returns `HTTP/2 200` with valid TLS and CSP `frame-ancestors` header; page renders with 0 console errors.
 
 ---
 
 ## 4. Exact Wix Migration & Go-Live Checklist
 
-All code files (`custom-burnaway-cake.js`, `custom-burnaway-cake-config.js`, `customCakeCart.web.js`, and `/add-custom-cake` page with `#statusText` hidden from menu) are already saved in the Classic Wix Editor (`TwentyNineCake`) with 0 syntax errors. Follow these steps **in exact order**:
+Follow these steps **in exact order** in Classic Wix Editor / Wix Studio (`TwentyNineCake`):
 
-### Phase A — Sync Updated Wix Code & Pre-Flight Checks in Classic Editor
-- [ ] **A0. Sync the 3 Updated Wix Files into Classic Wix Editor (`TwentyNineCake`)**:
-  1. `Service Plugins → ecom-catalog → custom-burnaway-cake → custom-burnaway-cake.js` ← paste updated `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js` *(fixes `physicalProperties: { sku, shippable: true }`, `quantityAvailable: 1`, flat/wrapped `catalogReferences` handling, `size` normalization, and Site Events `console.info` log)*.
-  2. `Backend → customCakeCart.web.js` ← paste updated `wix/backend/customCakeCart.web.js` *(adds UUID guard for `CUSTOM_CATALOG_APP_ID`, normalizes `size`, and verifies `orderRef` is present in the returned cart `lineItems`)*.
-  3. `/add-custom-cake` page code ← paste updated `wix/add-custom-cake.velo.js` *(fixes broken `wixEcomFrontend.cart?.refreshCart?.()` → `wixEcomFrontend.refreshCart()`, uses `wixEcomFrontend.navigateToCartPage()` with `/cart-page` fallback, and safely decodes query params)*.
-- [ ] **A1. Verify Store Currency = HKD**: Wix Dashboard → **Settings → Language & Region** → confirm Currency is **HKD (HK$)** and payment providers (Stripe / Wix Payments / PayMe / FPS / Apple Pay) settle in HKD.
-- [ ] **A2. Verify Cart Page Slug (Fallback `/cart-page`)**: Updated `wix/add-custom-cake.velo.js` now uses `wixEcomFrontend.navigateToCartPage()` natively and falls back to `WIX_CART_PAGE_PATH` (`/cart-page`). Confirm the Cart Page exists in **Pages & Menu → Store Pages**.
-- [ ] **A3. Verify `/add-custom-cake` Page Settings**: Confirm page slug is `/add-custom-cake`, **Hidden from Site Menu** is ON, SEO indexing is disabled (*"Let search engines index this page"* = OFF so Google does not index the redirector), and a Text element with ID `#statusText` exists on the canvas.
-- [ ] **A4. Confirm Shipping / Local Pickup Rules**: In Wix Dashboard → **Settings → Shipping & Fulfillment**, confirm Hong Kong delivery and/or studio pickup rules apply to physical items (`itemType.preset = 'PHYSICAL'`), including items without an explicit weight.
+### Phase A — Sync Wix Files, CMS Collection & Page Settings
+- [ ] **A0. Sync All 6 Wix Code Files**:
+  1. `Service Plugins → ecom-catalog → custom-burnaway-cake → custom-burnaway-cake.js` ← paste `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js` (and ensure `custom-burnaway-cake-config.js` matches).
+  2. `Backend → customCakeDb.web.js` ← paste `wix/backend/customCakeDb.web.js` *(idempotent `CustomCakeDesigns` CMS persistence & admin queries)*.
+  3. `Backend → events.js` ← paste `wix/backend/events.js` *(`wixEcomOrders_onOrderApproved`, `wixEcomOrders_onOrderPaid`, `wixEcomOrders_onOrderCanceled`)*.
+  4. `Backend → customCakeCart.web.js` ← paste `wix/backend/customCakeCart.web.js` *(server-side `getCurrentCart()` idempotency, nested/flat normalization, non-blocking `saveCustomCakeDesignSafe` sync, UUID guard)*.
+  5. `/burnawayboard` page code ← paste `wix/burnawayboard.velo.js` *(v2 bridge handshake, strict origin validation, `?d=` forwarding, `ACK` suppression, side cart open)*.
+  6. `/add-custom-cake` page code ← paste `wix/add-custom-cake.velo.js` *(fallback redirector with pre-await pending lock, bounded 20-item added history, `#retryBtn`/`#backBtn` recovery, `/burnawayboard` return URL)*.
+- [ ] **A1. Create `CustomCakeDesigns` CMS Collection**:
+  - Follow `docs/database-architecture.md` to create the `CustomCakeDesigns` collection in Wix Editor CMS with Admin-only permissions (backend uses `{ suppressAuth: true }`) and unique/indexed `orderRef`.
+- [ ] **A2. Configure `/burnawayboard` Iframe & Route**:
+  - Confirm the active Wix page slug is **`/burnawayboard`** (and optionally add a 301 redirect in **Wix SEO Tools → URL Redirect Manager** from `/burnaway` → `/burnawayboard` since `/burnaway` currently returns 404).
+  - Verify the HTML Embed / Site element ID is **`html1`** (matching `HTML_EMBED_ID = '#html1'` in `wix/burnawayboard.velo.js`) and Website Address is `https://studio.twentyninecake.com`.
+  - Ensure the iframe permissions / attributes include **`allow="web-share; clipboard-write"`** so mobile Web Share and Copy Link / Copy Summary work seamlessly inside the Wix embed.
+- [ ] **A3. Verify Store Currency = HKD & Cart Page Slug (`/cart-page`)**:
+  - Wix Dashboard → **Settings → Language & Region** → Currency = **HKD (HK$)**.
+  - Confirm Cart Page exists in **Pages & Menu → Store Pages** (fallback path `/cart-page`).
+- [ ] **A4. Verify `/add-custom-cake` Page Settings**:
+  - Slug = `/add-custom-cake`, **Hidden from Site Menu** = ON, SEO indexing = OFF.
+  - Canvas has `#statusText` (required) plus optional hidden-on-load `#retryBtn` ("Try Again") and `#backBtn` ("Back to Draw Board").
+- [ ] **A5. Confirm Shipping / Local Pickup Rules**:
+  - Wix Dashboard → **Settings → Shipping & Fulfillment** → HK delivery & studio pickup apply to `PHYSICAL` items without explicit weight.
 
 ### Phase B — Publish #1 & Capture `CUSTOM_CATALOG_APP_ID`
-- [ ] **B1. Open Site Events Monitor**: In a separate browser tab, open **Wix Dashboard → Developer Tools → Logs → Site Events** (leave the live event stream open).
-- [ ] **B2. Execute Publish #1**: In Classic Wix Editor (`TwentyNineCake`), click **Publish**. Wait for the "Congratulations, your site is published!" confirmation. This registers the `ecom-catalog` Service Plugin (`custom-burnaway-cake`) with Wix eCommerce.
-- [ ] **B3. Grab the Plugin `appId` (UUID)**:
-  - Check the **Site Events** live log stream for the `ecom-catalog` / `custom-burnaway-cake` plugin registration/info payload and copy the 36-character UUID `appId` (format: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`).
-  - *Fallback if Site Events is quiet immediately after Publish #1:* Check **Developer Tools → Logs** (filter by `ecom-catalog` or `custom-burnaway-cake`), or trigger a test preview/event in Wix Editor Dev Mode and inspect the `catalogReference.appId` / plugin deployment event in Site Events.
-  - Record the production UUID securely in the studio ops vault (and confirm it is NOT still `'YOUR_ECOM_CATALOG_PLUGIN_APP_ID'`).
+- [ ] **B1. Open Site Events Monitor**: **Wix Dashboard → Developer Tools → Logs → Site Events**.
+- [ ] **B2. Execute Publish #1**: Click **Publish** in Wix Editor (`TwentyNineCake`) to register the `ecom-catalog` Service Plugin (`custom-burnaway-cake`).
+- [ ] **B3. Grab the Plugin `appId` (36-char UUID)**:
+  - Copy the 36-char UUID from Site Events / Logs for `custom-burnaway-cake`.
+  - Record the UUID securely in the studio ops vault.
 
 ### Phase C — Wire `appId` & Execute Publish #2
 - [ ] **C1. Paste `appId` into `Backend → customCakeCart.web.js`**:
-  - Replace line 16:
-    ```js
-    const CUSTOM_CATALOG_APP_ID = '<PASTE_36_CHAR_UUID_HERE>';
-    ```
-  - Double-check there are no leading/trailing spaces, no missing quotes, and **0 syntax errors** in the Editor's bottom Code panel.
-- [ ] **C2. Optional Pre-Publish #2 Hardening (Recommended — see §7)**:
-  - If the director approves minor Wix-side edits before Publish #2, consider adding `physicalProperties: { sku: orderRef, shippable: true }` and `quantityAvailable: 1` inside `custom-burnaway-cake.js` so SKU populates cleanly in Wix Order exports and shoppers cannot duplicate quantity `2` under one `rid`.
-- [ ] **C3. Execute Publish #2**: Click **Publish** in Classic Wix Editor (`TwentyNineCake`).
+  ```js
+  const CUSTOM_CATALOG_APP_ID = '<PASTE_36_CHAR_UUID_HERE>';
+  ```
+  Verify 0 syntax errors in the Wix Code panel.
+- [ ] **C2. Execute Publish #2**: Click **Publish** in Wix Editor (`TwentyNineCake`).
 
 ### Phase D — Live Smoke Test (Before Exposing Public Nav Link)
-- [ ] **D1. Direct URL Smoke Test**: Open an incognito window and navigate to:
+- [ ] **D1. Embedded `/burnawayboard` Smoke Test**: Visit `https://www.twentyninecake.com/burnawayboard` in incognito, design a cake, click **Add to Cart**.
+  - **Expected:** Wix Side Cart opens in-place (no full-page redirect away from `/burnawayboard`), displaying **1 sole item** `Custom Burn Away Cake (...)`, `Order Ref: BA-...`, exact HKD total, and a new `IN_CART` record in `CustomCakeDesigns`.
+- [ ] **D2. Direct `/add-custom-cake` Smoke Test**: Navigate to:
   ```text
   https://www.twentyninecake.com/add-custom-cake?v=2&lang=en&rid=BA-SMOKE-0001&shape=round&size=6%22&total=738
   ```
-  **Expected:** `#statusText` shows *"Adding your custom Burn Away Cake to your cart…"* → *"Added! Opening your cart…"* → redirects to `/cart-page` showing **1 sole item**: `Custom Burn Away Cake (Round 6")`, `Order Ref: BA-SMOKE-0001`, price **HK$738.00**.
-- [ ] **D2. Duplicate `rid` Guard Smoke Test**: Press Browser **Back** (or re-open the exact same URL in the same tab). Confirm it immediately redirects to `/cart-page` with quantity still **1** (no duplicate item).
-- [ ] **D3. Full Draw Board → Wix Cart Smoke Test**: Visit `https://studio.twentyninecake.com`, configure a cake with add-ons, click **Add to Cart**, confirm exact HKD total match in Wix Cart, proceed to Checkout screen to confirm delivery/pickup + HKD payment methods render cleanly.
-- [ ] **D4. Complete End-to-End QA Matrix (§5)** on desktop + mobile + in-app browsers.
+  - **Expected:** `#statusText` transitions cleanly → opens `/cart-page` showing **1 sole item** `Custom Burn Away Cake (Round 6")`, `Order Ref: BA-SMOKE-0001`, **HK$738.00**.
+- [ ] **D3. Duplicate `rid` Guard Smoke Test**: Re-open the exact `BA-SMOKE-0001` URL or click **Add to Cart** twice in `/burnawayboard` without changing the design → verify quantity remains **1** (`duplicate: true`).
+- [ ] **D4. Complete End-to-End QA Matrix (§5)** across desktop, mobile, and in-app browsers.
 
-### Phase E — Public Navigation Go-Live
-- [ ] **E1. Add Navigation Link to Draw Board**: In Classic Wix Editor (`TwentyNineCake`), add/update the primary site navigation link / homepage hero CTA **"Design Burn Away Cake"** (or **"Custom Burn Away Cake"**) pointing directly to:
-  ```text
-  https://studio.twentyninecake.com
-  ```
-  - **CRITICAL:** Link as a **normal page navigation** (same tab or new tab) — do **NOT** embed `studio.twentyninecake.com` inside a Wix HTML iframe (an iframe triggers Option 1 `postMessage` mode in `BurnAwayBoard.jsx:898-915`, which will time out after 12 seconds without a custom Wix iframe listener).
-- [ ] **E2. Execute Publish #3 (Nav Link Go-Live)**: Click **Publish** in Classic Wix Editor.
-- [ ] **E3. Verify Round-Trip Navigation**: Visit `https://www.twentyninecake.com` → click new Draw Board nav link → lands on `https://studio.twentyninecake.com` → click top-left **Store** (`←`) button → returns to `https://www.twentyninecake.com`.
+### Phase E — Public Navigation & Paid Traffic Go-Live
+- [ ] **E1. Expose `/burnawayboard` in Primary Wix Navigation**:
+  - Point the store's main navigation / hero CTA **"Design Burn Away Cake"** to **`https://www.twentyninecake.com/burnawayboard`** (now backed by `wix/burnawayboard.velo.js`).
+  - Set up a 301 redirect from `/burnaway` → `/burnawayboard` in Wix SEO URL Redirect Manager to prevent any legacy `/burnaway` 404s.
+  - For paid ads (Meta / Google) or direct WhatsApp links where standalone speed matters, `https://studio.twentyninecake.com` remains fully supported via `/add-custom-cake`.
+- [ ] **E2. Verify Round-Trip Navigation**: Visit `https://www.twentyninecake.com` → click **Design Burn Away Cake** → `/burnawayboard` renders cleanly → top-left **Store** (`←`) button navigates back to `https://www.twentyninecake.com`.
 
 ---
 
@@ -187,90 +208,81 @@ Run every test case below before opening public traffic or launching paid ads (M
 
 | Env ID | Device / Browser | Focus Areas |
 |---|---|---|
-| `ENV-1` | Desktop Chrome / Safari / Edge (macOS & Windows) | Full 3-column Draw Board, header itemized total, handoff redirect, Wix Cart & Checkout |
-| `ENV-2` | iOS Safari (iPhone, normal + Private Browsing) | Touch painting, `%22` size encoding, `sessionStorage` `rid` guard, **Browser Back bfcache test**, Apple Pay / Checkout |
-| `ENV-3` | Android Chrome | Touch painting, `%22` size encoding, redirects, bfcache Back button behavior |
-| `ENV-4` | Instagram In-App Browser (iOS & Android) | Critical for Meta Ads! Test full redirect `studio.twentyninecake.com` → `www.twentyninecake.com/add-custom-cake` → `/cart-page` → payment screen; verify cookies/session persist across subdomains |
-| `ENV-5` | WhatsApp In-App Browser (iOS & Android) | Tap shared `https://studio.twentyninecake.com` link inside WhatsApp; test full add-to-cart flow and verify `%22` is not stripped |
+| `ENV-1` | Desktop Chrome / Safari / Edge (macOS & Windows) | `/burnawayboard` iframe bridge + side cart, `/add-custom-cake` standalone redirect, header total, Wix Checkout |
+| `ENV-2` | iOS Safari (iPhone, normal + Private Browsing) | Touch painting, `%22` size encoding, `sessionStorage` pending/added guards, **Browser Back bfcache test**, native Web Share inside `/burnawayboard`, Apple Pay |
+| `ENV-3` | Android Chrome | Touch painting, `%22` size encoding, native share sheet PNG attachment, bfcache Back button behavior |
+| `ENV-4` | Instagram In-App Browser (iOS & Android) | Full flow on both `/burnawayboard` and standalone `studio.twentyninecake.com` → `/add-custom-cake` → `/cart-page`; clipboard/download share fallback |
+| `ENV-5` | WhatsApp In-App Browser (iOS & Android) | Tap shared `?d=` link into `/burnawayboard?d=...` and `studio.twentyninecake.com/?d=...`; verify design restores and `%22` is preserved |
 
-### 5.2 Functional & Pricing Test Cases
+### 5.2 Functional, Pricing, Idempotency & DB Test Cases
 
-| Case ID | Scenario | Exact Configuration | Expected Draw Board Total | Expected Wix Cart Verification | Envs |
+| Case ID | Scenario | Exact Configuration / Action | Expected Draw Board / Bridge Behavior | Expected Wix Cart & CMS Verification | Envs |
 |---|---|---|---|---|---|
 | `QA-01` | Base Round 4" (Min Price) | Round `4"`, Style A Single, no add-ons (`en`) | **HK$518** | 1 sole item: `Custom Burn Away Cake (Round 4")`, `Order Ref: BA-...`, **HK$518** | `ENV-1..5` |
-| `QA-02` | Base Round 5" & 8" (Max Base) | Test Round `5"` (**HK$628**) and Round `8"` (**HK$1,228**) | **HK$628** / **HK$1,228** | Exact match — verifies `%22` size encoding does NOT silently fall back to `6"` (`HK$738`) | `ENV-1,2,4,5` |
+| `QA-02` | Base Round 5" & 8" (Max Base) | Test Round `5"` (**HK$628**) and Round `8"` (**HK$1,228**) | **HK$628** / **HK$1,228** | Exact match — verifies `%22` size encoding does NOT fall back to `6"` (`HK$738`) | `ENV-1,2,4,5` |
 | `QA-03` | Heart Shape Size Switch & Pricing | Select Round `4"`, switch to Heart (auto-resets to `6"` **HK$698**); then test Heart `8"` (**HK$938**) | **HK$698** / **HK$938** | `Custom Burn Away Cake (Heart 6")` **HK$698**; `Heart 8"` **HK$938** | `ENV-1,2` |
 | `QA-04` | Multi-Color Extra Colours | Round `6"` (`738`), Style A Multi, paint 3 distinct non-white zones (`2` extra × `20` = `+40`) | **HK$778** | `extraColors=2` → **HK$778** | `ENV-1,3` |
 | `QA-05` | Single vs Double Flowers | Heart `6"` (`698`) + Single Flower (`+60` = **HK$758**); toggle to Double Flower (`+90` = **HK$788**) | **HK$758** / **HK$788** | `flower=single` (**HK$758**) and `flower=double` (**HK$788**) | `ENV-1,2` |
-| `QA-06` | Alphabet Whitespace Stripping | Round `6"` (`738`) + Alphabet `"  HAPPY   BDAY  "` (9 non-space chars × `12` = `+108`) | **HK$846** | `alphaQty=9` → **HK$846**. Also test `"   "` (spaces only) → `alphaQty` omitted → **HK$738** | `ENV-1,2` |
-| `QA-07` | Full Kitchen-Sink Add-Ons | Round `8"` (`1228`) + Style A Multi 4 non-white colours (`+60`) + Double Flowers (`+90`) + Satin Bow (`+40`) + Alphabet `"TWENTY NINE"` (10 chars = `+120`) + Caramel (`+20`) + Ganache (`+20`) | **HK$1,578** | `1228+60+90+40+120+20+20` = **HK$1,578** in Wix Cart (1 sole item) | `ENV-1,2,4` |
-| `QA-08` | Localization (`EN` / `繁體` / `简体`) | Switch Draw Board to `繁體` (`zh-HK`), click Add to Cart; repeat for `简体` (`zh-CN`) | Matches config | `/add-custom-cake` displays localized `#statusText` (`正在將你的客製燃燒蛋糕加入購物車…` / `正在将你的定制燃烧蛋糕加入购物车…`), then opens `/cart-page` | `ENV-1,2,4` |
-| `QA-09` | Sole-Item Cart Checkout | Empty Wix cart → add 1 custom Burn Away Cake → proceed to Checkout | Matches config | 1 line item; HKD subtotal accurate; Hong Kong delivery/pickup options load with no errors; test order completes cleanly | `ENV-1,2,4` |
-| `QA-10` | Mixed Cart (Standard + Custom) | Add Standard Cake on `twentyninecake.com` (e.g., `"Daisy"` HK$338) → navigate to `studio.twentyninecake.com` → add Round `6"` (`HK$738`) | **HK$738** custom | Wix Cart preserves BOTH items: `"Daisy"` (HK$338) + `Custom Burn Away Cake (Round 6")` (HK$738) = **HK$1,076** | `ENV-1,2,4` |
-| `QA-11` | Two Different Custom Cakes in Same Cart | Add Round `6"` (`rid` #1), return to Draw Board, design Heart `8"` (`rid` #2), click Add to Cart | **HK$738** + **HK$938** | Cart shows **2 separate custom line items** with distinct `Order Ref` values; subtotal **HK$1,676** | `ENV-1,2` |
-| `QA-12` | Duplicate `rid` & Back-Button Guard | After `QA-01`, hit Browser Back to `/add-custom-cake?...` and refresh `/add-custom-cake?...`; also test Browser Back all the way to `studio.twentyninecake.com` | — | `/add-custom-cake` redirects to `/cart-page` without duplicating item. **Check on iOS/Android** whether Draw Board's "Add to Cart" button is stuck disabled via bfcache (see Finding #3) | `ENV-1,2,3` |
-| `QA-13` | Price Tampering Security Check | Manually open `/add-custom-cake?v=2&lang=en&rid=BA-SEC-01&shape=round&size=8%22&total=1` | Client tampered `1` | Wix Cart ignores `total=1` and charges verified **HK$1,228** | `ENV-1` |
-| `QA-14` | Missing Params Redirect | Open `https://www.twentyninecake.com/add-custom-cake` (no query params) | — | Shows *"No custom cake found…"* and redirects cleanly to `https://studio.twentyninecake.com` | `ENV-1,2` |
+| `QA-06` | Alphabet Whitespace Stripping | Round `6"` (`738`) + Alphabet `"  HAPPY   BDAY  "` (9 non-space chars × `12` = `+108`); also `"   "` | **HK$846** / **HK$738** | `alphaQty=9` → **HK$846**; `"   "` omits `alphaQty` → **HK$738** | `ENV-1,2` |
+| `QA-07` | Full Kitchen-Sink Add-Ons | Round `8"` (`1228`) + Style A Multi 4 non-white colours (`+60`) + Double Flowers (`+90`) + Satin Bow (`+40`) + Alphabet `"TWENTY NINE"` (`+120`) + Caramel (`+20`) + Ganache (`+20`) | **HK$1,578** | **HK$1,578** in Wix Cart (1 sole item) | `ENV-1,2,4` |
+| `QA-08` | Localization (`EN` / `繁體` / `简体`) | Switch Draw Board to `繁體` (`zh-HK`), click Add to Cart; repeat for `简体` (`zh-CN`) | Localized toasts & UI | `/add-custom-cake` displays localized `#statusText`; `CustomCakeDesigns.lang` records `zh-HK`/`zh-CN` | `ENV-1,2,4` |
+| `QA-09` | Sole-Item Cart Checkout & DB Paid Sync | Empty Wix cart → add 1 custom cake → complete test order | Matches config | `CustomCakeDesigns` row transitions `IN_CART` → `PAID` with `wixOrderId`, `wixOrderNumber`, `paidAmountHkd`, `buyerEmail`, `buyerPhone` | `ENV-1,2,4` |
+| `QA-10` | Mixed Cart (Standard + Custom) | Add Standard Cake on `twentyninecake.com` → add Round `6"` (`HK$738`) | **HK$738** custom | Wix Cart preserves BOTH items with accurate combined subtotal | `ENV-1,2,4` |
+| `QA-11` | Two Different Custom Cakes in Cart | Add Round `6"` (`rid` #1), modify design (e.g. Heart `8"`, `rid` #2), click Add to Cart | New `orderRef` minted on design change | Cart shows **2 separate custom line items** with distinct `Order Ref` values; 2 rows in `CustomCakeDesigns` | `ENV-1,2` |
+| `QA-12` | Embedded `/burnawayboard` Bridge & No-Double-Add Idempotency | On `/burnawayboard`, click **Add to Cart** (verify `ACK` suppresses fallback); close side cart and click **Add to Cart** again on unchanged design; also test rapid refresh on `/add-custom-cake` | Unchanged design reuses `orderRef` via `computeDesignFingerprint`; no 1500ms redirect race | Side Cart opens cleanly; second add returns `duplicate: true` via `getCurrentCart()` + session guards; quantity stays **1** | `ENV-1,2,3` |
+| `QA-13` | Shared Design Link (`?d=`) via `/burnawayboard` | Open `https://www.twentyninecake.com/burnawayboard?d=<encoded>` and tampered `?d=bad` | `TWENTYNINE_LOAD_SHARED_DESIGN` restores valid design; tampered payload rejected safely | Re-adding restored design computes exact server HKD price | `ENV-1,2,5` |
+| `QA-14` | Share Modal Permissions Inside Wix Iframe | Open Share modal inside `/burnawayboard` (`allow="web-share; clipboard-write"`) | Preview PNG renders; Copy Link / WhatsApp / IG / System Sheet work without SecurityError dead-end | Fallback download + copy toast succeeds if OS blocks native sheet | `ENV-2,3,4` |
+| `QA-15` | Price Tampering Security Check | Manually open `/add-custom-cake?v=2&lang=en&rid=BA-SEC-01&shape=round&size=8%22&total=1` | Client tampered `total=1` | Wix Cart ignores `total=1` and charges verified **HK$1,228** | `ENV-1` |
+| `QA-16` | Error Recovery & Missing Params Redirect | 1) Open `/add-custom-cake` with no params<br>2) Temporarily simulate backend error on `/add-custom-cake` | Missing params redirects to `/burnawayboard`; error reveals `#retryBtn` & `#backBtn` | `#backBtn` returns cleanly to `https://www.twentyninecake.com/burnawayboard` | `ENV-1,2` |
+| `QA-17` | `/burnaway` 404 Check | Visit `https://www.twentyninecake.com/burnaway` | — | Redirects `301` to `/burnawayboard` (once redirect configured) instead of 404 | `ENV-1` |
 
 ---
 
-## 6. External Order-System Sync Guide (`rid` / `Order Ref`)
+## 6. `CustomCakeDesigns` CMS & Order-System Sync Guide (`rid` / `Order Ref`)
 
-### 6.1 How `rid` Flows Through Wix
+### 6.1 How `rid` (`Order Ref`) Flows End-to-End
 
-1. **Generation (`src/utils/wixHandoff.js:16-18`)**:
-   - Format: `BA-<Date.now().toString(36).toUpperCase()>-<4-char-random>` (e.g., `BA-M5K9X2P-7F3Q`), unless `spec.orderRef` is supplied.
-2. **Wix Cart Handoff (`wix/add-custom-cake.velo.js:68,81`)**:
-   - Reads `q.rid` → passes as `orderRef` to `addCustomCakeToCart`.
-3. **Wix Cart Reference (`wix/backend/customCakeCart.web.js:25-27`)**:
-   - Stored as **both** `catalogReference.catalogItemId = orderRef` and `catalogReference.options.orderRef = orderRef`.
-4. **Wix eCommerce SPI (`custom-burnaway-cake.js:54,67-73`)**:
-   - Rendered visibly to customers and staff via `descriptionLines`: **`Order Ref: BA-M5K9X2P-7F3Q`**.
-   - Returned in `catalogReference.catalogItemId` on every Wix Cart, Checkout, and Order object.
-5. **Where Ops / Webhooks Read `rid` After Payment**:
-   - **Wix Dashboard → Sales → Orders → Order Details**: Displayed directly under the line item as `Order Ref: BA-...`.
-   - **Customer & Store Owner Order Confirmation Emails**: Included in the line-item summary under `Order Ref`.
-   - **Wix eCommerce Orders API / Velo Backend Events (`wixEcomOrders_onOrderApproved` / `wixEcomOrders_onOrderPaid`) / Wix Automations Webhook**:
-     - `event.entity.lineItems[i].catalogReference.catalogItemId` → `"BA-M5K9X2P-7F3Q"` *(most reliable programmatic key)*
-     - `event.entity.lineItems[i].descriptionLines[0].plainText.original` → `"BA-M5K9X2P-7F3Q"`
-     - `event.entity.lineItems[i].catalogReference.options` → `{ orderRef, shape, size, extraColors, flower, bow, alphaQty, caramel, ganache }`
+1. **Deterministic Generation & Reuse (`src/utils/wixHandoff.js`)**:
+   - Format: `BA-<ts36>-<6-char-random>` (e.g., `BA-M5K9X2P-7F3Q9A`), validated by `/^BA-[A-Z0-9-]{4,36}$/i`.
+   - `BurnAwayBoard.jsx` pairs `orderRef` with `computeDesignFingerprint(spec)` so retries or double-taps on the exact same cake reuse the same `orderRef`, while editing the cake issues a new `orderRef`.
+2. **Wix Bridge / Handoff (`wix/burnawayboard.velo.js` & `wix/add-custom-cake.velo.js`)**:
+   - Enforces single `orderRef` across `payload.orderRef`, `payload.spec.orderRef`, and `handoffUrl` `rid`.
+   - Guards concurrent requests with `inFlightOrderRefs` + `twentynine_pending_rid` (30s TTL) + bounded `twentynine_added_rids` (last 20).
+3. **Wix Cart & Idempotency (`wix/backend/customCakeCart.web.js`)**:
+   - Checks `currentCart.getCurrentCart()` for an existing item matching `orderRef` (`catalogItemId` or `options.orderRef`) before adding.
+   - Calls `saveCustomCakeDesignSafe(orderRef, designPayload)` (non-blocking `try/catch`) to upsert the full structured cake specification into **`CustomCakeDesigns`** with `status = 'IN_CART'`.
+4. **Wix eCommerce SPI (`wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js`)**:
+   - Sanitizes `orderRef` and renders `Order Ref: BA-...` (plus optional sanitized `Summary` line if supplied) in `descriptionLines`, and sets `physicalProperties.sku` + `quantityAvailable: 1`.
+5. **Order Lifecycle Reconciliation (`wix/backend/events.js`)**:
+   - `wixEcomOrders_onOrderApproved`: marks `CustomCakeDesigns` as `PAID` (if `paymentStatus === 'PAID'`) or `IN_CART`.
+   - `wixEcomOrders_onOrderPaid`: marks `CustomCakeDesigns` as `PAID` and records `wixOrderId`, `wixOrderNumber`, `paidAmountHkd`, `paidCurrency`, `buyerEmail`, `buyerPhone`, and `paidAt`.
+   - `wixEcomOrders_onOrderCanceled`: marks unpaid/pending designs as `CANCELLED` (while protecting already-completed production rows per `customCakeDb.web.js` rules).
 
-### 6.2 CRITICAL ARCHITECTURE GAP — Current Sync Reality & Action Plan
+### 6.2 Design Spec Storage & Photo Handling (See `docs/database-architecture.md`)
 
-> **Important Pre-Launch Finding:** Today, `src/BurnAwayBoard.jsx` (`handleAddToWixCart`, lines 828–896) does **not** set `spec.orderRef`, does **not** read an inbound `?rid=` URL parameter, does **not** display `rid` to the customer before redirecting, and does **not** POST the full cake design (`flavour`, `pipingStyle`, zone colours, top calendar/message/photo, reveal message/photo, flower/bow/alphabet colours & text) to the external order system! Because `wixHandoff.js` intentionally sends **pricing parameters only**, Wix payment confirmations will contain `Order Ref: BA-...`, shape, size, and paid HKD total — **not** the visual artwork or flavour.
+- Full structured design specs (`flavour`, `pipingStyle`, `zonesJson`, `topDesignJson`, `revealDesignJson`, `addonsJson`, `summaryText`, `totalHkd`) are persisted in the Wix CMS **`CustomCakeDesigns`** collection and readable via Admin-only web methods (`getDesignByOrderRef`, `listRecentDesigns`) in `wix/backend/customCakeDb.web.js`.
+- **Important Photo Constraint:** Multi-MB base64 `topImage` / `revealImage` data URLs are deliberately **not** stored in Wix Data text fields (which cap items at ~500 KB). `CustomCakeDesigns` stores `{ hasPhoto: true, fileName }` metadata; customers upload/confirm high-res edible photos via WhatsApp/Order Ref or a future Phase 2 Wix Media Manager pre-signed upload endpoint (documented in `docs/database-architecture.md`).
 
-Choose and finalize **one** of the two operating models before scaling paid traffic:
+### 6.3 External Webhook Cross-Check Fields (Optional Phase 2 Integration)
 
-| Model | How It Works | When to Use |
-|---|---|---|
-| **Option A — Automated Sync (Recommended Before Paid Ads)** | 1. Either pass an external order ID into the Draw Board (`studio.twentyninecake.com/?rid=EXT-12345`) and wire `BurnAwayBoard.jsx` to pass it as `spec.orderRef`, **OR** have `BurnAwayBoard.jsx` generate `rid` once and `POST` `{ rid, spec, pngPreview }` to the external order system API right before `window.location.href = handoffUrl`.<br>2. Configure a Wix Automation or Velo `events.js` listener (`wixEcomOrders_onOrderPaid`) to POST `{ wixOrderNumber, rid: lineItem.catalogReference.catalogItemId, paidAmountHKD, buyerEmail, buyerPhone, paymentStatus }` to the external order system webhook.<br>3. External order system matches on `rid` and flips the design record from `DRAFT` → `PAID / IN PRODUCTION`. | Best for zero manual reconciliation and Meta/Google Ads scale. |
-| **Option B — Interim Day-1 Manual Reconciliation** | 1. Customer submits/saves their design specs in the external order system (or via WhatsApp using the existing `buildWhatsAppSummary` / `exportPngSpec` helpers if re-exposed).<br>2. Customer pays via Wix Cart and receives `Order Ref: BA-...` + Wix Order `#` in their email.<br>3. Studio staff match paid Wix orders to external order records via customer **phone/email + Order Ref + Shape/Size + HKD Total** before baking. | Acceptable ONLY for soft launch with low daily volume and clear customer instructions on the Wix Checkout / Thank-You page. |
-
-### 6.3 Recommended Wix Webhook Reconciliation Payload (Option A)
-
-When wiring `wixEcomOrders_onOrderPaid` (in Wix Backend `events.js`) or Wix Automations → Send Webhook:
-- **Match Key:** `lineItem.catalogReference.catalogItemId` (equals `rid`, e.g., `BA-M5K9X2P-7F3Q`)
-- **Cross-Check Fields:**
-  - `lineItem.price.amount` (must equal expected HKD total in external order system)
-  - `lineItem.quantity` (alert ops if `> 1`, since `quantityAvailable` is currently unset)
-  - `order.buyerInfo.email` & `order.billingInfo.contactDetails.phone`
-  - `order.paymentStatus === 'PAID'`
+If forwarding `wixEcomOrders_onOrderPaid` to an external bakery production webhook:
+- **Match Key:** `lineItem.catalogReference.catalogItemId` (equals `orderRef`, e.g., `BA-M5K9X2P-7F3Q9A`)
+- **Cross-Check Fields:** `lineItem.price.amount` (verified HKD total), `lineItem.quantity` (flag if `> 1`), `order.buyerInfo.email`, `order.billingInfo.contactDetails.phone`, and `order.paymentStatus === 'PAID'`.
 
 ---
 
-## 7. Audit Findings, Risks & Recommended Fixes Before Go-Live
+## 7. Audit Findings, Risks & Mitigations
 
-| # | Severity | Area & File | Finding / Risk | Recommended Action |
+| # | Severity | Area & File | Finding / Status | Action |
 |---|---|---|---|---|
-| **1** | **P0 (Blocker)** | `wix/backend/customCakeCart.web.js:17` | `CUSTOM_CATALOG_APP_ID` is still placeholder `'YOUR_ECOM_CATALOG_PLUGIN_APP_ID'` until Wix Publish #1 → Site Events → Publish #2. Now guarded by explicit UUID validation + post-add `lineItems` check so misconfiguration surfaces clearly instead of redirecting to an empty cart. | Execute §4 Phase A0 + Phase B (sync 3 Wix files → Publish #1 → grab UUID from Site Events → paste into `customCakeCart.web.js` → Publish #2) and verify `QA-01`. |
-| **2** | **P1 (High)** | External Order Sync (`src/BurnAwayBoard.jsx` & `src/utils/wixHandoff.js`) | `rid` is randomly generated at redirect time and never persisted, displayed, or sent to the external order system; Wix only receives pricing params, not flavour/colours/photos/text. | Confirm Option A (pre-redirect POST or inbound `?rid=`) vs Option B (manual ops matching with Thank-You page instructions) **before** launching ads. |
-| **3** | **P1 (Fixed Locally)** | `src/BurnAwayBoard.jsx` (`pageshow` bfcache) | Previously `isAddingToCart` could remain stuck `true` when navigating Back from Wix via mobile bfcache. | **FIXED in `src/BurnAwayBoard.jsx`**: added `pageshow` (`event.persisted`) listener resetting `isAddingToCart` and clearing pending cart timeout. Verify on deployment in `QA-12`. |
-| **4** | **P1 (Fixed Locally)** | `wix/add-custom-cake.velo.js` & `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js` | Previously: (a) `wixEcomFrontend.cart?.refreshCart?.()` was invalid (official API is `wixEcomFrontend.refreshCart()`), so cart UI never refreshed; (b) `custom-burnaway-cake.js` put `sku` at top-level `data.sku` instead of `data.physicalProperties.sku`, omitted `shippable: true` and `quantityAvailable: 1`, and assumed only nested `ref.catalogReference`. | **FIXED in `wix/**`**: switched to `wixEcomFrontend.refreshCart()` + `wixEcomFrontend.navigateToCartPage()`, moved `sku` into `physicalProperties: { sku: orderRef.slice(0, 40), shippable: true }`, added `quantityAvailable: 1`, and handled both wrapped & flat `catalogReferences`. Sync into Classic Wix Editor (Phase A0). |
-| **5** | **P2 (Fixed Locally)** | `size` query param (`wix/add-custom-cake.velo.js`, `customCakeCart.web.js`, `custom-burnaway-cake.js`) | Previously, stripping `%22`/`"` from `size` (e.g. `8` instead of `8"`) caused silent fallback to `6"` (`HK$738`/`HK$698`) and mismatched `productName`. | **FIXED in `wix/**`**: `safeDecodeParam` + `normalizeSize(shape, rawSize)` accept both `8` and `8"` and use the validated size for both price and `productName.original`. Still verify `4"`, `5"`, `8"` in `QA-02`. |
-| **6** | **P2 (Medium)** | `wix/add-custom-cake.velo.js` | If `addCustomCakeToCart` fails, `#statusText` shows error text with no recovery button back to `studio.twentyninecake.com` and no Retry action. | Add a hidden "Back to Draw Board" / Retry button on `/add-custom-cake` revealed in the `catch` block if desired. |
-| **7** | **P3 (Low)** | `src/utils/colorAndFormat.js:371-382` & `src/components/AddonsSection.jsx` | Legacy `addons.plaque` (+HK$50) remains in `calculateCakePricing()` and unused `AddonsSection.jsx`, but is NOT wired into `wixHandoff.js` or Wix SPI. Currently unreachable in active desktop UI (`StepsAccordion.jsx`). | Ensure no future UI/mobile draft exposes `plaque` unless `plaque=1` (+HK$50) is added to `wixHandoff.js`, `add-custom-cake.velo.js`, `customCakeCart.web.js`, and `custom-burnaway-cake.js`. |
-| **8** | **P3 (Low)** | `src/BurnAwayBoard.jsx:139-141` (`noSideSwag`) | In Style A Multi, if a user paints Side Swags a unique colour and later checks **"No side swag"**, the hidden swag colour still counts in `extraColorCount` (+HK$20). Frontend & Wix stay aligned on price, so no cart discrepancy, just minor UX surprise. | Optional future cleanup: ignore `swags` zone in `getDistinctTintedColors` when `addons.noSideSwag` is `true`. |
-| **9** | **P1 (Fixed Locally)** | `src/BurnAwayBoard.jsx` (Iframe Embed Fallback) | Previously, if `studio.twentyninecake.com` was embedded inside a Wix desktop HTML iframe without a Velo `onMessage` listener, clicking Add to Cart hung 12s and timed out with zero cart addition. | **FIXED in `src/BurnAwayBoard.jsx`**: sends `handoffUrl` in `postMessage`, tracks parent bridge readiness, and automatically falls back to `/add-custom-cake` redirect after 1.5s if no Wix parent listener responds. Still prefer direct nav link over iframe (Phase E1). |
+| **1** | **P0 (Pre-Launch Step)** | `wix/backend/customCakeCart.web.js` | `CUSTOM_CATALOG_APP_ID` stays `'YOUR_ECOM_CATALOG_PLUGIN_APP_ID'` until Wix Publish #1 → Site Events → Publish #2. Guarded by strict `UUID_REGEX` validation. | Execute §4 Phase A0 → Phase B → Phase C (`Publish #1` → paste UUID → `Publish #2`). |
+| **2** | **P1 (Fixed)** | `src/utils/wixHandoff.js`, `BurnAwayBoard.jsx`, `customCakeDb.web.js`, `events.js` | Previously `spec.orderRef` was unset before `postMessage` and full design specs weren't persisted in Wix. | **FIXED:** Added `generateOrderRef`, `computeDesignFingerprint`, `buildCartBridgePayload`, `CustomCakeDesigns` CMS upsert (`saveCustomCakeDesignSafe`), and `events.js` order lifecycle reconciliation. |
+| **3** | **P1 (Fixed)** | `src/BurnAwayBoard.jsx` (`pageshow` bfcache) | `isAddingToCart` could remain stuck `true` when navigating Back via mobile bfcache. | **FIXED:** `pageshow` (`event.persisted`) listener resets `isAddingToCart` and clears timers. Verify in `QA-12`. |
+| **4** | **P1 (Fixed)** | `wix/burnawayboard.velo.js`, `wix/add-custom-cake.velo.js`, `customCakeCart.web.js` | Previously `/burnawayboard` had no Velo page code, `/burnaway` 404'd, `BurnAwayBoard.jsx` posted to both `parent` and `top` with a 1500ms fallback race, and `customCakeCart.web.js` lacked server-side duplicate checks. | **FIXED:** Created `wix/burnawayboard.velo.js` (`ACK` + side cart + `?d=` forwarding), added server-side `getCurrentCart()` idempotency, added pre-await `inFlightOrderRefs` + `twentynine_pending_rid` + bounded `twentynine_added_rids` (20). |
+| **5** | **P2 (Fixed)** | `size` normalization (`wix/**`) | Stripping `%22`/`"` from `size` previously fell back silently to `6"`. | **FIXED:** `safeDecodeParam` + `normalizeSize(shape, rawSize)` accept `8` and `8"` consistently. Verify in `QA-02`. |
+| **6** | **P2 (Fixed)** | `wix/add-custom-cake.velo.js` | Failed cart adds left shoppers on a dead-end error message. | **FIXED:** Added optional `#retryBtn` and `#backBtn` (pointing to `/burnawayboard`) revealed in `catch`. |
+| **7** | **P3 (Low)** | `src/utils/colorAndFormat.js` & `AddonsSection.jsx` | Legacy `addons.plaque` (+HK$50) remains in `calculateCakePricing()` and unused `AddonsSection.jsx`, unreachable in active UI. | Keep disabled unless `plaque=1` (+HK$50) is added across `wixHandoff.js`, Wix Velo, and SPI. |
+| **8** | **P3 (Low)** | `src/utils/colorAndFormat.js` (`noSideSwag`) | In Style A Multi / Heart Multi, checking **"No side swag"** should ignore hidden `swags` zone color in `extraColorCount`. | Handled in Wave 2 frontend alignment (`getDistinctTintedColors`); SPI matches `extraColors` count directly. |
 
 ---
 
@@ -280,33 +292,33 @@ When wiring `wixEcomOrders_onOrderPaid` (in Wix Backend `events.js`) or Wix Auto
 
 | Failure Layer | Trigger Symptom | Immediate Rollback (< 5 minutes) |
 |---|---|---|
-| **Wix Navigation / Handoff Broken** | `/add-custom-cake` shows error, 404 on `/cart-page`, wrong price in Wix Cart, or checkout shipping error | 1. In Classic Wix Editor (`TwentyNineCake`), **hide or remove** the nav link to `studio.twentyninecake.com` and **Publish** immediately.<br>2. Temporarily point Burn Away Cake CTA to WhatsApp / existing enquiry form while inspecting Wix **Site Events** logs. |
-| **Wix Code Regression** | Broken `customCakeCart.web.js` or `ecom-catalog` SPI after a future edit | In Wix Dashboard → **Site History**, restore the last known-good published site version (or revert `customCakeCart.web.js` / `custom-burnaway-cake.js` to the git-tracked baseline in `wix/` and re-Publish). |
-| **Vercel Draw Board Regression** | `studio.twentyninecake.com` blank screen, JS crash, or broken handoff URL after a future deploy | In Vercel Dashboard → Project `drwaboard-web-1ykg` → **Deployments** → click `⋯` on the last verified deployment (`b8cd64c`) → **Instant Rollback** (takes < 15 seconds, zero rebuild needed). |
-| **Paid Ads Protection** | Checkout broken for > 15 minutes while Meta/Google ads are active | Immediately **Pause** Meta Ads and Google Ads campaigns pointing to `studio.twentyninecake.com` so daily HK$60 budget is not wasted on dead checkout clicks. |
+| **Wix Navigation / Handoff Broken** | `/burnawayboard` or `/add-custom-cake` shows error, 404 on `/cart-page`, wrong price in Wix Cart, or checkout shipping error | 1. In Wix Editor (`TwentyNineCake`), **hide** `/burnawayboard` nav link and **Publish**.<br>2. Temporarily point Burn Away Cake CTA to WhatsApp enquiry while inspecting **Site Events** logs. |
+| **Wix Code Regression** | Broken `customCakeCart.web.js`, `customCakeDb.web.js`, `events.js`, or `ecom-catalog` SPI | In Wix Dashboard → **Site History**, restore last known-good published site version (or re-paste verified files from `wix/`). |
+| **Vercel Draw Board Regression** | `studio.twentyninecake.com` blank screen, JS crash, or broken handoff | In Vercel Dashboard → `drwaboard-web-1ykg` → **Deployments** → **Instant Rollback** (< 15 seconds). |
+| **Paid Ads Protection** | Checkout broken > 15 minutes during active ads | **Pause** Meta Ads and Google Ads campaigns immediately. |
 
 ### 8.2 Incident Triage Playbook
 
 | Symptom | First Place to Check | Root Cause & Fix |
 |---|---|---|
-| `#statusText` shows error on `/add-custom-cake` | Wix Dashboard → **Developer Tools → Logs → Site Events** | 1. `CUSTOM_CATALOG_APP_ID` still placeholder or wrong UUID → verify UUID & Publish #2.<br>2. `getCatalogItems` threw runtime error → inspect stack trace in Site Events. |
-| Cart adds item, then 404 page | Browser URL bar after redirect | Wix Cart page slug is not `/cart-page` → update `WIX_CART_PAGE_PATH` in `add-custom-cake.velo.js`. |
-| Cart shows wrong currency (e.g., USD $738 instead of HK$738) | Wix Dashboard → **Settings → Language & Region** | Switch Store Currency to **HKD** immediately and audit any affected test/live orders. |
-| Cart price does not match Draw Board total | Compare URL params on `/add-custom-cake?...` vs Wix Cart | Check whether `%22` in `size` was stripped (forcing fallback to `6"`), or whether a new frontend add-on (e.g., `plaque`) was enabled without updating SPI. |
-| "Add to Cart" button stuck on `"Adding…"` | Reproduce on mobile Safari/Chrome via Back button | bfcache state retention (Finding #3); instruct user to refresh or deploy `pageshow` reset fix. |
-| Customer paid on Wix, design missing in external system | Wix Order Details → `Order Ref` (`BA-...`) + Buyer Email/Phone | Look up customer via phone/email in external system or contact customer immediately via WhatsApp referencing their Wix Order `#` and `Order Ref`. |
+| Cart error on `/burnawayboard` or `/add-custom-cake` | Wix Dashboard → **Developer Tools → Logs → Site Events** | 1. `CUSTOM_CATALOG_APP_ID` still placeholder or wrong UUID → verify UUID & Publish #2.<br>2. `getCatalogItems` threw error → inspect stack trace in Site Events. |
+| Cart adds item, then 404 page | Browser URL bar after redirect | Wix Cart page slug differs from `/cart-page` → update `WIX_CART_PAGE_PATH` in `burnawayboard.velo.js` and `add-custom-cake.velo.js`. |
+| Cart shows wrong currency (e.g., USD instead of HK$) | Wix Dashboard → **Settings → Language & Region** | Switch Store Currency to **HKD** immediately. |
+| `CustomCakeDesigns` rows missing | Wix CMS → `CustomCakeDesigns` + Site Events `[customCakeDb]` logs | Create `CustomCakeDesigns` collection per `docs/database-architecture.md` (checkout stays unaffected because DB writes are non-blocking). |
+| Share button blocked inside `/burnawayboard` | Browser console (`NotAllowedError` / `SecurityError`) | Add `allow="web-share; clipboard-write"` to `#html1` iframe wrapper; Share modal automatically falls back to file download + clipboard copy. |
+| `/burnaway` returns 404 | Browser address bar | Add 301 redirect `/burnaway` → `/burnawayboard` in Wix SEO URL Redirect Manager. |
 
 ### 8.3 Post-Launch Monitoring Plan
 
 #### First 48 Hours (High-Touch Launch Window)
-- **Wix Site Events / Logs**: Check 3× daily (morning, afternoon, evening HKT) for any `ERROR` logs from `customCakeCart.web.js`, `custom-burnaway-cake.js`, or `/add-custom-cake`.
-- **First 5 Real Orders Audit**: For each of the first 5 live Burn Away Cake orders, manually verify:
-  1. Paid Wix HKD amount matches the cake size + add-ons.
+- **Wix Site Events / Logs**: Check 3× daily (morning, afternoon, evening HKT) for `ERROR` or `WARN` logs from `customCakeCart.web.js`, `customCakeDb.web.js`, `events.js`, `custom-burnaway-cake.js`, `/burnawayboard`, or `/add-custom-cake`.
+- **First 5 Real Orders Audit**: For each of the first 5 live Burn Away Cake orders, verify:
+  1. Paid Wix HKD amount matches cake size + add-ons.
   2. `Order Ref` (`BA-...`) appears cleanly on the Wix Order and confirmation email.
-  3. External order system record is cleanly linked with 0 missing flavour/artwork details.
+  3. Matching `CustomCakeDesigns` record exists with `status = 'PAID'`, `wixOrderNumber`, and complete flavour/piping/layer specs.
   4. Shipping / pickup details and delivery date were captured cleanly at checkout.
 - **Vercel Logs & Analytics**: Monitor `drwaboard-web-1ykg` for 4xx/5xx spikes or build errors.
 
 #### Ongoing Weekly Ops Cadence
-- **Weekly Price-Parity Check**: Whenever bakery pricing changes (sizes, flowers, bow, alphabet, sauces), update **both** `src/constants/cakeOptions.js` / `src/utils/colorAndFormat.js` **and** `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js` in the same release window, then re-run `QA-01` and `QA-07`.
-- **Funnel Drop-Off Review**: Compare Draw Board visits (`studio.twentyninecake.com`) → `/add-custom-cake` landings → Wix Cart views → Completed HKD Purchases (paired with cross-domain GA4 / Meta Pixel tracking in `docs/ad-strategy-hkd60.md`). If `/add-custom-cake` landings are high but Cart completions drop > 30%, inspect Instagram/WhatsApp in-app browser behavior first.
+- **Weekly Price-Parity Check**: Whenever bakery pricing changes, update **both** `src/constants/cakeOptions.js` / `src/utils/colorAndFormat.js` **and** `wix/backend/spi/ecom-catalog/custom-burnaway-cake/custom-burnaway-cake.js` (+ `BASE_PRICES` in `customCakeCart.web.js`) in the same release window, and re-run `npm test`.
+- **Funnel Drop-Off Review**: Compare `/burnawayboard` & `studio.twentyninecake.com` sessions → `AddToCart` events → `CustomCakeDesigns` `IN_CART` vs `PAID` conversion rate (paired with `docs/ad-strategy-hkd60.md`).
