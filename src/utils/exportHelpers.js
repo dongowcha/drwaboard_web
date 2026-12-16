@@ -70,9 +70,11 @@ export function buildWhatsAppSummary({
     }`,
     noSideSwag
       ? '  • Side Swags: None (No side swag selected)'
-      : `  • Side Swags: ${sideSwagDesc} — ${formatColorLabel(effectiveSwagColor)}${
-          isStyleASingle ? ' [Fixed White]' : ''
-        }`,
+      : state.shape === 'heart' && state.heartColorOption === 'multi'
+        ? `  • Side Swags: ${sideSwagDesc} — Upper ${formatColorLabel(effectiveSwagColor)} / Lower ${formatColorLabel(state.zones.swagsLower || effectiveSwagColor)}`
+        : `  • Side Swags: ${sideSwagDesc} — ${formatColorLabel(effectiveSwagColor)}${
+            isStyleASingle ? ' [Fixed White]' : ''
+          }`,
     `  • Cake Board: ${FIXED_BOARD_COLOR} (fixed)`,
   ];
 
@@ -408,8 +410,13 @@ export async function exportPngSpec({
     { label: 'Bottom Border', detail: `${bottomBorderMeta.name} (${bottomBorderMeta.nozzle})`, hex: state.zones.bottom, tag: isStyleASingle ? 'Grouped w/ Crown & Rim' : '' },
     noSideSwag
       ? { label: 'Side Swags', detail: 'None (No side swag selected)', hex: null, tag: 'Omitted per selection' }
-      : { label: 'Side Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: effectiveSwagColor, tag: isStyleASingle ? 'Fixed White' : '' },
+      : state.shape === 'heart' && state.heartColorOption === 'multi'
+        ? { label: 'Upper Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: effectiveSwagColor, tag: '' }
+        : { label: 'Side Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: effectiveSwagColor, tag: isStyleASingle ? 'Fixed White' : '' },
   ];
+  if (!noSideSwag && state.shape === 'heart' && state.heartColorOption === 'multi') {
+    zoneSpecRows.push({ label: 'Lower Swags', detail: getSideSwagsPatternDesc(state.shape, state.pipingStyle), hex: state.zones.swagsLower || effectiveSwagColor, tag: '' });
+  }
 
   for (const row of zoneSpecRows) {
     if (row.hex) {

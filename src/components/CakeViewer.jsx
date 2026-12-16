@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hand, Lock, Share2, ZoomIn } from 'lucide-react';
+import ViewModeToggle from './ViewModeToggle.jsx';
 import {
   ALLOWED_ZONE_IDS,
   BUTTERCREAM_PALETTE,
   STYLE_A_SINGLE_GROUPED_IDS,
   VIEWER_ZOOM_LEVELS,
   WHITE_HEX,
-  ZONES,
-} from '../constants/cakeOptions.js';
+  ZONES } from
+'../constants/cakeOptions.js';
 import { getLocalizedColorName, getText } from '../i18n/translations.js';
 
 const STYLE_B_GROUPED_ZONE_IDS = new Set(['crown', 'rim', 'swags', 'bottom']);
@@ -36,7 +37,7 @@ export default function CakeViewer({
   canvasRef,
   strokesRef,
   resetSignal,
-  lang = 'en',
+  lang = 'en'
 }) {
   const [hoverZoneLabel, setHoverZoneLabel] = useState('');
   const [isBurning, setIsBurning] = useState(false);
@@ -58,6 +59,8 @@ export default function CakeViewer({
   const canZoomIn = zoomIndex < VIEWER_ZOOM_LEVELS.length - 1;
   const canPan = viewerZoom > 1;
   const activeColorLabel = getSimpleSwatchName(lang, state.activeColor, state.activeColorName);
+  const isHeart = state.shape === 'heart';
+  const tapZones = isHeart ? ZONES : ZONES.filter((z) => z.id !== 'swagsLower');
 
   const getLocalizedZoneLabel = useCallback(
     (zoneId, fallbackLabel = '') => {
@@ -67,11 +70,12 @@ export default function CakeViewer({
         middle: getText(lang, 'zoneMiddle'),
         rim: getText(lang, 'zoneRim'),
         bottom: getText(lang, 'zoneBottom'),
-        swags: getText(lang, 'zoneSwags'),
+        swags: isHeart ? getText(lang, 'zoneUpperSwags') : getText(lang, 'zoneSwags'),
+        swagsLower: getText(lang, 'zoneLowerSwags')
       };
       return map[zoneId] || fallbackLabel;
     },
-    [lang]
+    [lang, isHeart]
   );
 
   const stopBurnAnimation = useCallback(() => {
@@ -184,7 +188,7 @@ export default function CakeViewer({
       startY: e.clientY,
       startScrollLeft: vp.scrollLeft,
       startScrollTop: vp.scrollTop,
-      dragging: false,
+      dragging: false
     };
   };
 
@@ -233,7 +237,7 @@ export default function CakeViewer({
 
     setIsBurning(true);
     const startPct = state.burnPct;
-    const durationMs = Math.max(800, ((100 - startPct) / 100) * 2600);
+    const durationMs = Math.max(800, (100 - startPct) / 100 * 2600);
     const startTime = performance.now();
 
     const step = (now) => {
@@ -273,7 +277,7 @@ export default function CakeViewer({
       setHoverZoneLabel(getText(lang, 'hoverHeartGroupedLabel'));
       return;
     }
-    if (isHeartSingle && (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags')) {
+    if (isHeartSingle && (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags' || zoneId === 'swagsLower')) {
       setHoverZoneLabel('');
       return;
     }
@@ -305,19 +309,19 @@ export default function CakeViewer({
   };
 
   return (
-    <div className="order-1 xl:order-2 bg-white rounded-2xl border border-sand shadow-sm overflow-hidden flex flex-col min-w-0 xl:h-full xl:min-h-0">
-      <div className="px-3 py-2 bg-cream/60 border-b border-sand flex flex-wrap items-center justify-between gap-2 text-[11px]">
+    <div className="order-1 xl:order-2 sticky top-0 z-30 sm:static bg-white rounded-2xl border border-sand shadow-sm overflow-hidden flex flex-col min-w-0 xl:h-full xl:min-h-0">
+      <div className="hidden sm:flex px-3 py-2 bg-cream/60 border-b border-sand flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 min-w-0 truncate">
-          <span className="font-semibold text-espresso truncate">
+          <span className="font-semibold text-espresso truncate text-[9px]">
             {shapeTitle} {state.size} • {styleLabel}
           </span>
           <span
             className={`hidden sm:inline-block px-1.5 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${
-              isMultiColor
-                ? 'bg-amber-50 border-amber-300 text-amber-900'
-                : 'bg-porcelain border-sand text-taupe'
-            }`}
-          >
+            isMultiColor ?
+            'bg-amber-50 border-amber-300 text-amber-900' :
+            'bg-porcelain border-sand text-taupe'}`
+            }>
+            
             {colorModeBadgeText}
           </span>
         </div>
@@ -325,76 +329,62 @@ export default function CakeViewer({
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <div className="hidden sm:flex items-center gap-1">
             <span className="text-[10px] text-taupe">{getText(lang, 'viewerPaintLabel')}</span>
-            {state.activeColor ? (
-              <span
-                className="w-3.5 h-3.5 rounded-full border border-espresso/20 shadow-inner inline-block"
-                style={{ background: state.activeColor }}
-              />
-            ) : (
-              <span className="w-3.5 h-3.5 rounded-full border border-dashed border-taupe/60 inline-block" />
-            )}
+            {state.activeColor ?
+            <span
+              className="w-3.5 h-3.5 rounded-full border border-espresso/20 shadow-inner inline-block"
+              style={{ background: state.activeColor }} /> :
+
+
+            <span className="w-3.5 h-3.5 rounded-full border border-dashed border-taupe/60 inline-block" />
+            }
             <span className="font-mono text-[10px] font-semibold text-espresso">
               {activeColorLabel}
             </span>
           </div>
 
-          <div
-            className="inline-flex items-center rounded-xl bg-white/95 border border-sand p-0.5 shadow-sm"
-            role="group"
-            aria-label="Cake view mode"
-          >
-            {[
-              { id: 'dual', label: getText(lang, 'viewModeDual') },
-              { id: 'top', label: getText(lang, 'viewModeTop') },
-              { id: 'side', label: getText(lang, 'viewModeSide') },
-            ].map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setState((prev) => ({ ...prev, viewMode: v.id }))}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
-                  state.viewMode === v.id
-                    ? 'bg-espresso text-white shadow-sm'
-                    : 'text-taupe hover:text-espresso hover:bg-cream'
-                }`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
+          <ViewModeToggle
+            viewMode={state.viewMode}
+            onChange={(id) => setState((prev) => ({ ...prev, viewMode: id }))}
+            lang={lang}
+            className="hidden sm:inline-flex" />
 
-          {onOpenShare && (
-            <button
-              type="button"
-              onClick={onOpenShare}
-              title={
-                getText(lang, 'shareDesignTitle') ||
-                (lang === 'zh-HK'
-                  ? '分享或儲存蛋糕預覽圖'
-                  : lang === 'zh-CN'
-                    ? '分享或保存蛋糕预览图'
-                    : 'Share or save cake preview')
-              }
-              aria-label={
-                getText(lang, 'shareDesignTitle') ||
-                (lang === 'zh-HK'
-                  ? '分享或儲存蛋糕預覽圖'
-                  : lang === 'zh-CN'
-                    ? '分享或保存蛋糕预览图'
-                    : 'Share or save cake preview')
-              }
-              className="inline-flex items-center justify-center gap-1 min-h-[28px] px-2 sm:px-2.5 py-0.5 rounded-xl border border-sand bg-white/95 hover:border-terracotta hover:bg-terracotta-soft/35 text-[10px] font-semibold text-espresso shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1"
-            >
+          {onOpenShare &&
+          <button
+            type="button"
+            onClick={onOpenShare}
+            title={
+            getText(lang, 'shareDesignTitle') || (
+            lang === 'zh-HK' ?
+            '分享或儲存蛋糕預覽圖' :
+            lang === 'zh-CN' ?
+            '分享或保存蛋糕预览图' :
+            'Share or save cake preview')
+            }
+            aria-label={
+            getText(lang, 'shareDesignTitle') || (
+            lang === 'zh-HK' ?
+            '分享或儲存蛋糕預覽圖' :
+            lang === 'zh-CN' ?
+            '分享或保存蛋糕预览图' :
+            'Share or save cake preview')
+            }
+            className="hidden sm:inline-flex items-center justify-center gap-1 min-h-[28px] px-2 sm:px-2.5 py-0.5 rounded-xl border border-sand bg-white/95 hover:border-terracotta hover:bg-terracotta-soft/35 text-[10px] font-semibold text-espresso shadow-sm transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1">
+            
               <Share2 className="w-3.5 h-3.5 text-terracotta shrink-0" />
               <span className="hidden sm:inline">
                 {getText(lang, 'shareBtn') || (lang === 'zh-HK' || lang === 'zh-CN' ? '分享' : 'Share')}
               </span>
             </button>
-          )}
+          }
         </div>
       </div>
 
-      <div className="relative board-grid select-none flex-1 flex flex-col min-h-[320px] sm:min-h-[380px] xl:min-h-0 overflow-hidden">
+      <div className="relative board-grid select-none flex-1 flex flex-col h-[36vh] min-h-[220px] sm:h-auto sm:min-h-[380px] xl:min-h-0 overflow-hidden">
+        <ViewModeToggle
+          viewMode={state.viewMode}
+          onChange={(id) => setState((prev) => ({ ...prev, viewMode: id }))}
+          lang={lang}
+          className="absolute top-2 right-2 z-30 inline-flex sm:hidden shadow-md" />
         <div className="absolute top-2 left-2 z-30 flex items-center gap-1 rounded-xl bg-white/95 backdrop-blur-sm border border-sand p-1 shadow-md">
           <button
             type="button"
@@ -403,68 +393,68 @@ export default function CakeViewer({
             title={getText(lang, 'toggleZoomTitle')}
             onClick={() => setZoomControlsOpen((prev) => !prev)}
             className={`inline-flex items-center justify-center p-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
-              zoomControlsOpen || viewerZoom > 1 || panOnlyMode
-                ? 'bg-espresso text-white'
-                : 'text-espresso hover:bg-cream'
-            }`}
-          >
+            zoomControlsOpen || viewerZoom > 1 || panOnlyMode ?
+            'bg-espresso text-white' :
+            'text-espresso hover:bg-cream'}`
+            }>
+            
             <ZoomIn className="w-3.5 h-3.5 shrink-0" />
           </button>
 
-          {zoomControlsOpen && (
-            <div className="inline-flex items-center gap-0.5 pl-1 border-l border-sand/80">
+          {zoomControlsOpen &&
+          <div className="inline-flex items-center gap-0.5 pl-1 border-l border-sand/80">
               <button
-                type="button"
-                aria-label={getText(lang, 'zoomOutAria')}
-                title={getText(lang, 'zoomOutAria')}
-                disabled={!canZoomOut}
-                onClick={handleZoomOut}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-              >
+              type="button"
+              aria-label={getText(lang, 'zoomOutAria')}
+              title={getText(lang, 'zoomOutAria')}
+              disabled={!canZoomOut}
+              onClick={handleZoomOut}
+              className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+              
                 -
               </button>
               <button
-                type="button"
-                aria-label={getText(lang, 'zoomInAria')}
-                title={getText(lang, 'zoomInAria')}
-                disabled={!canZoomIn}
-                onClick={handleZoomIn}
-                className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-              >
+              type="button"
+              aria-label={getText(lang, 'zoomInAria')}
+              title={getText(lang, 'zoomInAria')}
+              disabled={!canZoomIn}
+              onClick={handleZoomIn}
+              className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-sm font-bold text-espresso hover:bg-cream transition disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+              
                 +
               </button>
               <button
-                type="button"
-                aria-pressed={panOnlyMode}
-                aria-label={getText(lang, 'panAria')}
-                title={
-                  viewerZoom > 1
-                    ? panOnlyMode
-                      ? getText(lang, 'panTitleZoomedOn')
-                      : getText(lang, 'panTitleZoomedOff')
-                    : getText(lang, 'panTitleDefault')
-                }
-                onClick={handleTogglePan}
-                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
-                  panOnlyMode
-                    ? 'bg-terracotta text-white shadow-sm'
-                    : 'text-espresso hover:bg-cream'
-                }`}
-              >
+              type="button"
+              aria-pressed={panOnlyMode}
+              aria-label={getText(lang, 'panAria')}
+              title={
+              viewerZoom > 1 ?
+              panOnlyMode ?
+              getText(lang, 'panTitleZoomedOn') :
+              getText(lang, 'panTitleZoomedOff') :
+              getText(lang, 'panTitleDefault')
+              }
+              onClick={handleTogglePan}
+              className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
+              panOnlyMode ?
+              'bg-terracotta text-white shadow-sm' :
+              'text-espresso hover:bg-cream'}`
+              }>
+              
                 <Hand className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
-          )}
+          }
         </div>
 
         <div
           className={`pointer-events-none transition-opacity duration-150 absolute bottom-2 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-espresso/90 text-porcelain text-[10px] font-semibold shadow-md whitespace-nowrap ${
-            hoverZoneLabel && !panOnlyMode && !isPanning ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
+          hoverZoneLabel && !panOnlyMode && !isPanning ? 'opacity-100' : 'opacity-0'}`
+          }>
+          
           {getText(lang, 'hoverPaintPrompt', {
             zoneLabel: hoverZoneLabel || getText(lang, 'zoneBase'),
-            colorName: activeColorLabel,
+            colorName: activeColorLabel
           })}
         </div>
 
@@ -475,82 +465,82 @@ export default function CakeViewer({
           onPointerUp={handleViewportPointerUp}
           onPointerCancel={handleViewportPointerUp}
           className={`flex-1 overflow-auto flex touch-none ${
-            canPan ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
-          }`}
-        >
+          canPan ? isPanning ? 'cursor-grabbing' : 'cursor-grab' : ''}`
+          }>
+          
           <div
             ref={boardStageRef}
             onMouseLeave={handleSvgMouseLeave}
             style={{
               width: `${viewerZoom * 100}%`,
               minWidth: `${viewerZoom * 100}%`,
-              minHeight: `${viewerZoom * 100}%`,
+              minHeight: `${viewerZoom * 100}%`
             }}
             className={`relative m-auto px-2 py-3 sm:px-4 sm:py-4 flex items-center justify-center transition-[width,min-width,min-height] duration-200 ${
-              !panOnlyMode && state.activeColor ? 'mode-fill' : ''
-            }`}
-          >
+            !panOnlyMode && state.activeColor ? 'mode-fill' : ''}`
+            }>
+            
             <div
               className={`w-full grid gap-2 sm:gap-4 items-center justify-items-center relative z-0 ${
-                state.viewMode === 'dual' ? 'grid-cols-2' : 'grid-cols-1'
-              }`}
-            >
-              {state.viewMode !== 'side' && (
-                <div className="w-full flex flex-col items-center min-w-0">
+              state.viewMode === 'dual' ? 'grid-cols-2' : 'grid-cols-1'}`
+              }>
+              
+              {state.viewMode !== 'side' &&
+              <div className="w-full flex flex-col items-center min-w-0">
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-taupe mb-0.5">
                     {getText(lang, 'topViewHeading')}
                   </span>
                   <div
-                    style={{
-                      maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`,
-                    }}
-                    className="w-full aspect-square flex items-center justify-center"
-                  >
+                  style={{
+                    maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`
+                  }}
+                  className="w-full aspect-square flex items-center justify-center">
+                  
                     <svg
-                      viewBox="0 0 360 360"
-                      className="w-full h-full overflow-visible"
-                      onMouseMove={handleSvgMouseMove}
-                      onMouseLeave={handleSvgMouseLeave}
-                      onClick={handleSvgClick}
-                      dangerouslySetInnerHTML={{ __html: topSvgInner }}
-                    />
+                    viewBox="0 0 360 360"
+                    className="w-full h-full overflow-visible"
+                    onMouseMove={handleSvgMouseMove}
+                    onMouseLeave={handleSvgMouseLeave}
+                    onClick={handleSvgClick}
+                    dangerouslySetInnerHTML={{ __html: topSvgInner }} />
+                  
                   </div>
                 </div>
-              )}
+              }
 
-              {state.viewMode !== 'top' && (
-                <div className="w-full flex flex-col items-center min-w-0">
+              {state.viewMode !== 'top' &&
+              <div className="w-full flex flex-col items-center min-w-0">
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-taupe mb-0.5">
                     {getText(lang, 'sideViewHeading')}
                   </span>
                   <div
-                    style={{
-                      maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`,
-                    }}
-                    className="w-full aspect-square flex items-center justify-center"
-                  >
+                  style={{
+                    maxWidth: `${(state.viewMode === 'dual' ? 360 : 440) * viewerZoom}px`
+                  }}
+                  className="w-full aspect-square flex items-center justify-center">
+                  
                     <svg
-                      viewBox="0 0 360 360"
-                      className="w-full h-full overflow-visible"
-                      onMouseMove={handleSvgMouseMove}
-                      onMouseLeave={handleSvgMouseLeave}
-                      onClick={handleSvgClick}
-                      dangerouslySetInnerHTML={{ __html: sideSvgInner }}
-                    />
+                    viewBox="0 0 360 360"
+                    className="w-full h-full overflow-visible"
+                    onMouseMove={handleSvgMouseMove}
+                    onMouseLeave={handleSvgMouseLeave}
+                    onClick={handleSvgClick}
+                    dangerouslySetInnerHTML={{ __html: sideSvgInner }} />
+                  
                   </div>
                 </div>
-              )}
+              }
             </div>
 
             <canvas
               ref={canvasRef}
-              className="absolute inset-0 w-full h-full z-10 pointer-events-none"
-            />
+              className="absolute inset-0 w-full h-full z-10 pointer-events-none" />
+            
           </div>
         </div>
       </div>
 
-      <div className="border-t border-sand bg-porcelain/90 px-2.5 sm:px-3.5 py-2 space-y-1.5">
+      <div className="border-t border-sand bg-porcelain/90 px-2.5 sm:px-3.5 py-1.5 sm:py-2 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold text-espresso inline-flex items-center gap-1 shrink-0">
             <span aria-hidden="true">🔥</span> {getText(lang, 'burnLabel')}
@@ -565,200 +555,200 @@ export default function CakeViewer({
               setState((prev) => ({ ...prev, burnPct: Number(e.target.value) }));
             }}
             aria-label={getText(lang, 'burnAria')}
-            className="flex-1 min-w-[80px] h-1.5 cursor-pointer accent-terracotta"
-          />
+            className="flex-1 min-w-[80px] h-1.5 cursor-pointer accent-terracotta" />
+          
           <span className="font-mono text-[11px] font-bold text-terracotta w-8 text-right">
             {state.burnPct}%
           </span>
           <button
             type="button"
             onClick={handleToggleBurnAnimation}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso hover:bg-terracotta text-porcelain text-[10px] font-semibold transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1"
-          >
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso hover:bg-terracotta text-porcelain text-[10px] font-semibold transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1">
+            
             <span>{isBurning ? '⏸' : state.burnPct >= 99 ? '↺' : '▶'}</span>
             <span>
-              {isBurning
-                ? getText(lang, 'burnPause')
-                : state.burnPct >= 99
-                  ? getText(lang, 'burnReset')
-                  : getText(lang, 'burnPlay')}
+              {isBurning ?
+              getText(lang, 'burnPause') :
+              state.burnPct >= 99 ?
+              getText(lang, 'burnReset') :
+              getText(lang, 'burnPlay')}
             </span>
           </button>
         </div>
 
-        <div className="space-y-1.5 pt-1 border-t border-sand/70">
+        <div className="hidden sm:block space-y-1.5 pt-1 border-t border-sand/70">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowTapZonePicker((prev) => !prev)}
               aria-expanded={showTapZonePicker}
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-            >
-              {state.activeColor ? (
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-espresso/25 shrink-0"
-                  style={{ background: state.activeColor }}
-                />
-              ) : (
-                <span className="w-2.5 h-2.5 rounded-full border border-dashed border-taupe/60 shrink-0" />
-              )}
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta text-[9px] font-bold uppercase tracking-wider text-taupe hover:text-espresso transition mr-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+              
+              {state.activeColor ?
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-espresso/25 shrink-0"
+                style={{ background: state.activeColor }} /> :
+
+
+              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-taupe/60 shrink-0" />
+              }
               <span>{getText(lang, 'tapZoneToPaint')}</span>
             </button>
 
-            {isStyleASingle ? (
-              <>
+            {isStyleASingle ?
+            <>
                 <button
-                  type="button"
-                  onClick={() => onPaintZone('crown')}
-                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-                >
+                type="button"
+                onClick={() => onPaintZone('crown')}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+                
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: state.zones.crown }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: state.zones.crown }} />
+                
                   <span>{getText(lang, 'tapGroupedBtn')}</span>
                 </button>
                 <span
-                  title={getText(lang, 'lockedBaseTitle')}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
-                >
+                title={getText(lang, 'lockedBaseTitle')}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
+                
                   <Lock className="w-2.5 h-2.5 shrink-0" />
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: effectiveBaseColor }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: effectiveBaseColor }} />
+                
                   <span>{getText(lang, 'lockedBaseText')}</span>
                 </span>
                 <span
-                  title={getText(lang, 'lockedWhiteTitle')}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe"
-                >
+                title={getText(lang, 'lockedWhiteTitle')}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
+                
                   <Lock className="w-2.5 h-2.5 shrink-0" />
                   <span>{getText(lang, 'lockedWhiteText')}</span>
                 </span>
-              </>
-            ) : isHeartSingle ? (
-              <>
+              </> :
+            isHeartSingle ?
+            <>
                 <button
-                  type="button"
-                  onClick={() => onPaintZone('crown')}
-                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-                >
+                type="button"
+                onClick={() => onPaintZone('crown')}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+                
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: state.zones.crown }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: state.zones.crown }} />
+                
                   <span>{getText(lang, 'tapHeartGroupedBtn')}</span>
                 </button>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
                   <Lock className="w-2.5 h-2.5 shrink-0" />
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: WHITE_HEX }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: WHITE_HEX }} />
+                
                   <span>{getText(lang, 'tapHeartLockedWhite')}</span>
                 </span>
-              </>
-            ) : isRoundB ? (
-              <>
+              </> :
+            isRoundB ?
+            <>
                 <button
-                  type="button"
-                  onClick={() => onPaintZone('crown')}
-                  title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-                >
+                type="button"
+                onClick={() => onPaintZone('crown')}
+                title={getText(lang, 'tapGroupedTitle', { activeColorName: activeColorLabel })}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-terracotta/50 bg-terracotta-soft/40 hover:border-terracotta text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+                
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: state.zones.crown }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: state.zones.crown }} />
+                
                   <span>{getText(lang, 'tapRoundBGroupedBtn')}</span>
                 </button>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand/80 bg-cream/70 text-[10px] font-medium text-taupe">
                   <Lock className="w-2.5 h-2.5 shrink-0" />
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                    style={{ background: WHITE_HEX }}
-                  />
+                  className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                  style={{ background: WHITE_HEX }} />
+                
                   <span>{getText(lang, 'tapRoundBLockedWhite')}</span>
                 </span>
-              </>
-            ) : (
-              ZONES.map((z) => {
-                const label = getLocalizedZoneLabel(z.id, z.label);
-                return (
-                  <button
-                    key={z.id}
-                    type="button"
-                    onClick={() => onPaintZone(z.id)}
-                    title={getText(lang, 'tapZoneBtnTitle', {
-                      zoneLabel: label,
-                      activeColorName: activeColorLabel,
-                    })}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-                  >
+              </> :
+
+            tapZones.map((z) => {
+              const label = getLocalizedZoneLabel(z.id, z.label);
+              return (
+                <button
+                  key={z.id}
+                  type="button"
+                  onClick={() => onPaintZone(z.id)}
+                  title={getText(lang, 'tapZoneBtnTitle', {
+                    zoneLabel: label,
+                    activeColorName: activeColorLabel
+                  })}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sand bg-white hover:border-terracotta hover:bg-terracotta-soft/30 text-[10px] font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+                  
                     <span
-                      className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
-                      style={{ background: state.zones[z.id] }}
-                    />
+                    className="w-2.5 h-2.5 rounded-full border border-espresso/20 shrink-0"
+                    style={{ background: state.zones[z.id] }} />
+                  
                     <span>{label}</span>
-                  </button>
-                );
-              })
-            )}
+                  </button>);
+
+            })
+            }
           </div>
 
-          {showTapZonePicker && (
-            <div className="p-2 rounded-xl border border-terracotta/50 bg-white shadow-sm space-y-1.5">
+          {showTapZonePicker &&
+          <div className="p-2 rounded-xl border border-terracotta/50 bg-white shadow-sm space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-espresso">
                   {getText(lang, 'tapPickerPrompt')}
                 </span>
                 <button
-                  type="button"
-                  onClick={() => setShowTapZonePicker(false)}
-                  className="text-[10px] font-semibold text-taupe hover:text-espresso rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-                >
+                type="button"
+                onClick={() => setShowTapZonePicker(false)}
+                className="text-[10px] font-semibold text-taupe hover:text-espresso rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+                
                   {getText(lang, 'closeBtn')}
                 </button>
               </div>
               <div className="grid grid-flow-row grid-cols-4 gap-1.5">
                 {BUTTERCREAM_PALETTE.map((sw) => {
-                  const active =
-                    String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
-                  const label = getSimpleSwatchName(lang, sw.hex, sw.name);
-                  return (
-                    <button
-                      key={`viewer-tap-picker-${sw.hex}`}
-                      type="button"
-                      title={label}
-                      aria-label={label}
-                      onClick={() => {
-                        onSelectSwatch?.(sw.hex, label);
-                        setShowTapZonePicker(false);
-                      }}
-                      className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
-                        active
-                          ? 'border-terracotta bg-terracotta-soft/40 ring-1 ring-terracotta shadow-sm'
-                          : 'border-sand/80 bg-white hover:border-terracotta/70'
-                      }`}
-                    >
+                const active =
+                String(state.activeColor || '').toLowerCase() === sw.hex.toLowerCase();
+                const label = getSimpleSwatchName(lang, sw.hex, sw.name);
+                return (
+                  <button
+                    key={`viewer-tap-picker-${sw.hex}`}
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    onClick={() => {
+                      onSelectSwatch?.(sw.hex, label);
+                      setShowTapZonePicker(false);
+                    }}
+                    className={`flex items-center gap-1.5 px-1.5 py-1 rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
+                    active ?
+                    'border-terracotta bg-terracotta-soft/40 ring-1 ring-terracotta shadow-sm' :
+                    'border-sand/80 bg-white hover:border-terracotta/70'}`
+                    }>
+                    
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
-                        style={{ background: sw.hex }}
-                      />
+                      className="w-3.5 h-3.5 rounded-full border border-espresso/20 shrink-0"
+                      style={{ background: sw.hex }} />
+                    
                       <span className="text-[9px] font-medium text-espresso truncate">
                         {label}
                       </span>
-                    </button>
-                  );
-                })}
+                    </button>);
+
+              })}
               </div>
             </div>
-          )}
+          }
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 }

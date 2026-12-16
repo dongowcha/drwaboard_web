@@ -8,6 +8,8 @@ import {
 } from '../constants/cakeOptions.js';
 import { getLocalizedColorName, getText, TRANSLATIONS } from '../i18n/translations.js';
 import { getColorName } from '../utils/colorAndFormat.js';
+import AddonOptionDetails from './AddonOptionDetails.jsx';
+import ExtrasPicker from './ExtrasPicker.jsx';
 
 function toSafeText(val) {
   if (val == null) return '';
@@ -48,8 +50,17 @@ export default function StepsAccordion({
   lang = 'en',
 }) {
   const toggleStep = (stepNum) => {
+    // On mobile the progress bar drives steps, so a step header never collapses to nothing.
+    if (window.matchMedia('(max-width: 639px)').matches) {
+      onStepChange?.(stepNum);
+      return;
+    }
     onStepChange?.((prev) => (prev === stepNum ? null : stepNum));
   };
+  const cardClass = (stepNum) =>
+    `bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0 ${
+      activeStep === stepNum ? '' : 'hidden sm:block'
+    }`;
 
   const isHeartShape = isHeart || state.shape === 'heart';
   const noSideSwag = Boolean(state.addons?.noSideSwag);
@@ -181,7 +192,7 @@ export default function StepsAccordion({
   return (
     <aside className="order-2 xl:order-1 flex flex-col gap-2 xl:h-full xl:min-h-0 xl:overflow-y-auto xl:pr-0.5">
       {/* STEP 1 */}
-      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+      <div className={cardClass(1)}>
         <button
           type="button"
           aria-expanded={activeStep === 1}
@@ -268,7 +279,7 @@ export default function StepsAccordion({
       </div>
 
       {/* STEP 2 */}
-      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+      <div className={cardClass(2)}>
         <button
           type="button"
           aria-expanded={activeStep === 2}
@@ -314,6 +325,9 @@ export default function StepsAccordion({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-espresso">
                       {idx + 1}. {fName}
+                      {f.surcharge ? (
+                        <span className="ml-1.5 font-mono text-[10px] text-terracotta">+HK${f.surcharge}</span>
+                      ) : null}
                     </span>
                     <span
                       className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
@@ -332,7 +346,7 @@ export default function StepsAccordion({
       </div>
 
       {/* STEP 3 */}
-      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+      <div className={cardClass(3)}>
         <button
           type="button"
           aria-expanded={activeStep === 3}
@@ -606,7 +620,7 @@ export default function StepsAccordion({
       </div>
 
       {/* STEP 4 */}
-      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+      <div className={cardClass(4)}>
         <button
           type="button"
           aria-expanded={activeStep === 4}
@@ -689,7 +703,7 @@ export default function StepsAccordion({
       </div>
 
       {/* STEP 5 */}
-      <div className="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden shrink-0">
+      <div className={cardClass(5)}>
         <button
           type="button"
           aria-expanded={activeStep === 5}
@@ -717,9 +731,10 @@ export default function StepsAccordion({
 
         {activeStep === 5 && (
           <div className="p-3.5 space-y-2">
+            <ExtrasPicker extras={state.addons?.extras || []} setState={setState} lang={lang} />
             {addonCards.map((item) => (
+              <div key={item.key} className="space-y-1.5">
               <label
-                key={item.key}
                 className={`flex items-start gap-2.5 w-full text-left p-2.5 rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta ${
                   item.enabled
                     ? 'border-2 border-terracotta bg-terracotta-soft/55'
@@ -742,6 +757,17 @@ export default function StepsAccordion({
                   <p className="text-[10px] text-taupe mt-0.5 leading-snug">{item.desc}</p>
                 </div>
               </label>
+              {item.enabled && (
+                <div className="sm:hidden p-2.5 rounded-xl bg-porcelain border border-sand">
+                  <AddonOptionDetails
+                    addonKey={item.key}
+                    addons={state.addons}
+                    setState={setState}
+                    lang={lang}
+                  />
+                </div>
+              )}
+              </div>
             ))}
           </div>
         )}

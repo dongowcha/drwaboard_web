@@ -272,6 +272,8 @@ $w.onReady(async () => {
         alphaQty: q.alphaQty || '0',
         caramel: q.caramel === '1',
         ganache: q.ganache === '1',
+        flavourId: q.flavour || '',
+        extras: q.extras || '',
         lang: q.lang || 'en',
       });
 

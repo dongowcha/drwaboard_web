@@ -159,6 +159,19 @@ export function buildWixCartHandoffUrl(spec = {}, lang = 'en', baseUrl = WIX_CAR
     params.delete('ganache');
   }
 
+  if (safeSpec.flavourId) {
+    params.set('flavour', String(safeSpec.flavourId));
+  } else {
+    params.delete('flavour');
+  }
+
+  const extras = Array.isArray(addons.extras) ? addons.extras : [];
+  if (extras.length > 0) {
+    params.set('extras', extras.join(','));
+  } else {
+    params.delete('extras');
+  }
+
   params.set('total', String(Number(safeSpec.total) || 0));
 
   return url.toString();

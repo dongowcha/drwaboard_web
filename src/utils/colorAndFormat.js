@@ -1,6 +1,8 @@
 import {
   BORDER_STYLES,
   BUTTERCREAM_PALETTE,
+  EXTRA_OPTIONS,
+  FLAVOURS,
   FLOWER_DOUBLE_PRICE,
   FLOWER_SINGLE_PRICE,
   SIZES,
@@ -128,6 +130,7 @@ export function createDefaultState() {
       rim: defaultPiping,
       bottom: defaultPiping,
       swags: WHITE_HEX,
+      swagsLower: WHITE_HEX,
     },
     topMode: 'calendar',
     step4LayerTab: 'top',
@@ -176,6 +179,7 @@ export function createDefaultState() {
       alphabetColor: '#C86D51',
       caramel: false,
       ganache: false,
+      extras: [],
     },
   };
 }
@@ -185,7 +189,7 @@ export function getDistinctTintedColors(zones, options) {
   const skipSwags = Boolean(opts.excludeSwags || opts.noSideSwag);
   const seen = new Map();
   for (const z of ZONES) {
-    if (skipSwags && z.id === 'swags') continue;
+    if (skipSwags && (z.id === 'swags' || z.id === 'swagsLower')) continue;
     const raw = String(zones?.[z.id] ?? '').trim();
     const lower = raw.toLowerCase();
     if (!lower || lower === WHITE_HEX.toLowerCase() || lower === '#ffffff') continue;
@@ -410,6 +414,25 @@ export function calculateCakePricing(state, extraColorCount, extraColorCost, tin
     total += 20;
     items.push({ label: getText(lang, 'ganacheAddon'), amount: 20 });
     addonLabels.push(getText(lang, 'ganacheAddonWithPrice'));
+  }
+
+  const flavourSurcharge = FLAVOURS.find((f) => f.id === state.flavour)?.surcharge || 0;
+  if (flavourSurcharge > 0) {
+    total += flavourSurcharge;
+    const label = getText(lang, 'flavourSurchargeItem', {
+      name: getText(lang, `flavourNames.${state.flavour}`),
+    });
+    items.push({ label, amount: flavourSurcharge });
+    addonLabels.push(`${label} (+HK$${flavourSurcharge})`);
+  }
+
+  const extras = Array.isArray(state.addons.extras) ? state.addons.extras : [];
+  for (const opt of EXTRA_OPTIONS) {
+    if (opt.id === 'none' || !extras.includes(opt.id)) continue;
+    total += opt.price;
+    const label = getText(lang, `extraOptions.${opt.id}`);
+    items.push({ label, amount: opt.price });
+    addonLabels.push(`${label} (+HK$${opt.price})`);
   }
 
   return {

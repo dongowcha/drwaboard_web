@@ -16,9 +16,13 @@ import {
   X,
 } from 'lucide-react';
 import { getText } from '../i18n/translations.js';
+import { useAuth } from '@/lib/AuthContext';
+import { createShortShareLink } from '@/lib/server-fns';
 import {
   buildShareDesignUrl,
+  buildShareUrlFromParam,
   buildSocialShareText,
+  encodeDesignToShareParam,
   buildWhatsAppShareUrl,
   canUseNativeFileShare,
   copyTextReliable,
@@ -193,13 +197,36 @@ export default function SharePreviewModal({
   const [linkCopied, setLinkCopied] = useState(false);
   const [showIgTip, setShowIgTip] = useState(false);
   const [isSharingNative, setIsSharingNative] = useState(false);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const closeBtnRef = useRef(null);
   const prevFocusRef = useRef(null);
   const objectUrlRef = useRef('');
   const copiedTimerRef = useRef(null);
 
-  const shareUrl = useMemo(() => buildShareDesignUrl(state, lang), [state, lang]);
+  const [shortUrl, setShortUrl] = useState('');
+  const [isShortening, setIsShortening] = useState(false);
+  const longShareUrl = useMemo(() => buildShareDesignUrl(state, lang), [state, lang]);
+  const shareUrl = shortUrl || longShareUrl;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    setShortUrl('');
+    setIsShortening(true);
+    createShortShareLink({ data: { d: encodeDesignToShareParam(state, lang) } })
+      .then(({ id }) => {
+        if (!cancelled) setShortUrl(buildShareUrlFromParam(id, undefined, lang));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsShortening(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, state, lang]);
   const shareCaption = useMemo(
     () =>
       buildSocialShareText({
@@ -483,10 +510,10 @@ export default function SharePreviewModal({
 
           {/* Right: Share Actions */}
           <div className="md:col-span-7 space-y-3">
-            {supportsNativeShare && (
+            {isAdmin && supportsNativeShare && (
               <button
                 type="button"
-                disabled={isGenerating || isSharingNative}
+                disabled={isGenerating || isSharingNative || isShortening}
                 onClick={handleNativeShare}
                 className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-sm font-semibold shadow-sm transition disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
               >
@@ -500,11 +527,13 @@ export default function SharePreviewModal({
                 <button
                   type="button"
                   onClick={handleWhatsAppShare}
-                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366]/12 hover:bg-[#25D366]/20 border border-[#25D366]/40 text-espresso text-xs sm:text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+                  disabled={isShortening}
+                  className="disabled:opacity-55 w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366]/12 hover:bg-[#25D366]/20 border border-[#25D366]/40 text-espresso text-xs sm:text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
                 >
                   <MessageCircle className="w-4 h-4 text-[#168C43] shrink-0" />
                   <span>{tr(lang, 'shareWhatsAppBtn')}</span>
                 </button>
+                {isAdmin && (
                 <button
                   type="button"
                   disabled={isGenerating || !previewData?.blob}
@@ -514,18 +543,20 @@ export default function SharePreviewModal({
                   <Download className="w-3.5 h-3.5 text-terracotta shrink-0" />
                   <span>{tr(lang, 'shareWhatsAppSaveHelper')}</span>
                 </button>
+                )}
               </div>
 
               <div className="space-y-1.5">
                 <button
                   type="button"
-                  disabled={isGenerating}
+                  disabled={isGenerating || isShortening}
                   onClick={handleInstagramShare}
                   className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-terracotta-soft/75 hover:bg-terracotta-soft border border-terracotta/45 text-espresso text-xs sm:text-sm font-bold transition disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
                 >
                   <Instagram className="w-4 h-4 text-terracotta shrink-0" />
                   <span>{tr(lang, 'shareInstagramBtn')}</span>
                 </button>
+                {isAdmin && (
                 <button
                   type="button"
                   disabled={isGenerating || !previewData?.blob}
@@ -535,6 +566,7 @@ export default function SharePreviewModal({
                   <FileImage className="w-3.5 h-3.5 text-terracotta shrink-0" />
                   <span>{tr(lang, 'shareSavePreviewBtn')}</span>
                 </button>
+                )}
               </div>
             </div>
 
@@ -560,11 +592,12 @@ export default function SharePreviewModal({
               </div>
             )}
 
-            <div className="pt-2 border-t border-sand grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className={`pt-2 border-t border-sand grid grid-cols-1 gap-2 ${isAdmin ? 'sm:grid-cols-2' : ''}`}>
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream/50 text-xs font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+                disabled={isShortening}
+                className="disabled:opacity-55 min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream/50 text-xs font-semibold text-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
               >
                 {linkCopied ? (
                   <>
@@ -579,6 +612,8 @@ export default function SharePreviewModal({
                 )}
               </button>
 
+              {isAdmin && (
+              <>
               <button
                 type="button"
                 onClick={() => onCopyFullSpec?.()}
@@ -596,6 +631,8 @@ export default function SharePreviewModal({
                 <Download className="w-4 h-4 text-terracotta shrink-0" />
                 <span>{tr(lang, 'shareFullSpecBtn')}</span>
               </button>
+              </>
+              )}
             </div>
           </div>
         </div>

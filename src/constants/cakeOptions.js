@@ -51,10 +51,26 @@ export const SIZES = {
 };
 
 export const FLAVOURS = [
-  { id: 'earl-grey', name: 'Earl Grey', desc: 'Earl Grey Chiffon Cake with Earl Grey Buttercream' },
-  { id: 'truffle-raspberry', name: 'Truffle Raspberry', desc: 'Chocolate Chiffon Cake with Raspberry Buttercream' },
-  { id: 'cookie-cream', name: 'Cookie and cream', desc: 'Vanilla Chiffon Cake with Vanilla Oreo Crumbs Buttercream' },
+  { id: 'creamy-vanilla', name: 'Creamy Vanilla', desc: 'Vanilla bean chiffon cake filled with Madagascar vanilla buttercream' },
+  { id: 'devil-chocolate', name: 'Devil Chocolate', desc: 'Moist chocolate chiffon cake with dark chocolate ganache and 70% chocolate buttercream' },
+  { id: 'salted-caramel', name: 'House Made Salted Caramel', desc: 'Chiffon cake filled with Twenty-nine signature salted-caramel sauce and buttercream' },
+  { id: 'baileys', name: 'Baileys', desc: 'Chiffon cake filled with coffee Baileys buttercream' },
+  { id: 'red-velvet', name: 'Red Velvet', desc: 'Red velvet cake with cream cheese frosting' },
+  { id: 'refreshing-lemon', name: 'Refreshing Lemon', desc: 'Fresh lemon chiffon cake filled with lemon cheese buttercream' },
+  { id: 'cookie-cream', name: 'Cookie and Cream', desc: 'Vanilla chiffon cake filled with Oreo crumbs with vanilla buttercream' },
+  { id: 'earl-grey', name: 'Classic Earl Grey', desc: 'Fluffy Earl Grey chiffon cake filled with rich Earl Grey buttercream' },
+  { id: 'truffle-raspberry', name: 'Truffle Raspberry', desc: 'Moist chocolate chiffon cake with dark chocolate ganache and raspberry buttercream' },
+  { id: 'uji-matcha', name: 'Premium Uji Matcha', desc: 'Rich Uji Maruku-Koyamaen matcha chiffon cake filled with premium matcha buttercream', surcharge: 70 },
 ];
+
+// Step 5 required extras — at least one must be selected before checkout.
+export const EXTRA_OPTIONS = [
+  { id: 'matches', price: 0 },
+  { id: 'cooler', price: 30 },
+  { id: 'knife', price: 5 },
+  { id: 'none', price: 0 },
+];
+export const EXTRA_OPTION_IDS = new Set(EXTRA_OPTIONS.map((o) => o.id));
 
 export const BORDER_STYLES = [
   { id: 'shell', name: 'Shell', nozzle: '#21 Open Star' },
@@ -166,6 +182,7 @@ export const ZONES = [
   { id: 'rim', label: 'Rim Piping' },
   { id: 'bottom', label: 'Bottom Border' },
   { id: 'swags', label: 'Side Swags' },
+  { id: 'swagsLower', label: 'Lower Swags' },
 ];
 
 export const ALLOWED_ZONE_IDS = new Set(ZONES.map((z) => z.id));

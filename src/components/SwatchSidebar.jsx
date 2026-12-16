@@ -5,9 +5,7 @@ import {
   FLAVOURS,
   FLOWER_DOUBLE_PRICE,
   FLOWER_SINGLE_PRICE,
-  FLOWER_SWATCHES,
   HEART_SWATCHES,
-  RIBBON_BOW_SWATCHES,
   SIZES,
   STYLE_A_EXTRA_COLOR_PRICE,
   TEXT_SWATCHES,
@@ -22,6 +20,7 @@ import {
 } from '../i18n/translations.js';
 import { getColorName, getDaysInMonth, toIsoDate } from '../utils/colorAndFormat.js';
 import MiniColorControl from './MiniColorControl.jsx';
+import AddonOptionDetails from './AddonOptionDetails.jsx';
 
 function toSafeText(val) {
   if (val == null) return '';
@@ -91,24 +90,21 @@ export default function SwatchSidebar({
     getColorName(zones.crown)
   );
 
-  const visibleZones = isHeartShape ? ZONES.filter((z) => z.id !== 'swags') : ZONES;
+  const visibleZones = isHeartShape
+    ? isHeartSingle
+      ? ZONES.filter((z) => z.id !== 'swags' && z.id !== 'swagsLower')
+      : ZONES
+    : ZONES.filter((z) => z.id !== 'swagsLower');
 
   const getLayerLabel = (zoneId, fallback) => {
-    if (isHeartShape && !isHeartSingle) {
-      if (zoneId === 'base') {
-        return getText(lang, 'heartMultiBaseLabel');
-      }
-      if (zoneId === 'middle') {
-        return getText(lang, 'heartMultiMiddleLabel');
-      }
-    }
     const map = {
       crown: getText(lang, 'layerCrownLabel'),
       middle: getText(lang, 'layerMiddleLabel'),
       rim: getText(lang, 'layerRimLabel'),
       bottom: getText(lang, 'layerBottomLabel'),
       base: getText(lang, 'zoneBase'),
-      swags: getText(lang, 'zoneSwags'),
+      swags: isHeartShape ? getText(lang, 'zoneUpperSwags') : getText(lang, 'zoneSwags'),
+      swagsLower: getText(lang, 'zoneLowerSwags'),
     };
     return toSafeText(map[zoneId]) || toSafeText(fallback);
   };
@@ -126,7 +122,7 @@ export default function SwatchSidebar({
       (isHeartShape ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle'));
 
     return (
-      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep1Header')}
@@ -226,7 +222,7 @@ export default function SwatchSidebar({
       (isHeartShape ? getText(lang, 'shapeHeartTitle') : getText(lang, 'shapeRoundTitle'));
 
     return (
-      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep2Header')}
@@ -298,20 +294,9 @@ export default function SwatchSidebar({
       Boolean(addons[k])
     ).length;
 
-    const activeBowLabel = getLocalizedColorName(lang, addons.bowColor, getColorName(addons.bowColor));
-    const flowerColor1Label = getLocalizedColorName(
-      lang,
-      addons.flowerColor1,
-      getColorName(addons.flowerColor1)
-    );
-    const flowerColor2Label = getLocalizedColorName(
-      lang,
-      addons.flowerColor2 || WHITE_HEX,
-      getColorName(addons.flowerColor2 || WHITE_HEX)
-    );
 
     return (
-      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
+      <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep5Header')}
@@ -346,86 +331,7 @@ export default function SwatchSidebar({
                         : `+HK$${FLOWER_SINGLE_PRICE}`}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setState?.((prev) => ({
-                          ...prev,
-                          addons: { ...prev.addons, flower: true, flowerColorMode: 'single' },
-                        }))
-                      }
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
-                        (addons.flowerColorMode || 'single') === 'single'
-                          ? 'bg-espresso text-white'
-                          : 'bg-white border border-sand text-espresso hover:border-terracotta/60'
-                      }`}
-                    >
-                      {getText(lang, 'flowerSingleOption', FLOWER_SINGLE_PRICE)}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setState?.((prev) => ({
-                          ...prev,
-                          addons: { ...prev.addons, flower: true, flowerColorMode: 'double' },
-                        }))
-                      }
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
-                        addons.flowerColorMode === 'double'
-                          ? 'bg-espresso text-white'
-                          : 'bg-white border border-sand text-espresso hover:border-terracotta/60'
-                      }`}
-                    >
-                      {getText(lang, 'flowerDoubleOption', FLOWER_DOUBLE_PRICE)}
-                    </button>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] text-taupe font-medium">
-                        {addons.flowerColorMode === 'double'
-                          ? getText(lang, 'flowerColor1Label')
-                          : getText(lang, 'flowerColorSingleLabel')}
-                      </span>
-                      <span className="text-[10px] font-semibold text-espresso">
-                        {flowerColor1Label}
-                      </span>
-                    </div>
-                    <MiniColorControl
-                      swatches={FLOWER_SWATCHES}
-                      value={addons.flowerColor1}
-                      lang={lang}
-                      onChange={(hex) =>
-                        setState?.((prev) => ({
-                          ...prev,
-                          addons: { ...prev.addons, flower: true, flowerColor1: hex },
-                        }))
-                      }
-                    />
-                  </div>
-                  {addons.flowerColorMode === 'double' && (
-                    <div className="space-y-1 pt-1 border-t border-sand/60">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] text-taupe font-medium">
-                          {getText(lang, 'flowerColor2Label')}
-                        </span>
-                        <span className="text-[10px] font-semibold text-espresso">
-                          {flowerColor2Label}
-                        </span>
-                      </div>
-                      <MiniColorControl
-                        swatches={FLOWER_SWATCHES}
-                        value={addons.flowerColor2 || WHITE_HEX}
-                        lang={lang}
-                        onChange={(hex) =>
-                          setState?.((prev) => ({
-                            ...prev,
-                            addons: { ...prev.addons, flower: true, flowerColor2: hex },
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
+                  <AddonOptionDetails addonKey="flower" addons={addons} setState={setState} lang={lang} />
                 </div>
               )}
 
@@ -437,25 +343,7 @@ export default function SwatchSidebar({
                     </span>
                     <span className="font-mono text-[10px] font-bold text-terracotta">+HK$40</span>
                   </div>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-taupe font-medium">
-                      {getText(lang, 'ribbonColorLabel')}
-                    </span>
-                    <span className="text-[10px] font-semibold text-espresso">
-                      {activeBowLabel}
-                    </span>
-                  </div>
-                  <MiniColorControl
-                    swatches={RIBBON_BOW_SWATCHES}
-                    value={addons.bowColor}
-                    lang={lang}
-                    onChange={(hex) =>
-                      setState?.((prev) => ({
-                        ...prev,
-                        addons: { ...prev.addons, bow: true, bowColor: hex },
-                      }))
-                    }
-                  />
+                  <AddonOptionDetails addonKey="bow" addons={addons} setState={setState} lang={lang} />
                 </div>
               )}
 
@@ -472,35 +360,7 @@ export default function SwatchSidebar({
                       })}
                     </span>
                   </div>
-                  <input
-                    type="text"
-                    maxLength={24}
-                    value={toSafeText(addons.alphabetText)}
-                    onChange={(e) =>
-                      setState?.((prev) => ({
-                        ...prev,
-                        addons: { ...prev.addons, alphabet: true, alphabetText: e.target.value },
-                      }))
-                    }
-                    placeholder="HAPPY BDAY"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-sand bg-white text-xs font-mono uppercase text-espresso focus:outline-none focus:border-terracotta"
-                  />
-                  <div className="space-y-1">
-                    <span className="block text-[10px] text-taupe font-medium">
-                      {getText(lang, 'letterColorLabel')}
-                    </span>
-                    <MiniColorControl
-                      swatches={TEXT_SWATCHES}
-                      value={addons.alphabetColor}
-                      lang={lang}
-                      onChange={(hex) =>
-                        setState?.((prev) => ({
-                          ...prev,
-                          addons: { ...prev.addons, alphabet: true, alphabetColor: hex },
-                        }))
-                      }
-                    />
-                  </div>
+                  <AddonOptionDetails addonKey="alphabet" addons={addons} setState={setState} lang={lang} />
                 </div>
               )}
 

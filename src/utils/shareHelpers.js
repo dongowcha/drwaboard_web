@@ -1,5 +1,6 @@
 import {
   BORDER_STYLES,
+  EXTRA_OPTION_IDS,
   FLAVOURS,
   FLOWER_DOUBLE_PRICE,
   FLOWER_SINGLE_PRICE,
@@ -25,8 +26,8 @@ const VALID_REVEAL_MODES = new Set(['message', 'photo']);
 const VALID_PIPING_STYLES = new Set(['A', 'B']);
 const VALID_COLOR_OPTIONS = new Set(['single', 'multi']);
 
+// Always share the live studio address so links open on every device and platform.
 const DEFAULT_STUDIO_SHARE_URL = 'https://studio.twentyninecake.com';
-const DEFAULT_WIX_SHARE_URL = 'https://www.twentyninecake.com/burnawayboard';
 
 const MAX_SHARE_PARAM_LEN = 8192;
 const MAX_MESSAGE_LEN = 180;
@@ -54,6 +55,12 @@ function sanitizeBoundedText(value, maxLen, fallback = '', allowNewlines = true)
     cleaned = cleaned.replace(/\r\n?/g, '\n');
   }
   return cleaned.slice(0, maxLen);
+}
+
+function sanitizeExtras(val) {
+  if (!Array.isArray(val)) return [];
+  const ids = Array.from(new Set(val.filter((id) => EXTRA_OPTION_IDS.has(id))));
+  return ids.includes('none') ? ['none'] : ids;
 }
 
 function isPlainObject(val) {
@@ -91,8 +98,8 @@ function decodeUtf8Bytes(bytes) {
 function utf8ToBase64Url(str) {
   const bytes = encodeUtf8Bytes(String(str ?? ''));
   let base64;
-  if (typeof Buffer !== 'undefined') {
-    base64 = Buffer.from(bytes).toString('base64');
+  if (typeof globalThis.Buffer !== 'undefined') {
+    base64 = globalThis.Buffer.from(bytes).toString('base64');
   } else {
     let binary = '';
     const chunkSize = 0x8000;
@@ -114,8 +121,8 @@ function base64UrlToUtf8(paramStr) {
   while (b64.length % 4 !== 0) b64 += '=';
 
   let bytes;
-  if (typeof Buffer !== 'undefined') {
-    bytes = new Uint8Array(Buffer.from(b64, 'base64'));
+  if (typeof globalThis.Buffer !== 'undefined') {
+    bytes = new Uint8Array(globalThis.Buffer.from(b64, 'base64'));
   } else {
     const binary = atob(b64);
     bytes = new Uint8Array(binary.length);
@@ -220,6 +227,7 @@ export function encodeDesignToShareParam(state = {}, lang = 'en') {
       alphabetColor: sanitizeHexColor(rawAddons.alphabetColor, dflt.addons.alphabetColor),
       caramel: Boolean(rawAddons.caramel),
       ganache: Boolean(rawAddons.ganache),
+      extras: sanitizeExtras(rawAddons.extras),
     },
   };
 
@@ -351,6 +359,7 @@ export function decodeDesignFromShareParam(paramStr) {
       alphabetColor: sanitizeHexColor(rawAddons.alphabetColor, dflt.addons.alphabetColor),
       caramel: Boolean(rawAddons.caramel),
       ganache: Boolean(rawAddons.ganache),
+      extras: sanitizeExtras(rawAddons.extras),
     };
 
     const statePatch = {
@@ -381,46 +390,32 @@ export function decodeDesignFromShareParam(paramStr) {
   }
 }
 
+// Short share codes are stored design ids; full payloads are much longer base64 JSON.
+export function isShortShareCode(param) {
+  return /^[a-zA-Z0-9]{8,40}$/.test(String(param || '')) && !String(param).startsWith('eyJ');
+}
+
 export function buildShareDesignUrl(state, lang = 'en', baseUrl) {
-  const d = encodeDesignToShareParam(state, lang);
+  return buildShareUrlFromParam(encodeDesignToShareParam(state, lang), baseUrl, lang);
+}
+
+export function buildShareUrlFromParam(d, baseUrl, lang) {
+  const safeLang = VALID_LANGS.has(lang) ? lang : null;
   let resolvedBase = DEFAULT_STUDIO_SHARE_URL;
 
   if (typeof baseUrl === 'string' && baseUrl.trim()) {
     resolvedBase = baseUrl.trim();
-  } else if (typeof window !== 'undefined' && window.location) {
-    const isEmbedded = (() => {
-      try {
-        return window.parent && window.parent !== window;
-      } catch {
-        return true;
-      }
-    })();
-
-    if (isEmbedded) {
-      resolvedBase = DEFAULT_WIX_SHARE_URL;
-    } else {
-      const proto = String(window.location.protocol || '');
-      const href = String(window.location.href || '');
-      const origin = String(window.location.origin || '');
-      if (
-        (proto === 'http:' || proto === 'https:') &&
-        origin &&
-        origin !== 'null' &&
-        !href.startsWith('about:') &&
-        !href.startsWith('file:')
-      ) {
-        resolvedBase = `${origin}${window.location.pathname || '/'}`;
-      }
-    }
   }
 
   try {
     const url = new URL(resolvedBase);
     url.searchParams.set('d', d);
+    if (safeLang) url.searchParams.set('lang', safeLang);
     return url.toString();
   } catch {
     const url = new URL(DEFAULT_STUDIO_SHARE_URL);
     url.searchParams.set('d', d);
+    if (safeLang) url.searchParams.set('lang', safeLang);
     return url.toString();
   }
 }
@@ -937,10 +932,10 @@ export async function renderSharePreviewPng({
 
   const totalLabelText =
     safeLang === 'zh-HK'
-      ? '預計總額 (HKD)  •  附送火柴一盒'
+      ? '預計總額 (HKD)'
       : safeLang === 'zh-CN'
-        ? '预计总额 (HKD)  •  附赠火柴一盒'
-        : 'ESTIMATED TOTAL (HKD)  •  Includes matches';
+        ? '预计总额 (HKD)'
+        : 'ESTIMATED TOTAL (HKD)';
 
   ctx.fillStyle = '#2B2623';
   ctx.font = 'bold 18px "DM Sans", sans-serif';

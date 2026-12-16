@@ -67,6 +67,14 @@ export function computeVerifiedTotal(opts = {}) {
 
   let total = basePrice;
 
+  // Premium flavour surcharge + Step 5 extras (keep in sync with src/constants/cakeOptions.js)
+  if (safeOpts.flavour === 'uji-matcha' || safeOpts.flavourId === 'uji-matcha') total += 70;
+  const extras = String(safeOpts.extras || '').split(',').map((s) => s.trim());
+  if (!extras.includes('none')) {
+    if (extras.includes('cooler')) total += 30;
+    if (extras.includes('knife')) total += 5;
+  }
+
   const rawExtraColors = safeOpts.extraColors ?? safeOpts.extraColorCount ?? 0;
   const extraColors = Math.max(0, Math.min(10, Math.floor(Number(rawExtraColors) || 0)));
   total += extraColors * EXTRA_COLOR_PRICE;

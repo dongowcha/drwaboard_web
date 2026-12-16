@@ -80,8 +80,19 @@ function sanitizeDesignLayerMeta(layerMeta, legacyName, hasLegacyPhoto) {
   return { ...obj, hasPhoto, fileName };
 }
 
-function computeExpectedTotalHkd({ shape, size, extraColors, flower, bow, alphaQty, caramel, ganache }) {
+const FLAVOUR_SURCHARGES = { 'uji-matcha': 70 };
+const EXTRA_PRICES = { matches: 0, cooler: 30, knife: 5, none: 0 };
+
+function normalizeExtras(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(',');
+  const ids = Array.from(new Set(list.map((s) => String(s).trim()).filter((s) => s in EXTRA_PRICES)));
+  return ids.includes('none') ? ['none'] : ids;
+}
+
+function computeExpectedTotalHkd({ shape, size, extraColors, flower, bow, alphaQty, caramel, ganache, flavourId, extras = [] }) {
   let total = BASE_PRICES[shape]?.[size] || 738;
+  total += FLAVOUR_SURCHARGES[flavourId] || 0;
+  for (const id of extras) total += EXTRA_PRICES[id] || 0;
   total += extraColors * 20;
   if (flower === 'double') total += 90;
   else if (flower === 'single') total += 60;
@@ -158,6 +169,7 @@ export function normalizeCartInput(params = {}) {
 
   const flavourId = sanitizeShortText(spec.flavourId ?? root.flavourId ?? '', 64);
   const flavour = sanitizeShortText(spec.flavour ?? root.flavour ?? '', 120);
+  const extras = normalizeExtras(root.extras ?? spec.extras ?? addons.extras);
   const pipingStyle = sanitizeShortText(spec.pipingStyle ?? root.pipingStyle ?? '', 120);
 
   const summaryLines = Array.isArray(spec.summaryLines)
@@ -185,6 +197,8 @@ export function normalizeCartInput(params = {}) {
     alphaQty,
     caramel,
     ganache,
+    flavourId,
+    extras,
   });
 
   const designPayload = {
@@ -217,6 +231,7 @@ export function normalizeCartInput(params = {}) {
       alphabetColor: sanitizeShortText(addons.alphabetColor || '', 64) || null,
       caramel,
       ganache,
+      extras,
     },
     summaryText,
     lang,
@@ -233,6 +248,8 @@ export function normalizeCartInput(params = {}) {
     alphaQty,
     caramel,
     ganache,
+    flavourId,
+    extras,
     lang,
     summary: explicitSummary,
     designPayload,
@@ -286,6 +303,8 @@ export function buildCustomCakeLineItem(appId, normalized) {
     alphaQty: String(alphaQty),
     caramel,
     ganache,
+    flavour: sanitizeShortText(safe.flavourId || '', 64),
+    extras: normalizeExtras(safe.extras).join(','),
   };
 
   if (typeof safe.summary === 'string' && safe.summary.trim()) {

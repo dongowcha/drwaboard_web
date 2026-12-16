@@ -32,7 +32,8 @@ import {
   sanitizeOrderRef,
   validateUploadedImageFile,
 } from './utils/security.js';
-import { decodeDesignFromShareParam } from './utils/shareHelpers.js';
+import { decodeDesignFromShareParam, isShortShareCode } from './utils/shareHelpers.js';
+import { getSharedDesignParam } from '@/lib/server-fns';
 import { buildSideViewInnerSvg, buildTopViewInnerSvg } from './utils/svgPiping.jsx';
 import {
   buildCartBridgePayload,
@@ -42,9 +43,12 @@ import {
 } from './utils/wixHandoff.js';
 import CakeViewer from './components/CakeViewer.jsx';
 import SharePreviewModal from './components/SharePreviewModal.jsx';
+import FooterPrice from './components/FooterPrice.jsx';
+import StepsProgressBar from './components/StepsProgressBar.jsx';
 import StepsAccordion from './components/StepsAccordion.jsx';
 import StudioHeader from './components/StudioHeader.jsx';
 import SwatchSidebar from './components/SwatchSidebar.jsx';
+import useDesignBackup from './hooks/useDesignBackup.js';
 
 const STYLE_B_GROUPED_IDS = new Set(['crown', 'rim', 'bottom']);
 const STYLE_B_LOCKED_WHITE_IDS = new Set(['base', 'middle', 'swags']);
@@ -67,6 +71,7 @@ export default function BurnAwayBoard() {
   const [resetSignal, setResetSignal] = useState(0);
   const [activeStep, setActiveStep] = useState(1);
 
+  const backupDesign = useDesignBackup();
   const cartTimeoutRef = useRef(null);
   const addedResetTimerRef = useRef(null);
   const readyPingTimersRef = useRef([]);
@@ -118,9 +123,10 @@ export default function BurnAwayBoard() {
       ? WHITE_HEX
       : isHeartSingle
         ? state.zones.crown
-        : isHeart
-          ? effectiveMiddleColor
-          : state.zones.swags;
+        : state.zones.swags;
+  const effectiveSwagLowerColor = isHeartMulti
+    ? state.zones.swagsLower || state.zones.swags
+    : effectiveSwagColor;
 
   const effectiveZones = useMemo(
     () => ({
@@ -130,6 +136,7 @@ export default function BurnAwayBoard() {
       rim: effectiveRimColor,
       bottom: effectiveBottomColor,
       swags: effectiveSwagColor,
+      swagsLower: effectiveSwagLowerColor,
     }),
     [
       state.zones,
@@ -138,6 +145,7 @@ export default function BurnAwayBoard() {
       effectiveRimColor,
       effectiveBottomColor,
       effectiveSwagColor,
+      effectiveSwagLowerColor,
     ]
   );
 
@@ -192,6 +200,18 @@ export default function BurnAwayBoard() {
   const applySharedDesignParam = useCallback((rawParam) => {
     const param = typeof rawParam === 'string' ? rawParam.trim() : '';
     if (!param || param === lastLoadedShareParamRef.current) return false;
+    if (isShortShareCode(param)) {
+      lastLoadedShareParamRef.current = param;
+      getSharedDesignParam({ data: { id: param } })
+        .then(({ d }) => {
+          if (d) {
+            lastLoadedShareParamRef.current = '';
+            applySharedDesignParamRef.current?.(d);
+          }
+        })
+        .catch(() => {});
+      return true;
+    }
     const decoded = decodeDesignFromShareParam(param);
     if (!decoded) return false;
     lastLoadedShareParamRef.current = param;
@@ -206,6 +226,9 @@ export default function BurnAwayBoard() {
     lastDesignFingerprintRef.current = '';
     return true;
   }, []);
+
+  const applySharedDesignParamRef = useRef(applySharedDesignParam);
+  applySharedDesignParamRef.current = applySharedDesignParam;
 
   const clearReadyPingTimers = useCallback(() => {
     if (readyPingTimersRef.current.length > 0) {
@@ -230,6 +253,8 @@ export default function BurnAwayBoard() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const urlLang = params.get('lang');
+      if (TRANSLATIONS[urlLang]) setLang(urlLang);
       const sharedParam = params.get('d');
       if (sharedParam) {
         applySharedDesignParam(sharedParam);
@@ -536,20 +561,6 @@ export default function BurnAwayBoard() {
         }
       }
 
-      if (heart) {
-        if (zoneId === 'base' || zoneId === 'middle' || zoneId === 'swags') {
-          return {
-            ...prev,
-            zones: {
-              ...prev.zones,
-              base: paintHex,
-              middle: paintHex,
-              swags: paintHex,
-            },
-          };
-        }
-      }
-
       if (roundB) {
         if (STYLE_B_LOCKED_WHITE_IDS.has(zoneId)) {
           return prev;
@@ -586,18 +597,53 @@ export default function BurnAwayBoard() {
       const isAlreadySelected =
         Boolean(prev.activeColor) &&
         String(prev.activeColor).trim().toLowerCase() === normalized;
-      if (isAlreadySelected) {
-        return {
-          ...prev,
-          activeColor: null,
-          activeColorName: '',
-        };
-      }
+      const next = isAlreadySelected
+        ? { ...prev, activeColor: null, activeColorName: '' }
+        : { ...prev, tool: 'fill', activeColor: hex, activeColorName: name || getColorName(hex) };
+      if (isAlreadySelected) return next;
+
+      // Single-colour modes and Style B pipe their grouped zones in one colour,
+      // so picking a swatch recolours them straight away.
+      const singleA =
+        prev.shape === 'round' && prev.pipingStyle === 'A' && prev.styleAColorOption === 'single';
+      const heartSingle =
+        prev.shape === 'heart' && (prev.heartColorOption || 'single') === 'single';
+      const roundB = prev.shape === 'round' && prev.pipingStyle === 'B';
+      if (!singleA && !heartSingle && !roundB) return next;
+
       return {
-        ...prev,
-        tool: 'fill',
-        activeColor: hex,
-        activeColorName: name || getColorName(hex),
+        ...next,
+        zones: singleA
+          ? {
+              ...prev.zones,
+              base: getPaleBaseColor(hex),
+              crown: hex,
+              rim: hex,
+              bottom: hex,
+              middle: WHITE_HEX,
+              swags: WHITE_HEX,
+            }
+          : heartSingle
+            ? {
+                ...prev.zones,
+                base: WHITE_HEX,
+                middle: WHITE_HEX,
+                crown: hex,
+                rim: hex,
+                bottom: hex,
+                swags: hex,
+                swagsLower: hex,
+              }
+            : {
+                ...prev.zones,
+                base: WHITE_HEX,
+                middle: WHITE_HEX,
+                swags: WHITE_HEX,
+                swagsLower: WHITE_HEX,
+                crown: hex,
+                rim: hex,
+                bottom: hex,
+              },
       };
     });
   }, []);
@@ -619,6 +665,7 @@ export default function BurnAwayBoard() {
               rim: prev.activeColor,
               bottom: prev.activeColor,
               swags: WHITE_HEX,
+              swagsLower: WHITE_HEX,
             }
           : heartSingle
             ? {
@@ -628,12 +675,14 @@ export default function BurnAwayBoard() {
                 rim: prev.activeColor,
                 bottom: prev.activeColor,
                 swags: prev.activeColor,
+                swagsLower: prev.activeColor,
               }
             : roundB
               ? {
                   base: WHITE_HEX,
                   middle: WHITE_HEX,
                   swags: WHITE_HEX,
+                  swagsLower: WHITE_HEX,
                   crown: prev.activeColor,
                   rim: prev.activeColor,
                   bottom: prev.activeColor,
@@ -645,6 +694,7 @@ export default function BurnAwayBoard() {
                   rim: prev.activeColor,
                   bottom: prev.activeColor,
                   swags: prev.activeColor,
+                  swagsLower: prev.activeColor,
                 },
       };
     });
@@ -713,23 +763,14 @@ export default function BurnAwayBoard() {
             rim: groupedColor,
             bottom: groupedColor,
             swags: groupedColor,
+            swagsLower: groupedColor,
           },
         };
       }
 
-      const sharedBaseMiddle =
-        prev.zones.middle && prev.zones.middle.toLowerCase() !== WHITE_HEX.toLowerCase()
-          ? prev.zones.middle
-          : prev.zones.base || WHITE_HEX;
       return {
         ...prev,
         heartColorOption: 'multi',
-        zones: {
-          ...prev.zones,
-          base: sharedBaseMiddle,
-          middle: sharedBaseMiddle,
-          swags: sharedBaseMiddle,
-        },
       };
     });
   };
@@ -764,19 +805,11 @@ export default function BurnAwayBoard() {
               rim: groupedColor,
               bottom: groupedColor,
               swags: groupedColor,
+              swagsLower: groupedColor,
             },
           };
         }
-        const sharedBaseMiddle = prev.zones.middle || prev.zones.base || WHITE_HEX;
-        return {
-          ...next,
-          zones: {
-            ...prev.zones,
-            base: sharedBaseMiddle,
-            middle: sharedBaseMiddle,
-            swags: sharedBaseMiddle,
-          },
-        };
+        return next;
       }
       if (nextShape === 'round' && prev.pipingStyle === 'A') {
         if (prev.styleAColorOption === 'single') {
@@ -1065,6 +1098,13 @@ export default function BurnAwayBoard() {
   const handleAddToWixCart = useCallback(() => {
     if (addingLockRef.current || isAddingToCart) return;
 
+    const extras = Array.isArray(state.addons.extras) ? state.addons.extras : [];
+    if (extras.length === 0) {
+      setActiveStep(5);
+      pushToast(getText(lang, 'toastExtrasMissing'));
+      return;
+    }
+
     const flavourDisplayName = getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
 
     const spec = {
@@ -1118,6 +1158,7 @@ export default function BurnAwayBoard() {
           : null,
         caramel: state.addons.caramel,
         ganache: state.addons.ganache,
+        extras,
       },
       summaryLines: [
         { label: getText(lang, 'wixShapeSize'), value: `${shapeTitle} ${state.size}` },
@@ -1131,15 +1172,24 @@ export default function BurnAwayBoard() {
             : isHeartSingle
               ? `Body, Middle Piping & Upper Swag ${getLocalizedColorName(lang, WHITE_HEX)} / Crown, Rim, Border & Lower Swag ${getLocalizedColorName(lang, state.zones.crown)}`
               : isHeart
-                ? `Base, Middle & Upper Swag ${getLocalizedColorName(lang, effectiveMiddleColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)}`
+                ? `Base ${getLocalizedColorName(lang, effectiveBaseColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Middle ${getLocalizedColorName(lang, effectiveMiddleColor)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)} / ${state.addons?.noSideSwag ? `Swags ${getText(lang, 'noSideSwagLabel')}` : `Upper Swags ${getLocalizedColorName(lang, effectiveSwagColor)} / Lower Swags ${getLocalizedColorName(lang, effectiveSwagLowerColor)}`}`
                 : `Base ${getLocalizedColorName(lang, effectiveBaseColor)} / Crown ${getLocalizedColorName(lang, state.zones.crown)} / Middle ${getLocalizedColorName(lang, effectiveMiddleColor)} / Rim ${getLocalizedColorName(lang, effectiveRimColor)} / Bottom ${getLocalizedColorName(lang, effectiveBottomColor)} / Swags ${state.addons?.noSideSwag ? getText(lang, 'noSideSwagLabel') : getLocalizedColorName(lang, effectiveSwagColor)}`,
         },
         {
           label: getText(lang, 'wixAddons'),
           value: pricing.addonLabels.join('; ') || getText(lang, 'wixNone'),
         },
+        {
+          label: getText(lang, 'extrasTitle'),
+          value: extras.map((id) => getText(lang, `extraOptions.${id}`)).join('; '),
+        },
       ],
     };
+
+    const backupPromise = backupDesign('cart', renderState, lang, {
+      total: pricing.total,
+      summaryLines: spec.summaryLines,
+    });
 
     const fingerprint = computeDesignFingerprint(spec);
     const orderRef =
@@ -1159,7 +1209,10 @@ export default function BurnAwayBoard() {
       setIsAddingToCart(true);
       setCartFallback(null);
       pushToast(getText(lang, 'toastWixFallback'));
-      window.location.assign(payload.handoffUrl);
+      // Give the Drive backup a moment to finish before leaving the page
+      Promise.race([backupPromise, new Promise((r) => setTimeout(r, 4000))]).then(() =>
+        window.location.assign(payload.handoffUrl)
+      );
       return;
     }
 
@@ -1203,6 +1256,8 @@ export default function BurnAwayBoard() {
     }
   }, [
     isAddingToCart,
+    backupDesign,
+    renderState,
     pushToast,
     lang,
     activeFlavour,
@@ -1227,6 +1282,7 @@ export default function BurnAwayBoard() {
     state.addons.flowerColorMode,
     state.addons.flowerColor1,
     state.addons.flowerColor2,
+    state.addons.extras,
     state.addons.bow,
     state.addons.bowColor,
     state.addons.alphabet,
@@ -1247,10 +1303,24 @@ export default function BurnAwayBoard() {
     effectiveRimColor,
     effectiveBottomColor,
     effectiveSwagColor,
+    effectiveSwagLowerColor,
   ]);
 
   const flavourDisplayName =
     getText(lang, `flavourNames.${activeFlavour.id}`) || activeFlavour.name;
+
+  const openShare = () => {
+    setShareModalOpen(true);
+    backupDesign('share', renderState, lang, {
+      total: pricing.total,
+      shapeSize: `${shapeTitle} ${state.size}`,
+      flavour: flavourDisplayName,
+      pipingStyle: styleLabel,
+      topDesign: topLayerSummary,
+      addons: pricing.addonLabels,
+      extras: state.addons.extras || [],
+    });
+  };
 
   return (
     <div className="min-h-screen xl:h-dvh xl:overflow-hidden flex flex-col bg-porcelain text-espresso antialiased">
@@ -1318,7 +1388,7 @@ export default function BurnAwayBoard() {
             sideSvgInner={sideSvgInner}
             onPaintZone={paintZone}
             onSelectSwatch={selectSwatch}
-            onOpenShare={() => setShareModalOpen(true)}
+            onOpenShare={openShare}
             canvasRef={canvasRef}
             strokesRef={strokesRef}
             resetSignal={resetSignal}
@@ -1355,16 +1425,10 @@ export default function BurnAwayBoard() {
       </main>
 
       <footer className="sticky bottom-0 xl:static shrink-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand shadow-[0_-6px_24px_rgba(43,38,35,0.08)]">
-        <div className="w-full px-3 sm:px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3">
+        <StepsProgressBar activeStep={activeStep} onStepChange={setActiveStep} />
+        <div className="w-full px-3 sm:px-5 py-1.5 sm:py-2.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <div className="shrink-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-taupe">
-                {getText(lang, 'estimatedTotalFooter')}
-              </p>
-              <p className="font-mono text-xl sm:text-2xl font-bold text-espresso leading-none mt-0.5">
-                HK${pricing.total.toLocaleString()}
-              </p>
-            </div>
+            <FooterPrice pricing={pricing} lang={lang} />
             <div className="hidden md:block h-8 w-px bg-sand shrink-0" />
             <div className="hidden md:block text-xs text-taupe leading-snug min-w-0 flex-1">
               <p className="font-semibold text-espresso truncate">
@@ -1388,10 +1452,10 @@ export default function BurnAwayBoard() {
           <div className="flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
-              onClick={() => setShareModalOpen(true)}
+              onClick={openShare}
               title={getText(lang, 'shareDesignTitle')}
               aria-label={getText(lang, 'shareDesignTitle')}
-              className="touch-manipulation min-h-[42px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              className="touch-manipulation min-h-[36px] sm:min-h-[42px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
             >
               <Share2 className="w-4 h-4 text-terracotta shrink-0" />
               <span>{getText(lang, 'shareBtn')}</span>
@@ -1401,7 +1465,7 @@ export default function BurnAwayBoard() {
               type="button"
               disabled={isAddingToCart}
               onClick={handleAddToWixCart}
-              className={`touch-manipulation min-h-[42px] inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 ${
+              className={`touch-manipulation min-h-[36px] sm:min-h-[42px] inline-flex items-center gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 ${
                 cartSuccess
                   ? 'bg-emerald-700 hover:bg-emerald-800'
                   : 'bg-espresso hover:bg-terracotta'

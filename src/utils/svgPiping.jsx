@@ -1144,6 +1144,7 @@ export function buildSideViewInnerSvg(state) {
   const zoneRim = sanitizeHexColor(z.rim, zoneCrown);
   const zoneBottom = sanitizeHexColor(z.bottom, zoneCrown);
   const zoneSwags = sanitizeHexColor(z.swags, safeWhite);
+  const zoneSwagsLower = sanitizeHexColor(z.swagsLower, zoneSwags);
 
   const baseColor = sanitizeHexColor(
     isStyleASingle
@@ -1318,11 +1319,11 @@ export function buildSideViewInnerSvg(state) {
       ];
       content += isHeartSingle
         ? `<g>${renderSwagBorder(tier1, 30, -1, false, safeWhite)}</g>`
-        : `<g class="paint-zone" data-zone="middle">${renderSwagBorder(tier1, 30, -1, false, middleColor)}</g>`;
+        : `<g class="paint-zone" data-zone="swags">${renderSwagBorder(tier1, 30, -1, false, swagColor)}</g>`;
 
       content += isHeartSingle
         ? `<g class="paint-zone" data-zone="crown">${renderSwagBorder(tier2, 30, -1, false, heartLowerSwagColor)}</g>`
-        : `<g class="paint-zone" data-zone="base">${renderSwagBorder(tier2, 30, -1, false, baseColor)}</g>`;
+        : `<g class="paint-zone" data-zone="swagsLower">${renderSwagBorder(tier2, 30, -1, false, zoneSwagsLower)}</g>`;
     }
   }
 
