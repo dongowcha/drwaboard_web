@@ -19,10 +19,10 @@ export default function ExtrasPicker({ extras = [], setState, lang = 'en' }) {
     <div className={`p-2.5 rounded-xl border space-y-1.5 ${missing ? 'border-amber-300 bg-amber-50/60' : 'border-sand bg-cream/40'}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-espresso">{getText(lang, 'extrasTitle')}</span>
-        <span className="text-[10px] font-semibold text-terracotta">{getText(lang, 'extrasRequired')}</span>
+        <span className="text-[9px] font-semibold text-terracotta">{getText(lang, 'extrasRequired')}</span>
       </div>
       {missing && (
-        <p className="flex items-center gap-1 text-[10px] text-amber-900">
+        <p className="flex items-center gap-1 text-[9px] text-amber-900">
           <AlertCircle className="w-3 h-3 shrink-0" />
           {getText(lang, 'extrasHint')}
         </p>
@@ -45,7 +45,7 @@ export default function ExtrasPicker({ extras = [], setState, lang = 'en' }) {
               />
               <span className="flex-1 text-xs font-semibold text-espresso">{getText(lang, `extraOptions.${opt.id}`)}</span>
               {opt.id !== 'none' && (
-                <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">HK${opt.price}</span>
+                <span className="font-mono text-[9px] font-bold text-terracotta shrink-0">HK${opt.price}</span>
               )}
             </label>
           );

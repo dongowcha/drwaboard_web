@@ -197,17 +197,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 1}
           onClick={() => toggleStep(1)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
+          className={`w-full min-h-[32px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 1 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
+            <h2 className="font-serif text-sm xl:text-[11px] font-bold text-espresso leading-snug">
               {getText(lang, 'step1Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="font-mono text-[10.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
+            <span className="font-mono text-[8.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
               {step1SummaryBadge}
             </span>
             <ChevronDown
@@ -219,7 +219,7 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 1 && (
-          <div className="p-3.5 space-y-3">
+          <div className="p-2.5 sm:p-3.5 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -263,11 +263,11 @@ export default function StepsAccordion({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-serif text-sm font-bold text-espresso">{s.label}</span>
-                      <span className="font-mono text-[11px] font-bold text-terracotta">
+                      <span className="font-mono text-[9.5px] font-bold text-terracotta">
                         HK${s.price.toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-[10px] text-taupe mt-0.5 capitalize">
+                    <p className="text-[8px] text-taupe mt-0.5 capitalize">
                       {getText(lang, 'servesLabel', s.serves)}
                     </p>
                   </button>
@@ -284,17 +284,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 2}
           onClick={() => toggleStep(2)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
+          className={`w-full min-h-[32px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 2 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
+            <h2 className="font-serif text-sm xl:text-[11px] font-bold text-espresso leading-snug">
               {getText(lang, 'step2Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
+            <span className="text-[8.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
               {step2SummaryBadge}
             </span>
             <ChevronDown
@@ -306,7 +306,7 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 2 && (
-          <div className="p-3.5 space-y-2">
+          <div className="p-2.5 sm:p-3.5 space-y-2">
             {FLAVOURS.map((f, idx) => {
               const active = f.id === state.flavour;
               const fName = getText(lang, `flavourNames.${f.id}`) || f.name;
@@ -316,7 +316,7 @@ export default function StepsAccordion({
                   key={f.id}
                   type="button"
                   onClick={() => setState((prev) => ({ ...prev, flavour: f.id }))}
-                  className={`w-full text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                  className={`w-full text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                     active
                       ? 'border-2 border-terracotta bg-terracotta-soft/55'
                       : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -326,7 +326,7 @@ export default function StepsAccordion({
                     <span className="text-xs font-bold text-espresso">
                       {idx + 1}. {fName}
                       {f.surcharge ? (
-                        <span className="ml-1.5 font-mono text-[10px] text-terracotta">+HK${f.surcharge}</span>
+                        <span className="ml-1.5 font-mono text-[8px] text-terracotta">+HK${f.surcharge}</span>
                       ) : null}
                     </span>
                     <span
@@ -337,7 +337,7 @@ export default function StepsAccordion({
                       {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                     </span>
                   </div>
-                  <p className="text-[11px] text-taupe mt-0.5 leading-snug">{fDesc}</p>
+                  <p className="text-[9.5px] text-taupe mt-0.5 leading-snug">{fDesc}</p>
                 </button>
               );
             })}
@@ -351,17 +351,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 3}
           onClick={() => toggleStep(3)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
+          className={`w-full min-h-[32px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 3 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
+            <h2 className="font-serif text-sm xl:text-[11px] font-bold text-espresso leading-snug">
               {getText(lang, 'step3Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
+            <span className="text-[8.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[116px]">
               {step3SummaryBadge}
             </span>
             <ChevronDown
@@ -373,16 +373,16 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 3 && (
-          <div className="p-3.5 space-y-3">
+          <div className="p-2.5 sm:p-3.5 space-y-2">
             {isHeartShape ? (
-              <div className="space-y-2.5">
-                <div className="p-2.5 rounded-xl bg-[#F9E6EB]/65 border border-[#C97B8B]/40 flex items-start gap-2">
+              <div className="space-y-2">
+                <div className="p-2 rounded-xl bg-[#F9E6EB]/65 border border-[#C97B8B]/40 flex items-start gap-2">
                   <span className="text-rose-500 text-base leading-none mt-0.5">♥</span>
                   <div>
                     <p className="text-xs font-bold text-espresso">
                       {getText(lang, 'heartSwagsNoticeTitle')}
                     </p>
-                    <p className="text-[11px] text-taupe mt-0.5">
+                    <p className="text-[9.5px] text-taupe mt-0.5">
                       {getText(lang, 'heartSwagsNoticeDesc')}
                     </p>
                   </div>
@@ -390,11 +390,11 @@ export default function StepsAccordion({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                    <span className="text-[8px] font-bold uppercase tracking-wider text-taupe">
                       {getText(lang, 'heartColorOptionLabel')}
                     </span>
                     {isHeartMulti && (
-                      <span className="font-mono text-[10px] font-bold text-terracotta">
+                      <span className="font-mono text-[8px] font-bold text-terracotta">
                         {getText(lang, 'styleAMultiCountCost', tintedColors.length, extraColorCost)}
                       </span>
                     )}
@@ -404,7 +404,7 @@ export default function StepsAccordion({
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('single')}
-                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                      className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         isHeartSingle
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -414,11 +414,11 @@ export default function StepsAccordion({
                         <span className="text-xs font-bold text-espresso">
                           {getText(lang, 'styleASingleBtn')}
                         </span>
-                        <span className="font-mono text-[10px] font-bold text-taupe">
+                        <span className="font-mono text-[8px] font-bold text-taupe">
                           {getText(lang, 'includedTag')}
                         </span>
                       </div>
-                      <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                      <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                         {getText(lang, 'heartSingleDesc')}
                       </p>
                     </button>
@@ -426,7 +426,7 @@ export default function StepsAccordion({
                     <button
                       type="button"
                       onClick={() => onHeartColorOption?.('multi')}
-                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                      className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         isHeartMulti
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -436,18 +436,18 @@ export default function StepsAccordion({
                         <span className="text-xs font-bold text-espresso">
                           {getText(lang, 'styleAMultiBtn')}
                         </span>
-                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                        <span className="font-mono text-[8px] font-bold text-terracotta">
                           {getText(lang, 'perExtraColorTag', STYLE_A_EXTRA_COLOR_PRICE)}
                         </span>
                       </div>
-                      <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                      <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                         {getText(lang, 'heartMultiDesc')}
                       </p>
                     </button>
                   </div>
 
                   {isHeartMulti && (
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[8px]">
                       <div className="flex items-center gap-1 flex-wrap">
                         {tintedColors.length === 0 ? (
                           <span className="font-mono text-taupe">
@@ -457,7 +457,7 @@ export default function StepsAccordion({
                           tintedColors.map((hex) => (
                             <span
                               key={hex}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[9px] font-medium text-espresso"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[8px] font-medium text-espresso"
                             >
                               <span
                                 className="w-2 h-2 rounded-full border border-espresso/20"
@@ -478,7 +478,7 @@ export default function StepsAccordion({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     {
@@ -496,14 +496,14 @@ export default function StepsAccordion({
                       key={st.id}
                       type="button"
                       onClick={() => onPipingPreset(st.id)}
-                      className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                      className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                         state.pipingStyle === st.id
                           ? 'border-2 border-terracotta bg-terracotta-soft/55'
                           : 'border border-sand bg-porcelain hover:border-terracotta/50'
                       }`}
                     >
                       <p className="text-xs font-bold text-espresso">{st.title}</p>
-                      <p className="text-[10px] text-taupe mt-0.5 leading-snug">{st.desc}</p>
+                      <p className="text-[8px] text-taupe mt-0.5 leading-snug">{st.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -511,11 +511,11 @@ export default function StepsAccordion({
                 {isRoundA && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                      <span className="text-[8px] font-bold uppercase tracking-wider text-taupe">
                         {getText(lang, 'styleAOptionLabel')}
                       </span>
                       {isStyleAMulti && (
-                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                        <span className="font-mono text-[8px] font-bold text-terracotta">
                           {getText(lang, 'styleAMultiCountCost', tintedColors.length, extraColorCost)}
                         </span>
                       )}
@@ -525,7 +525,7 @@ export default function StepsAccordion({
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('single')}
-                        className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                        className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                           isStyleASingle
                             ? 'border-2 border-terracotta bg-terracotta-soft/55'
                             : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -535,11 +535,11 @@ export default function StepsAccordion({
                           <span className="text-xs font-bold text-espresso">
                             {getText(lang, 'styleASingleBtn')}
                           </span>
-                          <span className="font-mono text-[10px] font-bold text-taupe">
+                          <span className="font-mono text-[8px] font-bold text-taupe">
                             {getText(lang, 'includedTag')}
                           </span>
                         </div>
-                        <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                        <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                           {getText(lang, 'styleASingleDesc')}
                         </p>
                       </button>
@@ -547,7 +547,7 @@ export default function StepsAccordion({
                       <button
                         type="button"
                         onClick={() => onStyleAColorOption('multi')}
-                        className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                        className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                           isStyleAMulti
                             ? 'border-2 border-terracotta bg-terracotta-soft/55'
                             : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -557,18 +557,18 @@ export default function StepsAccordion({
                           <span className="text-xs font-bold text-espresso">
                             {getText(lang, 'styleAMultiBtn')}
                           </span>
-                          <span className="font-mono text-[10px] font-bold text-terracotta">
+                          <span className="font-mono text-[8px] font-bold text-terracotta">
                             {getText(lang, 'perExtraColorTag', STYLE_A_EXTRA_COLOR_PRICE)}
                           </span>
                         </div>
-                        <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                        <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                           {getText(lang, 'styleAMultiDesc')}
                         </p>
                       </button>
                     </div>
 
                     {isStyleAMulti && (
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[10px]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[8px]">
                         <div className="flex items-center gap-1 flex-wrap">
                           {tintedColors.length === 0 ? (
                             <span className="font-mono text-taupe">
@@ -578,7 +578,7 @@ export default function StepsAccordion({
                             tintedColors.map((hex) => (
                               <span
                                 key={hex}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[9px] font-medium text-espresso"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-porcelain border border-sand text-[8px] font-medium text-espresso"
                               >
                                 <span
                                   className="w-2 h-2 rounded-full border border-espresso/20"
@@ -625,17 +625,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 4}
           onClick={() => toggleStep(4)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
+          className={`w-full min-h-[32px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 4 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
+            <h2 className="font-serif text-sm xl:text-[11px] font-bold text-espresso leading-snug">
               {getText(lang, 'step4Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[108px]">
+            <span className="text-[8.5px] font-semibold text-taupe px-2 py-0.5 rounded-full bg-porcelain border border-sand/80 truncate max-w-[108px]">
               {step4SummaryBadge}
             </span>
             <ChevronDown
@@ -647,7 +647,7 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 4 && (
-          <div className="p-3.5 space-y-2.5">
+          <div className="p-2.5 sm:p-3.5 space-y-2">
             <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-sand bg-porcelain hover:border-terracotta/50 cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta">
               <span className="text-xs font-semibold text-espresso">
                 {getText(lang, 'noBurnawayLayerLabel')}
@@ -665,7 +665,7 @@ export default function StepsAccordion({
                 type="button"
                 disabled={noBurnawayLayer}
                 onClick={() => handleSelectStep4Layer('top')}
-                className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   noBurnawayLayer
                     ? 'border border-sand bg-porcelain/60 opacity-45 cursor-not-allowed'
                     : activeLayerTab === 'top'
@@ -676,7 +676,7 @@ export default function StepsAccordion({
                 <p className="text-xs font-bold text-espresso">
                   {getText(lang, 'topLayerCardTitle')}
                 </p>
-                <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                   {getText(lang, 'topLayerCardDesc')}
                 </p>
               </button>
@@ -684,7 +684,7 @@ export default function StepsAccordion({
               <button
                 type="button"
                 onClick={() => handleSelectStep4Layer('reveal')}
-                className={`text-left p-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
+                className={`text-left p-2 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1 ${
                   activeLayerTab === 'reveal'
                     ? 'border-2 border-terracotta bg-terracotta-soft/55'
                     : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -693,7 +693,7 @@ export default function StepsAccordion({
                 <p className="text-xs font-bold text-espresso">
                   {getText(lang, 'revealLayerCardTitle')}
                 </p>
-                <p className="text-[10px] text-taupe mt-0.5 leading-snug">
+                <p className="text-[8px] text-taupe mt-0.5 leading-snug">
                   {getText(lang, 'revealLayerCardDesc')}
                 </p>
               </button>
@@ -708,17 +708,17 @@ export default function StepsAccordion({
           type="button"
           aria-expanded={activeStep === 5}
           onClick={() => toggleStep(5)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
+          className={`w-full min-h-[32px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta ${
             activeStep === 5 ? 'bg-cream/65 border-b border-sand' : 'hover:bg-cream/40'
           }`}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-sm xl:text-[14.5px] font-bold text-espresso leading-snug">
+            <h2 className="font-serif text-sm xl:text-[11px] font-bold text-espresso leading-snug">
               {getText(lang, 'step5Title')}
             </h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="font-mono text-[10.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
+            <span className="font-mono text-[8.5px] font-semibold text-terracotta px-2 py-0.5 rounded-full bg-terracotta-soft/40 border border-terracotta/20 whitespace-nowrap">
               {step5SummaryBadge}
             </span>
             <ChevronDown
@@ -730,12 +730,12 @@ export default function StepsAccordion({
         </button>
 
         {activeStep === 5 && (
-          <div className="p-3.5 space-y-2">
+          <div className="p-2.5 sm:p-3.5 space-y-2">
             <ExtrasPicker extras={state.addons?.extras || []} setState={setState} lang={lang} />
             {addonCards.map((item) => (
               <div key={item.key} className="space-y-1.5">
               <label
-                className={`flex items-start gap-2.5 w-full text-left p-2.5 rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta ${
+                className={`flex items-start gap-2 w-full text-left p-2 rounded-xl cursor-pointer transition focus-within:ring-2 focus-within:ring-terracotta ${
                   item.enabled
                     ? 'border-2 border-terracotta bg-terracotta-soft/55'
                     : 'border border-sand bg-porcelain hover:border-terracotta/50'
@@ -750,15 +750,15 @@ export default function StepsAccordion({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-espresso">{item.title}</span>
-                    <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+                    <span className="font-mono text-[8px] font-bold text-terracotta shrink-0">
                       {item.priceText}
                     </span>
                   </div>
-                  <p className="text-[10px] text-taupe mt-0.5 leading-snug">{item.desc}</p>
+                  <p className="text-[8px] text-taupe mt-0.5 leading-snug">{item.desc}</p>
                 </div>
               </label>
               {item.enabled && (
-                <div className="sm:hidden p-2.5 rounded-xl bg-porcelain border border-sand">
+                <div className="sm:hidden p-2 rounded-xl bg-porcelain border border-sand">
                   <AddonOptionDetails
                     addonKey={item.key}
                     addons={state.addons}

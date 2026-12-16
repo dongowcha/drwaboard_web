@@ -124,17 +124,17 @@ export default function SwatchSidebar({
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+          <span className="text-[8px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep1Header')}
           </span>
-          <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+          <span className="font-mono text-[8px] font-bold text-terracotta shrink-0">
             HK${currentSize.price.toLocaleString()}
           </span>
         </div>
 
-        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
-          <div className="p-2.5 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+        <div className="p-2 space-y-2 overflow-y-auto flex-1">
+          <div className="p-2 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1">
+            <span className="block text-[7px] font-bold uppercase tracking-wider text-taupe">
               {getText(lang, 'sidebarSelectedCakeBase')}
             </span>
             <div className="flex items-baseline justify-between gap-2">
@@ -145,13 +145,13 @@ export default function SwatchSidebar({
                 HK${currentSize.price.toLocaleString()}
               </span>
             </div>
-            <p className="text-[11px] text-taupe capitalize">
+            <p className="text-[9px] text-taupe capitalize">
               {getText(lang, 'servesLabel', currentSize.serves)}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
+            <span className="block text-[8px] font-bold uppercase tracking-wider text-taupe">
               {getText(lang, 'sidebarSizeGuide', { shapeTitle: resolvedShapeTitle })}
             </span>
             <div className="space-y-1">
@@ -179,11 +179,11 @@ export default function SwatchSidebar({
                         {isSelected && <Check className="w-2.5 h-2.5" />}
                       </span>
                       <span className="text-xs font-bold text-espresso">{s.label}</span>
-                      <span className="text-[10px] text-taupe truncate">
+                      <span className="text-[8px] text-taupe truncate">
                         ({getText(lang, 'servesLabel', s.serves)})
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] font-bold text-espresso shrink-0">
+                    <span className="font-mono text-[8px] font-bold text-espresso shrink-0">
                       HK${s.price.toLocaleString()}
                     </span>
                   </button>
@@ -192,14 +192,14 @@ export default function SwatchSidebar({
             </div>
           </div>
 
-          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[10px] text-taupe leading-snug">
+          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[8px] text-taupe leading-snug">
             {getText(lang, 'matchesNote')}
           </div>
 
           <button
             type="button"
             onClick={() => onStepChange?.(2)}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[11px] font-semibold transition"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[9px] font-semibold transition"
           >
             <span>{getText(lang, 'sidebarNextFlavour')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -224,42 +224,42 @@ export default function SwatchSidebar({
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+          <span className="text-[8px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep2Header')}
           </span>
-          <span className="text-[10px] font-semibold text-terracotta shrink-0">
+          <span className="text-[8px] font-semibold text-terracotta shrink-0">
             {getText(lang, 'sidebarIncluded')}
           </span>
         </div>
 
-        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
-          <div className="p-2.5 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1.5">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+        <div className="p-2 space-y-2 overflow-y-auto flex-1">
+          <div className="p-2 rounded-xl bg-terracotta-soft/35 border border-terracotta/40 space-y-1.5">
+            <span className="block text-[7px] font-bold uppercase tracking-wider text-taupe">
               {getText(lang, 'sidebarSelectedFlavour')}
             </span>
             <p className="font-serif text-base font-bold text-espresso leading-tight">
               {flavourName}
             </p>
-            <p className="text-[11px] text-espresso/85 leading-relaxed">{flavourDesc}</p>
+            <p className="text-[9px] text-espresso/85 leading-relaxed">{flavourDesc}</p>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1.5">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-taupe">
+          <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-1.5">
+            <span className="block text-[7px] font-bold uppercase tracking-wider text-taupe">
               {getText(lang, 'sidebarCurrentBaseSummary')}
             </span>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[9px]">
               <span className="text-taupe">{getText(lang, 'sidebarShapeAndSize')}</span>
               <span className="font-semibold text-espresso">
                 {resolvedShapeTitle} {currentSize?.label}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[9px]">
               <span className="text-taupe">{getText(lang, 'sidebarServings')}</span>
               <span className="font-semibold text-espresso">
                 {currentSize ? getText(lang, 'servesLabel', currentSize.serves) : '—'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[9px]">
               <span className="text-taupe">{getText(lang, 'sidebarBasePrice')}</span>
               <span className="font-mono font-bold text-terracotta">
                 HK${(pricing?.basePrice ?? currentSize?.price ?? 0).toLocaleString()}
@@ -267,14 +267,14 @@ export default function SwatchSidebar({
             </div>
           </div>
 
-          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[10px] text-taupe leading-snug">
+          <div className="px-2.5 py-2 rounded-xl bg-cream/70 border border-sand/70 text-[8px] text-taupe leading-snug">
             {getText(lang, 'sidebarFlavourNote')}
           </div>
 
           <button
             type="button"
             onClick={() => onStepChange?.(3)}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[11px] font-semibold transition"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-espresso hover:bg-terracotta text-porcelain text-[9px] font-semibold transition"
           >
             <span>{getText(lang, 'sidebarNextPiping')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -298,34 +298,34 @@ export default function SwatchSidebar({
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm hidden sm:flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+          <span className="text-[8px] font-bold uppercase tracking-wider text-taupe truncate">
             {getText(lang, 'sidebarStep5Header')}
           </span>
-          <span className="font-mono text-[10px] font-bold text-terracotta shrink-0">
+          <span className="font-mono text-[8px] font-bold text-terracotta shrink-0">
             {getText(lang, 'sidebarSelectedCount', checkedCount)}
           </span>
         </div>
 
-        <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+        <div className="p-2 space-y-2 overflow-y-auto flex-1">
           {checkedCount === 0 ? (
             <div className="p-4 rounded-xl bg-porcelain/80 border border-dashed border-sand text-center space-y-1.5">
               <Sparkles className="w-5 h-5 text-terracotta/70 mx-auto" />
               <p className="text-xs font-bold text-espresso">
                 {getText(lang, 'sidebarNoAddonsTitle')}
               </p>
-              <p className="text-[10px] text-taupe leading-relaxed">
+              <p className="text-[8px] text-taupe leading-relaxed">
                 {getText(lang, 'sidebarNoAddonsDesc')}
               </p>
             </div>
           ) : (
             <>
               {addons.flower && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-espresso">
+                    <span className="text-[9px] font-bold text-espresso">
                       {getText(lang, 'flowerAddonTitle')}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-terracotta">
+                    <span className="font-mono text-[8px] font-bold text-terracotta">
                       {addons.flowerColorMode === 'double'
                         ? `+HK$${FLOWER_DOUBLE_PRICE}`
                         : `+HK$${FLOWER_SINGLE_PRICE}`}
@@ -336,24 +336,24 @@ export default function SwatchSidebar({
               )}
 
               {addons.bow && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-espresso">
+                    <span className="text-[9px] font-bold text-espresso">
                       {getText(lang, 'bowAddonTitle')}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$40</span>
+                    <span className="font-mono text-[8px] font-bold text-terracotta">+HK$40</span>
                   </div>
                   <AddonOptionDetails addonKey="bow" addons={addons} setState={setState} lang={lang} />
                 </div>
               )}
 
               {addons.alphabet && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-espresso">
+                    <label className="text-[9px] font-bold text-espresso">
                       {getText(lang, 'alphabetAddonTitle')}
                     </label>
-                    <span className="font-mono text-[10px] font-bold text-terracotta">
+                    <span className="font-mono text-[8px] font-bold text-terracotta">
                       {getText(lang, 'alphabetLettersCountCost', {
                         count: letterCount,
                         cost: letterCost,
@@ -365,28 +365,28 @@ export default function SwatchSidebar({
               )}
 
               {addons.caramel && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-espresso">
+                    <span className="text-[9px] font-bold text-espresso">
                       {getText(lang, 'caramelAddonTitle')}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$20</span>
+                    <span className="font-mono text-[8px] font-bold text-terracotta">+HK$20</span>
                   </div>
-                  <p className="text-[10px] text-taupe leading-snug">
+                  <p className="text-[8px] text-taupe leading-snug">
                     {getText(lang, 'caramelIncludedNote')}
                   </p>
                 </div>
               )}
 
               {addons.ganache && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-1">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-espresso">
+                    <span className="text-[9px] font-bold text-espresso">
                       {getText(lang, 'ganacheAddonTitle')}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-terracotta">+HK$20</span>
+                    <span className="font-mono text-[8px] font-bold text-terracotta">+HK$20</span>
                   </div>
-                  <p className="text-[10px] text-taupe leading-snug">
+                  <p className="text-[8px] text-taupe leading-snug">
                     {getText(lang, 'ganacheIncludedNote')}
                   </p>
                 </div>
@@ -402,17 +402,17 @@ export default function SwatchSidebar({
     return (
       <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
         <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+          <span className="text-[8px] font-bold uppercase tracking-wider text-taupe truncate">
             {selectedLayerTab === 'top'
               ? getText(lang, 'topWaferLayerLabel')
               : getText(lang, 'revealLayerLabel')}
           </span>
         </div>
 
-        <div className="p-2.5 space-y-3 overflow-y-auto">
+        <div className="p-2 space-y-2.5 overflow-y-auto">
           {selectedLayerTab === 'top' && !noBurnawayLayer ? (
-            <div className="space-y-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-taupe">
+            <div className="space-y-2">
+              <span className="block text-[8px] font-bold uppercase tracking-wider text-taupe">
                 {getText(lang, 'topWaferLayerLabel')}
               </span>
 
@@ -426,7 +426,7 @@ export default function SwatchSidebar({
                     key={tab.id}
                     type="button"
                     onClick={() => setState?.((prev) => ({ ...prev, topMode: tab.id }))}
-                    className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold transition ${
+                    className={`py-1.5 px-1.5 rounded-lg text-[9px] font-bold transition ${
                       state.topMode === tab.id
                         ? 'bg-espresso text-white shadow-sm'
                         : 'text-taupe hover:text-espresso'
@@ -438,9 +438,9 @@ export default function SwatchSidebar({
               </div>
 
               {state.topMode === 'calendar' && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2.5">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                    <label className="block text-[8px] font-bold text-espresso mb-1">
                       {getText(lang, 'quickDatePicker')}
                     </label>
                     <input
@@ -459,13 +459,13 @@ export default function SwatchSidebar({
 
                   <div className="grid grid-cols-12 gap-1.5">
                     <div className="col-span-5">
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'monthLabel')}
                       </label>
                       <select
                         value={state.calendar.month}
                         onChange={(e) => onUpdateCalendar?.({ month: Number(e.target.value) })}
-                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {monthNames.map((m, idx) => (
                           <option key={`${idx}-${m}`} value={idx}>
@@ -475,13 +475,13 @@ export default function SwatchSidebar({
                       </select>
                     </div>
                     <div className="col-span-4">
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'yearLabel')}
                       </label>
                       <select
                         value={state.calendar.year}
                         onChange={(e) => onUpdateCalendar?.({ year: Number(e.target.value) })}
-                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                           <option key={y} value={y}>
@@ -491,13 +491,13 @@ export default function SwatchSidebar({
                       </select>
                     </div>
                     <div className="col-span-3">
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'dayLabel')}
                       </label>
                       <select
                         value={state.calendar.day}
                         onChange={(e) => onUpdateCalendar?.({ day: Number(e.target.value) })}
-                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-mono font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {Array.from({ length: daysInSelectedMonth }, (_, i) => i + 1).map((d) => (
                           <option key={d} value={d}>
@@ -510,7 +510,7 @@ export default function SwatchSidebar({
 
                   <div className="pt-2 border-t border-sand/70 space-y-2">
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
-                      <span className="text-[11px] font-semibold text-espresso inline-flex items-center gap-1">
+                      <span className="text-[9px] font-semibold text-espresso inline-flex items-center gap-1">
                         <span className="text-rose-500">♡</span> {getText(lang, 'heartOnDateLabel')}
                       </span>
                       <input
@@ -525,7 +525,7 @@ export default function SwatchSidebar({
                         state.calendar.heartEnabled ? '' : 'opacity-40 pointer-events-none'
                       }`}
                     >
-                      <span className="block text-[10px] text-taupe font-medium">
+                      <span className="block text-[8px] text-taupe font-medium">
                         {getText(lang, 'heartColorLabel')}
                       </span>
                       <MiniColorControl
@@ -539,13 +539,13 @@ export default function SwatchSidebar({
 
                   <div className="pt-2 border-t border-sand/70 space-y-2">
                     <div>
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'calendarFontLabel')}
                       </label>
                       <select
                         value={state.calendar.font}
                         onChange={(e) => onUpdateCalendar?.({ font: e.target.value })}
-                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
@@ -555,7 +555,7 @@ export default function SwatchSidebar({
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <span className="block text-[10px] text-taupe font-medium">
+                      <span className="block text-[8px] text-taupe font-medium">
                         {getText(lang, 'calendarTextColorLabel')}
                       </span>
                       <MiniColorControl
@@ -570,9 +570,9 @@ export default function SwatchSidebar({
               )}
 
               {state.topMode === 'message' && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2.5">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                    <label className="block text-[8px] font-bold text-espresso mb-1">
                       {getText(lang, 'topMessageLabel')}
                     </label>
                     <textarea
@@ -590,7 +590,7 @@ export default function SwatchSidebar({
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     <div>
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'messageFontLabel')}
                       </label>
                       <select
@@ -601,7 +601,7 @@ export default function SwatchSidebar({
                             topMsg: { ...prev.topMsg, font: e.target.value },
                           }))
                         }
-                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
@@ -612,10 +612,10 @@ export default function SwatchSidebar({
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
+                        <label className="text-[7px] font-bold uppercase tracking-wider text-taupe">
                           {getText(lang, 'sizeLabel')}
                         </label>
-                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                        <span className="font-mono text-[8px] font-bold text-terracotta">
                           {state.topMsg.size}px
                         </span>
                       </div>
@@ -635,7 +635,7 @@ export default function SwatchSidebar({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <span className="block text-[10px] text-taupe font-medium">
+                    <span className="block text-[8px] text-taupe font-medium">
                       {getText(lang, 'textColorLabel')}
                     </span>
                     <MiniColorControl
@@ -654,12 +654,12 @@ export default function SwatchSidebar({
               )}
 
               {state.topMode === 'photo' && (
-                <div className="p-2.5 rounded-xl bg-porcelain border border-sand space-y-2">
-                  <p className="text-[10px] text-taupe leading-snug">
+                <div className="p-2 rounded-xl bg-porcelain border border-sand space-y-2">
+                  <p className="text-[8px] text-taupe leading-snug">
                     {getText(lang, 'topPhotoHint')}
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
+                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[9px] font-semibold text-espresso cursor-pointer transition truncate">
                       <span>{toSafeText(state.topImageName) || getText(lang, 'chooseTopPhotoBtn')}</span>
                       <input
                         type="file"
@@ -678,7 +678,7 @@ export default function SwatchSidebar({
                         onClick={() =>
                           setState?.((prev) => ({ ...prev, topImage: null, topImageName: '' }))
                         }
-                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
+                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[9px] font-semibold text-taupe hover:text-red-600 transition"
                       >
                         {getText(lang, 'removeBtn')}
                       </button>
@@ -688,12 +688,12 @@ export default function SwatchSidebar({
               )}
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+                <span className="text-[8px] font-bold uppercase tracking-wider text-taupe">
                   {getText(lang, 'revealLayerLabel')}
                 </span>
-                <span className="text-[10px] text-terracotta font-semibold">
+                <span className="text-[8px] text-terracotta font-semibold">
                   {getText(lang, 'revealShownBadge')}
                 </span>
               </div>
@@ -707,7 +707,7 @@ export default function SwatchSidebar({
                     key={tab.id}
                     type="button"
                     onClick={() => setState?.((prev) => ({ ...prev, revealMode: tab.id }))}
-                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
+                    className={`py-1.5 px-2 rounded-lg text-[9px] font-bold transition ${
                       state.revealMode === tab.id
                         ? 'bg-espresso text-white shadow-sm'
                         : 'text-taupe hover:text-espresso'
@@ -719,9 +719,9 @@ export default function SwatchSidebar({
               </div>
 
               {state.revealMode === 'message' ? (
-                <div className="p-2.5 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2.5">
+                <div className="p-2 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-espresso mb-1">
+                    <label className="block text-[8px] font-bold text-espresso mb-1">
                       {getText(lang, 'revealMessageLabel')}
                     </label>
                     <textarea
@@ -739,7 +739,7 @@ export default function SwatchSidebar({
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     <div>
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-taupe mb-1">
+                      <label className="block text-[7px] font-bold uppercase tracking-wider text-taupe mb-1">
                         {getText(lang, 'revealFontLabel')}
                       </label>
                       <select
@@ -750,7 +750,7 @@ export default function SwatchSidebar({
                             revealMsg: { ...prev.revealMsg, font: e.target.value },
                           }))
                         }
-                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[11px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
+                        className="w-full px-2 py-1.5 rounded-lg border border-sand bg-white text-[9px] font-semibold text-espresso focus:outline-none focus:border-terracotta"
                       >
                         {CURATED_FONTS.map((f) => (
                           <option key={f.name} value={f.name}>
@@ -761,10 +761,10 @@ export default function SwatchSidebar({
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-taupe">
+                        <label className="text-[7px] font-bold uppercase tracking-wider text-taupe">
                           {getText(lang, 'sizeLabel')}
                         </label>
-                        <span className="font-mono text-[10px] font-bold text-terracotta">
+                        <span className="font-mono text-[8px] font-bold text-terracotta">
                           {state.revealMsg.size}px
                         </span>
                       </div>
@@ -784,7 +784,7 @@ export default function SwatchSidebar({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <span className="block text-[10px] text-taupe font-medium">
+                    <span className="block text-[8px] text-taupe font-medium">
                       {getText(lang, 'revealTextColorLabel')}
                     </span>
                     <MiniColorControl
@@ -801,12 +801,12 @@ export default function SwatchSidebar({
                   </div>
                 </div>
               ) : (
-                <div className="p-2.5 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2">
-                  <p className="text-[10px] text-taupe leading-snug">
+                <div className="p-2 rounded-xl bg-[#F9E6EB]/45 border border-sand space-y-2">
+                  <p className="text-[8px] text-taupe leading-snug">
                     {getText(lang, 'revealPhotoHint')}
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[11px] font-semibold text-espresso cursor-pointer transition truncate">
+                    <label className="flex-1 text-center px-2.5 py-2 rounded-xl border-2 border-dashed border-sand bg-white hover:border-terracotta text-[9px] font-semibold text-espresso cursor-pointer transition truncate">
                       <span>
                         {toSafeText(state.revealImageName) || getText(lang, 'chooseRevealPhotoBtn')}
                       </span>
@@ -831,7 +831,7 @@ export default function SwatchSidebar({
                             revealImageName: '',
                           }))
                         }
-                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[11px] font-semibold text-taupe hover:text-red-600 transition"
+                        className="px-2.5 py-2 rounded-xl border border-sand bg-white text-[9px] font-semibold text-taupe hover:text-red-600 transition"
                       >
                         {getText(lang, 'removeBtn')}
                       </button>
@@ -849,23 +849,23 @@ export default function SwatchSidebar({
   return (
     <div className="order-3 bg-white rounded-2xl border border-sand shadow-sm flex flex-col overflow-hidden min-w-0 xl:h-full xl:min-h-0">
       <div className="px-2.5 py-1.5 bg-cream/60 border-b border-sand flex items-center justify-between gap-1 shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-taupe truncate">
+        <span className="text-[8px] font-bold uppercase tracking-wider text-taupe truncate">
           {getText(lang, 'swatchesTitle')}
         </span>
       </div>
 
-      <div className="p-2 space-y-3 overflow-y-auto">
+      <div className="p-2 space-y-2.5 overflow-y-auto">
         {state && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-1.5 flex-wrap">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-taupe">
+              <span className="text-[8px] font-bold uppercase tracking-wider text-taupe">
                 {getText(lang, 'zoneColoursLabel')}
               </span>
               <button
                 type="button"
                 disabled={!activeColor}
                 onClick={onApplySingleColorPreset}
-                className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 disabled:opacity-45 disabled:cursor-not-allowed text-[10px] font-semibold text-espresso transition"
+                className="px-2 py-1 rounded-lg border border-sand bg-porcelain hover:border-terracotta hover:bg-terracotta-soft/40 disabled:opacity-45 disabled:cursor-not-allowed text-[8px] font-semibold text-espresso transition"
               >
                 {isSingleColorMode || isRoundB
                   ? getText(lang, 'paintGroupedBtn', activeColorLabel)
@@ -881,19 +881,19 @@ export default function SwatchSidebar({
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="block text-[11px] font-bold text-espresso">
+                    <span className="block text-[9px] font-bold text-espresso">
                       {isHeartSingle
                         ? getText(lang, 'heartGroupedZonesTitle')
                         : getText(lang, 'groupedZonesTitle')}
                     </span>
-                    <span className="block text-[9px] text-taupe">
+                    <span className="block text-[7px] text-taupe">
                       {activeColor
                         ? getText(lang, 'clickToApplyColor', activeColorLabel)
                         : getText(lang, 'selectSwatchBelowFirst')}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
-                    <span className="text-[10px] font-mono text-espresso font-semibold">
+                    <span className="text-[8px] font-mono text-espresso font-semibold">
                       {crownColorLabel}
                     </span>
                     <span
@@ -905,7 +905,7 @@ export default function SwatchSidebar({
 
                 {isHeartSingle ? (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-taupe truncate">
+                    <span className="inline-flex items-center gap-1.5 text-[8px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
                       <span className="truncate">{getText(lang, 'heartLockedWhiteZones')}</span>
                     </span>
@@ -917,7 +917,7 @@ export default function SwatchSidebar({
                 ) : (
                   <div className="grid grid-cols-2 gap-1.5">
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                      <span className="inline-flex items-center gap-1 text-[8px] font-medium text-taupe truncate">
                         <Lock className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">{getText(lang, 'autoPaleLabel')}</span>
                       </span>
@@ -927,7 +927,7 @@ export default function SwatchSidebar({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                      <span className="inline-flex items-center gap-1 text-[8px] font-medium text-taupe truncate">
                         <Lock className="w-2.5 h-2.5 shrink-0" />
                         <span className="truncate">{getText(lang, 'midAndSwagsLabel')}</span>
                       </span>
@@ -947,17 +947,17 @@ export default function SwatchSidebar({
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border-2 border-terracotta/50 bg-terracotta-soft/35 hover:border-terracotta transition text-left"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="block text-[11px] font-bold text-espresso">
+                    <span className="block text-[9px] font-bold text-espresso">
                       {getText(lang, 'roundBGroupedZonesTitle')}
                     </span>
-                    <span className="block text-[9px] text-taupe">
+                    <span className="block text-[7px] text-taupe">
                       {activeColor
                         ? getText(lang, 'clickToApplyColor', activeColorLabel)
                         : getText(lang, 'selectSwatchBelowFirst')}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/80 border border-sand shrink-0">
-                    <span className="text-[10px] font-mono text-espresso font-semibold">
+                    <span className="text-[8px] font-mono text-espresso font-semibold">
                       {crownColorLabel}
                     </span>
                     <span
@@ -969,7 +969,7 @@ export default function SwatchSidebar({
 
                 <div className="grid grid-cols-2 gap-1.5">
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                    <span className="inline-flex items-center gap-1 text-[8px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
                       <span className="truncate">{getText(lang, 'roundBLockedBodySwag')}</span>
                     </span>
@@ -979,7 +979,7 @@ export default function SwatchSidebar({
                     />
                   </div>
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border border-sand/70 bg-cream/60 opacity-85">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-taupe truncate">
+                    <span className="inline-flex items-center gap-1 text-[8px] font-medium text-taupe truncate">
                       <Lock className="w-2.5 h-2.5 shrink-0" />
                       <span className="truncate">{getText(lang, 'roundBLockedMiddle')}</span>
                     </span>
@@ -1008,11 +1008,11 @@ export default function SwatchSidebar({
                       }
                       className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border border-sand bg-porcelain/70 hover:border-terracotta transition text-left"
                     >
-                      <span className="text-[11px] font-semibold text-espresso truncate">
+                      <span className="text-[9px] font-semibold text-espresso truncate">
                         {zLabel}
                       </span>
                       <span className="inline-flex items-center gap-1 shrink-0">
-                        <span className="text-[9px] font-mono text-taupe truncate max-w-[42px]">
+                        <span className="text-[7px] font-mono text-taupe truncate max-w-[42px]">
                           {swatchText}
                         </span>
                         <span
@@ -1027,14 +1027,14 @@ export default function SwatchSidebar({
             )}
 
             {isMultiColorPaidMode ? (
-              <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+              <p className="text-[8px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
                 {getText(lang, 'styleAMultiPricingNote', {
                   price: STYLE_A_EXTRA_COLOR_PRICE,
                   cost: extraColorCost,
                 })}
               </p>
             ) : !isSingleColorMode && !isRoundB && isMultiColor ? (
-              <p className="text-[10px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+              <p className="text-[8px] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
                 {getText(lang, 'multiColorInquireNote')}
               </p>
             ) : null}
@@ -1064,7 +1064,7 @@ export default function SwatchSidebar({
                     className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-espresso/15 shadow-sm transition group-hover:scale-105 shrink-0"
                     style={{ background: pHex }}
                   />
-                  <span className="text-[8px] font-medium text-taupe truncate w-full text-center leading-tight">
+                  <span className="text-[7px] font-medium text-taupe truncate w-full text-center leading-tight">
                     {getSimpleSwatchName(lang, pHex, p?.name)}
                   </span>
                 </button>

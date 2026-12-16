@@ -7,7 +7,7 @@ export default function PriceBreakdownPanel({ pricing, lang, className = '' }) {
         <span className="font-serif text-sm font-bold text-espresso">
           {getText(lang, 'itemizedEstimate')}
         </span>
-        <span className="text-[10px] font-mono uppercase tracking-wider text-taupe">HKD</span>
+        <span className="text-[9px] font-mono uppercase tracking-wider text-taupe">HKD</span>
       </div>
       <div className="space-y-1.5 text-xs text-espresso">
         {pricing.items.map((item, idx) => (
@@ -27,7 +27,7 @@ export default function PriceBreakdownPanel({ pricing, lang, className = '' }) {
           HK${pricing.total.toLocaleString()}
         </span>
       </div>
-      <p className="text-[11px] text-taupe bg-cream/70 rounded-lg px-2.5 py-1.5 border border-sand/60">
+      <p className="text-[9.5px] text-taupe bg-cream/70 rounded-lg px-2.5 py-1.5 border border-sand/60">
         {getText(lang, 'matchesNote')}
       </p>
     </div>

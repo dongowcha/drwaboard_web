@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 78%;
+  }
+}
+
+@layer utilities {
+  /* Fits the visible browser viewport on iOS Safari / Android Chrome without page scroll. */
+  .app-shell-height {
+    height: 100vh;
+    height: 100svh;
+  }
+}

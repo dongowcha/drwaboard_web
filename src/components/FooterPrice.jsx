@@ -33,7 +33,7 @@ export default function FooterPrice({ pricing, lang }) {
         onClick={() => setOpen((prev) => !prev)}
         className="text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
       >
-        <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-taupe">
+        <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-taupe">
           {getText(lang, 'estimatedTotalFooter')}
         </p>
         <p className="font-mono text-lg sm:text-2xl font-bold text-espresso leading-none mt-0.5 inline-flex items-center gap-1">

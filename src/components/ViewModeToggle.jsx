@@ -17,7 +17,7 @@ export default function ViewModeToggle({ viewMode, onChange, lang, className = '
           key={v.id}
           type="button"
           onClick={() => onChange(v.id)}
-          className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
+          className={`px-2 py-0.5 rounded-lg text-[9px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
             viewMode === v.id
               ? 'bg-espresso text-white shadow-sm'
               : 'text-taupe hover:text-espresso hover:bg-cream'

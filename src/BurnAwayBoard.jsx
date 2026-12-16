@@ -1352,7 +1352,7 @@ export default function BurnAwayBoard() {
   };
 
   return (
-    <div className="min-h-screen xl:h-dvh xl:overflow-hidden flex flex-col bg-porcelain text-espresso antialiased">
+    <div className="app-shell-height overflow-hidden flex flex-col bg-porcelain text-espresso antialiased">
       <style>{`
         .paint-zone { cursor: pointer; transition: filter 0.14s ease, opacity 0.14s ease; }
         .mode-fill .paint-zone:hover { filter: drop-shadow(0 0 3.5px rgba(200, 109, 81, 0.92)) brightness(1.03); }
@@ -1371,8 +1371,8 @@ export default function BurnAwayBoard() {
         storeUrl={WIX_STORE_URL}
       />
 
-      <main className="relative z-20 flex-1 min-h-0 w-full px-3 sm:px-5 py-2.5 flex flex-col">
-        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(300px,3.3fr)_minmax(0,6.1fr)_minmax(260px,2.6fr)] gap-3 items-stretch">
+      <main className="relative z-20 flex-1 min-h-0 overflow-y-auto xl:overflow-hidden w-full px-2 sm:px-3.5 py-1.5 flex flex-col">
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(300px,3.3fr)_minmax(0,6.1fr)_minmax(260px,2.6fr)] gap-2 items-stretch">
           <StepsAccordion
             state={renderState}
             setState={setState}
@@ -1453,9 +1453,9 @@ export default function BurnAwayBoard() {
         </div>
       </main>
 
-      <footer className="sticky bottom-0 xl:static shrink-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand shadow-[0_-6px_24px_rgba(43,38,35,0.08)]">
+      <footer className="shrink-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand shadow-[0_-6px_24px_rgba(43,38,35,0.08)]">
         <StepsProgressBar activeStep={activeStep} onStepChange={setActiveStep} />
-        <div className="w-full px-3 sm:px-5 py-1.5 sm:py-2.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="w-full px-2.5 sm:px-5 py-1 sm:py-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-1.5 sm:gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
             <FooterPrice pricing={pricing} lang={lang} />
             <div className="hidden md:block h-8 w-px bg-sand shrink-0" />
@@ -1484,7 +1484,7 @@ export default function BurnAwayBoard() {
               onClick={openShare}
               title={getText(lang, 'shareDesignTitle')}
               aria-label={getText(lang, 'shareDesignTitle')}
-              className="touch-manipulation min-h-[36px] sm:min-h-[42px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-xs sm:text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
+              className="touch-manipulation min-h-[30px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-lg sm:rounded-xl border border-sand bg-white hover:border-terracotta hover:bg-cream text-espresso text-[11px] sm:text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2"
             >
               <Share2 className="w-4 h-4 text-terracotta shrink-0" />
               <span>{getText(lang, 'shareBtn')}</span>
@@ -1494,7 +1494,7 @@ export default function BurnAwayBoard() {
               type="button"
               disabled={isAddingToCart}
               onClick={handleAddToWixCart}
-              className={`touch-manipulation min-h-[36px] sm:min-h-[42px] inline-flex items-center gap-2 px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 ${
+              className={`touch-manipulation min-h-[30px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3 sm:px-5 py-1 sm:py-2 rounded-lg sm:rounded-xl active:scale-[0.98] text-white text-[11px] sm:text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 ${
                 cartSuccess
                   ? 'bg-emerald-700 hover:bg-emerald-800'
                   : 'bg-espresso hover:bg-terracotta'

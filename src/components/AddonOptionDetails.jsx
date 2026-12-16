@@ -16,13 +16,13 @@ export default function AddonOptionDetails({ addonKey, addons = {}, setState, la
   const update = (patch) =>
     setState?.((prev) => ({ ...prev, addons: { ...prev.addons, [addonKey]: true, ...patch } }));
   const modeBtn = (active) =>
-    `py-1.5 px-2 rounded-lg text-[10px] font-bold transition ${
+    `py-1.5 px-2 rounded-lg text-[9px] font-bold transition ${
       active ? 'bg-espresso text-white' : 'bg-white border border-sand text-espresso hover:border-terracotta/60'
     }`;
   const row = (label, value) => (
     <div className="flex items-center justify-between gap-1">
-      <span className="text-[10px] text-taupe font-medium">{label}</span>
-      {value && <span className="text-[10px] font-semibold text-espresso">{value}</span>}
+      <span className="text-[9px] text-taupe font-medium">{label}</span>
+      {value && <span className="text-[9px] font-semibold text-espresso">{value}</span>}
     </div>
   );
 
@@ -82,5 +82,5 @@ export default function AddonOptionDetails({ addonKey, addons = {}, setState, la
 
   const noteKey = addonKey === 'caramel' ? 'caramelIncludedNote' : addonKey === 'ganache' ? 'ganacheIncludedNote' : null;
   if (!noteKey) return null;
-  return <p className="text-[10px] text-taupe leading-snug">{getText(lang, noteKey)}</p>;
+  return <p className="text-[9px] text-taupe leading-snug">{getText(lang, noteKey)}</p>;
 }

@@ -30,7 +30,7 @@ export default function StudioHeader({ pricing, onReset, lang, onSelectLang, sto
 
   return (
     <header className="relative z-40 shrink-0 bg-porcelain border-b border-sand/80">
-      <div className="w-full px-2.5 sm:px-5 py-1 sm:py-2.5 flex flex-row items-center justify-between gap-2 sm:gap-3">
+      <div className="w-full px-2 sm:px-5 py-0.5 sm:py-2 flex flex-row items-center justify-between gap-2 sm:gap-3">
         <div className="flex-1 min-w-0 flex items-center gap-2 sm:gap-2.5">
           {isStandalone && storeUrl &&
           <a
@@ -62,7 +62,7 @@ export default function StudioHeader({ pricing, onReset, lang, onSelectLang, sto
               onClick={() => setPriceOpen((prev) => !prev)}
               className="min-h-[40px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-sand hover:border-terracotta shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-1">
               
-              <span className="text-[10px] font-bold uppercase tracking-wider text-taupe hidden sm:inline">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-taupe hidden sm:inline">
                 {getText(lang, 'totalLabel')}
               </span>
               <span className="font-mono text-xs sm:text-sm font-bold text-espresso">
@@ -115,7 +115,7 @@ export default function StudioHeader({ pricing, onReset, lang, onSelectLang, sto
                     onClick={() => onSelectLang?.(opt.id)}
                     title={opt.label}
                     aria-pressed={active}
-                    className={`min-h-[30px] min-w-[34px] px-2 py-1 rounded-lg text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
+                    className={`min-h-[30px] min-w-[34px] px-2 py-1 rounded-lg text-[9.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta ${
                     active ?
                     'bg-espresso text-white shadow-sm' :
                     'text-taupe hover:text-espresso hover:bg-cream'}`
