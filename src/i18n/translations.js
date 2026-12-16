@@ -176,8 +176,9 @@ export const TRANSLATIONS = {
     toastWixFallback: 'Opening your Wix Cart…',
     toastWixSending: 'Sending custom cake to your Wix Cart…',
     toastWixAdded: 'Custom cake added to your Wix Cart!',
-    toastWixFailed: 'Could not add cake to cart. Please try again.',
-    toastWixTimeout: 'No response from cart — please check your connection or refresh.',
+    toastWixAddedOpenCart: 'Custom cake added! Tap "View My Cart" to review & checkout.',
+    toastWixFailed: 'Could not confirm cart sync. Please check your cart or try again.',
+    toastWixTimeout: 'Cart sync is taking longer than expected — please check your cart.',
     backToStoreBtn: 'Store',
     backToStoreTitle: 'Back to Twenty Nine Cake Studio',
 
@@ -417,6 +418,18 @@ export const TRANSLATIONS = {
     addingToCartBtn: 'Adding…',
     cartAddedBtn: 'Added!',
     toastCartAlreadyAdded: 'This custom cake is already in your cart.',
+    cartAddedTitle: 'Added to Your Cart',
+    cartAddedDesc:
+      'Your custom Burn Away Cake has been sent to your Twenty Nine Cake cart. Open your cart below to review and checkout:',
+    cartViewMyCartBtn: 'View My Cart',
+    cartViewMyCartNewTabBtn: 'Open Cart in New Tab',
+    cartNotInCartReaddLink: 'Not seeing it in your cart? Add it again',
+    cartErrorTitle: 'Check Your Cart or Try Again',
+    cartErrorDesc:
+      'We could not confirm automatic cart sync. Your custom cake may already be in your cart — check your cart first, or add it below:',
+    cartTimeoutDesc:
+      'Cart sync is taking longer than expected. Your custom cake may already be in your cart — check your cart first, or add it below:',
+    cartCompleteAddBtn: 'Add Item to Cart',
     cartFallbackTitle: 'Complete Adding to Cart',
     cartFallbackDesc:
       'Your browser blocked automatic cart sync inside this embedded frame. Use a button below to add your custom cake (same Order Ref — no duplicate):',
@@ -654,8 +667,9 @@ export const TRANSLATIONS = {
     toastWixFallback: '正在前往 Wix 購物車…',
     toastWixSending: '正在將客製蛋糕傳送至 Wix 購物車…',
     toastWixAdded: '已將自訂蛋糕加入購物車！',
-    toastWixFailed: '未能加入購物車，請重試。',
-    toastWixTimeout: '購物車未有回應，請檢查連線或重新載入頁面。',
+    toastWixAddedOpenCart: '已將客製蛋糕加入購物車！請點選「查看我的購物車」前往結帳。',
+    toastWixFailed: '未能確認自動同步狀態，請先查看購物車或重試。',
+    toastWixTimeout: '購物車回應時間較長，請先查看購物車。',
     backToStoreBtn: '商店',
     backToStoreTitle: '返回 Twenty Nine Cake Studio 網站',
 
@@ -893,6 +907,18 @@ export const TRANSLATIONS = {
     addingToCartBtn: '加入中…',
     cartAddedBtn: '已加入！',
     toastCartAlreadyAdded: '此客製蛋糕已加入你的購物車。',
+    cartAddedTitle: '已加入購物車',
+    cartAddedDesc:
+      '你的客製燃燒蛋糕已加入 Twenty Nine Cake 購物車。請點選下方按鈕前往查看並結帳：',
+    cartViewMyCartBtn: '查看我的購物車',
+    cartViewMyCartNewTabBtn: '於新分頁查看購物車',
+    cartNotInCartReaddLink: '購物車內未顯示？點此重新加入',
+    cartErrorTitle: '請查看購物車或重試',
+    cartErrorDesc:
+      '未能確認自動同步狀態，你的客製蛋糕可能已經在購物車內。建議先查看購物車，或使用下方按鈕加入：',
+    cartTimeoutDesc:
+      '購物車回應時間較長，你的客製蛋糕可能已經加入購物車。建議先查看購物車，或使用下方按鈕加入：',
+    cartCompleteAddBtn: '將此蛋糕加入購物車',
     cartFallbackTitle: '前往購物車完成加入',
     cartFallbackDesc:
       '瀏覽器於內嵌視窗阻擋了自動加入購物車，請點選下方按鈕完成加入（使用同一訂單編號，不會重複加入）：',
@@ -1127,8 +1153,9 @@ export const TRANSLATIONS = {
     toastWixFallback: '正在前往 Wix 购物车…',
     toastWixSending: '正在将定制蛋糕传送至 Wix 购物车…',
     toastWixAdded: '已将定制蛋糕加入购物车！',
-    toastWixFailed: '未能加入购物车，请重试。',
-    toastWixTimeout: '购物车未响应，请检查网络或刷新页面。',
+    toastWixAddedOpenCart: '已将定制蛋糕加入购物车！请点击“查看我的购物车”前往结账。',
+    toastWixFailed: '未能确认自动同步状态，请先查看购物车或重试。',
+    toastWixTimeout: '购物车响应时间较长，请先查看购物车。',
     backToStoreBtn: '商店',
     backToStoreTitle: '返回 Twenty Nine Cake Studio 网站',
 
@@ -1366,6 +1393,18 @@ export const TRANSLATIONS = {
     addingToCartBtn: '加入中…',
     cartAddedBtn: '已加入！',
     toastCartAlreadyAdded: '此定制蛋糕已加入你的购物车。',
+    cartAddedTitle: '已加入购物车',
+    cartAddedDesc:
+      '你的定制燃烧蛋糕已加入 Twenty Nine Cake 购物车。请点击下方按钮前往查看并结账：',
+    cartViewMyCartBtn: '查看我的购物车',
+    cartViewMyCartNewTabBtn: '在新标签页查看购物车',
+    cartNotInCartReaddLink: '购物车内未显示？点此重新加入',
+    cartErrorTitle: '请查看购物车或重试',
+    cartErrorDesc:
+      '未能确认自动同步状态，你的定制蛋糕可能已经在购物车内。建议先查看购物车，或使用下方按钮加入：',
+    cartTimeoutDesc:
+      '购物车响应时间较长，你的定制蛋糕可能已经加入购物车。建议先查看购物车，或使用下方按钮加入：',
+    cartCompleteAddBtn: '将此蛋糕加入购物车',
     cartFallbackTitle: '前往购物车完成加入',
     cartFallbackDesc:
       '浏览器在嵌入窗口拦截了自动加入购物车，请点击下方按钮完成加入（使用同一订单编号，不会重复加入）：',

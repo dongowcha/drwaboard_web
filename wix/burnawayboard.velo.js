@@ -25,8 +25,9 @@
 
 import wixLocationFrontend from 'wix-location-frontend';
 import wixEcomFrontend from 'wix-ecom-frontend';
+import wixWindowFrontend from 'wix-window-frontend';
 import { session } from 'wix-storage-frontend';
-import { addCustomCakeToCart } from 'backend/customCakeCart.web';
+import { addCustomCakeToCart, checkOrderRefInCart } from 'backend/customCakeCart.web';
 
 const HTML_EMBED_ID = '#html1';
 const WIX_CART_PAGE_PATH = '/cart-page';
@@ -51,6 +52,38 @@ function sanitizeOrderRef(raw) {
   const trimmed = String(raw || '').trim();
   if (!ORDER_REF_REGEX.test(trimmed)) return null;
   return trimmed.toUpperCase();
+}
+
+function isAddCartSuccessResponse(result) {
+  if (!result || typeof result !== 'object') return false;
+  if (result.ok === true) return true;
+  if (result.ok === false) return false;
+  // Backwards-compatible check for legacy backend returning raw `{ cart }` / `{ lineItems }`
+  return Boolean(result.cart || Array.isArray(result.lineItems));
+}
+
+function toFriendlyCartError(err) {
+  const raw = String(err?.message || '').trim();
+  if (
+    !raw ||
+    raw.length > 140 ||
+    /unable to handle the request|site administrator|monitoring logs|WDE\d{3,5}|ecom-catalog|CUSTOM_CATALOG_APP_ID/i.test(
+      raw
+    )
+  ) {
+    return 'Could not confirm adding to cart. Please check your cart or try again.';
+  }
+  return raw;
+}
+
+async function isOrderRefAlreadyInCart(orderRef) {
+  if (typeof checkOrderRefInCart !== 'function' || !orderRef) return false;
+  try {
+    const res = await checkOrderRefInCart(orderRef);
+    return Boolean(res?.inCart);
+  } catch {
+    return false;
+  }
 }
 
 function getAddedOrderRefs() {
@@ -142,6 +175,19 @@ async function refreshAndOpenCart() {
     }
   } catch (refreshErr) {
     console.warn('[burnawayboard] wixEcomFrontend.refreshCart warning:', refreshErr);
+  }
+
+  const isMobile = wixWindowFrontend?.formFactor === 'Mobile';
+
+  if (isMobile) {
+    try {
+      if (typeof wixEcomFrontend.navigateToCartPage === 'function') {
+        await wixEcomFrontend.navigateToCartPage();
+        return;
+      }
+    } catch (navErr) {
+      console.warn('[burnawayboard] mobile navigateToCartPage fallback:', navErr);
+    }
   }
 
   try {
@@ -265,10 +311,17 @@ $w.onReady(() => {
           lang: resolvedLang,
         });
 
+        if (!isAddCartSuccessResponse(result)) {
+          const verifiedInCart = await isOrderRefAlreadyInCart(orderRef);
+          if (!verifiedInCart) {
+            throw new Error(result?.error || 'Could not confirm adding to cart.');
+          }
+        }
+
         recordAddedOrderRef(orderRef);
         clearPendingOrderRef(orderRef);
 
-        // 5. Refresh and open native Wix Side Cart (or Cart Page fallback)
+        // 5. Refresh and open native Wix Side Cart (or Cart Page on mobile / fallback)
         await refreshAndOpenCart();
 
         // 6. Confirm success back to Draw Board iframe
@@ -281,13 +334,28 @@ $w.onReady(() => {
         });
       } catch (err) {
         clearPendingOrderRef(orderRef);
+
+        // Verify cart state before reporting a failure so shoppers never see a false error
+        if (await isOrderRefAlreadyInCart(orderRef)) {
+          recordAddedOrderRef(orderRef);
+          await refreshAndOpenCart();
+          postToStudio({
+            type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
+            requestId,
+            orderRef,
+            ok: true,
+            duplicate: true,
+          });
+          return;
+        }
+
         console.error('[burnawayboard] addCustomCakeToCart failed:', err);
         postToStudio({
           type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
           requestId,
           orderRef,
           ok: false,
-          error: err?.message || 'Could not add your custom cake to cart.',
+          error: toFriendlyCartError(err),
         });
       }
     });

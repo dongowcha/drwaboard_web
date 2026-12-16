@@ -6,6 +6,9 @@ export const WIX_STORE_URL =
 export const WIX_CART_HANDOFF_URL =
   env.VITE_WIX_CART_URL || 'https://www.twentyninecake.com/add-custom-cake';
 
+export const WIX_CART_PAGE_URL =
+  env.VITE_WIX_CART_PAGE_URL || `${WIX_STORE_URL.replace(/\/+$/, '')}/cart-page`;
+
 export const WIX_BURNAWAY_PAGE_URL =
   env.VITE_WIX_BURNAWAY_URL || 'https://www.twentyninecake.com/burnawayboard';
 
@@ -201,4 +204,50 @@ export function buildCartBridgePayload(spec = {}, lang = 'en', requestId) {
     spec: specWithRef,
     handoffUrl,
   };
+}
+
+const TECHNICAL_ERROR_PATTERNS = [
+  /unable to handle the request/i,
+  /contact the site administrator/i,
+  /site monitoring logs/i,
+  /custom_catalog_app_id/i,
+  /ecom-catalog/i,
+  /\bWDE\d{3,5}\b/i,
+  /internal[_ ]server[_ ]error/i,
+  /^\s*error:\s*/i,
+];
+
+/**
+ * Detects the legacy Wix `/burnawayboard` page-code false-rejection response:
+ * older published Wix `/burnawayboard` code checks `if (!res || !res.ok)` on
+ * a legacy `addCustomCakeToCart` backend that returns `{ cart }` without `ok`,
+ * causing it to emit `{ ok: false, error: 'Could not add cake to cart.' }`
+ * without a v2 ACK, `requestId`, or `orderRef` even though the item WAS added.
+ */
+export function isLegacyBridgeFalseRejection(data, { ackReceived = false } = {}) {
+  if (!data || typeof data !== 'object') return false;
+  if (data.type !== 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT') return false;
+  if (data.ok !== false) return false;
+  if (ackReceived) return false;
+  if (data.requestId || data.orderRef) return false;
+
+  const rawError = String(data.error || '').trim();
+  return /^could not add cake to cart\.?$/i.test(rawError);
+}
+
+/**
+ * Prevents raw Wix backend/platform error strings (e.g. "Unable to handle the
+ * request. Contact the site administrator...") from surfacing verbatim to shoppers.
+ */
+export function sanitizeCartErrorMessage(rawError, fallbackMessage = '') {
+  const trimmed = String(rawError || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!trimmed || trimmed.length > 160) {
+    return fallbackMessage;
+  }
+  if (TECHNICAL_ERROR_PATTERNS.some((pattern) => pattern.test(trimmed))) {
+    return fallbackMessage;
+  }
+  return trimmed;
 }

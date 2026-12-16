@@ -258,6 +258,8 @@ export function normalizeCartInput(params = {}) {
 
 /**
  * Searches a Wix Cart payload for an existing custom cake item matching `orderRef`.
+ * Supports both Wix eCommerce v1 (`item.catalogReference`, `item.physicalProperties`)
+ * and v2 (`item.source.catalogReference`, `item.attributes.physicalProperties`) shapes.
  */
 export function findExistingOrderRefItem(cart, orderRef) {
   const target = sanitizeOrderRef(orderRef) || String(orderRef || '').trim().toUpperCase();
@@ -268,11 +270,19 @@ export function findExistingOrderRefItem(cart, orderRef) {
 
   return (
     items.find((item) => {
-      const catRef = item?.catalogReference;
-      if (!catRef) return false;
-      const itemId = String(catRef.catalogItemId || '').trim().toUpperCase();
-      const optRef = String(catRef.options?.orderRef || '').trim().toUpperCase();
-      return itemId === target || optRef === target;
+      const catRef = item?.catalogReference || item?.source?.catalogReference;
+      const itemId = String(
+        catRef?.catalogItemId || item?.rootCatalogItemId || item?.source?.rootCatalogItemId || ''
+      )
+        .trim()
+        .toUpperCase();
+      const optRef = String(catRef?.options?.orderRef || '').trim().toUpperCase();
+      const sku = String(
+        item?.physicalProperties?.sku || item?.attributes?.physicalProperties?.sku || ''
+      )
+        .trim()
+        .toUpperCase();
+      return itemId === target || optRef === target || sku === target;
     }) || null
   );
 }
@@ -330,6 +340,43 @@ async function safePersistDesign(saveDesignSafe, normalized) {
   }
 }
 
+async function safeGetCurrentCart(currentCartApi) {
+  if (typeof currentCartApi?.getCurrentCart !== 'function') return null;
+  try {
+    return await currentCartApi.getCurrentCart();
+  } catch (cartErr) {
+    // CART_NOT_FOUND or empty cart is expected on a shopper's very first item
+    console.info('[customCakeCart] getCurrentCart empty/skipped:', cartErr?.message || cartErr);
+    return null;
+  }
+}
+
+function getCartItemCount(cart) {
+  const items = cart?.lineItems || cart?.cart?.lineItems || [];
+  return Array.isArray(items) ? items.length : 0;
+}
+
+/**
+ * Pure dependency-injectable cart verification helper.
+ */
+export async function executeCheckOrderRefInCart(
+  orderRef,
+  { currentCartApi = currentCart } = {}
+) {
+  const cleanRef = sanitizeOrderRef(orderRef);
+  if (!cleanRef) {
+    return { ok: true, inCart: false, orderRef: '' };
+  }
+  const cart = await safeGetCurrentCart(currentCartApi);
+  const existingItem = findExistingOrderRefItem(cart, cleanRef);
+  return {
+    ok: true,
+    inCart: Boolean(existingItem),
+    orderRef: cleanRef,
+    itemCount: getCartItemCount(cart),
+  };
+}
+
 /**
  * Pure dependency-injectable cart addition executor used by `addCustomCakeToCart`
  * and unit tests.
@@ -351,18 +398,9 @@ export async function executeAddCustomCake(
   }
 
   const normalized = normalizeCartInput(params);
-
-  let existingCart = null;
-  try {
-    if (typeof currentCartApi?.getCurrentCart === 'function') {
-      existingCart = await currentCartApi.getCurrentCart();
-    }
-  } catch (cartErr) {
-    // CART_NOT_FOUND or empty cart is expected on a shopper's very first item
-    console.info('[customCakeCart] getCurrentCart empty/skipped:', cartErr?.message || cartErr);
-  }
-
+  const existingCart = await safeGetCurrentCart(currentCartApi);
   const existingItem = findExistingOrderRefItem(existingCart, normalized.orderRef);
+
   if (existingItem) {
     await safePersistDesign(saveDesignSafe, normalized);
     return {
@@ -374,8 +412,34 @@ export async function executeAddCustomCake(
   }
 
   const lineItem = buildCustomCakeLineItem(appId, normalized);
-  const updatedCart = await currentCartApi.addToCurrentCart({ lineItems: [lineItem] });
-  const addedItem = findExistingOrderRefItem(updatedCart, normalized.orderRef);
+  let updatedCart = null;
+
+  try {
+    updatedCart = await currentCartApi.addToCurrentCart({ lineItems: [lineItem] });
+  } catch (addErr) {
+    // If Wix threw due to a concurrent duplicate add (e.g. quantityAvailable: 1)
+    // or a transient response error after persisting, verify cart state before failing.
+    const recheckedCart = await safeGetCurrentCart(currentCartApi);
+    if (findExistingOrderRefItem(recheckedCart, normalized.orderRef)) {
+      await safePersistDesign(saveDesignSafe, normalized);
+      return {
+        ok: true,
+        duplicate: true,
+        orderRef: normalized.orderRef,
+        cart: recheckedCart,
+      };
+    }
+    throw addErr;
+  }
+
+  let addedItem = findExistingOrderRefItem(updatedCart, normalized.orderRef);
+  if (!addedItem) {
+    const recheckedCart = await safeGetCurrentCart(currentCartApi);
+    addedItem = findExistingOrderRefItem(recheckedCart, normalized.orderRef);
+    if (addedItem) {
+      updatedCart = recheckedCart;
+    }
+  }
 
   if (!addedItem) {
     const returnedItems = updatedCart?.lineItems || updatedCart?.cart?.lineItems || [];
@@ -400,5 +464,17 @@ export async function executeAddCustomCake(
 }
 
 export const addCustomCakeToCart = webMethod(Permissions.Anyone, async (params = {}) => {
-  return executeAddCustomCake(params);
+  const result = await executeAddCustomCake(params);
+  // Return a compact, plain JSON object to avoid Wix webMethod serialization issues
+  // on large internal cart payloads.
+  return {
+    ok: true,
+    duplicate: Boolean(result.duplicate),
+    orderRef: result.orderRef,
+    itemCount: getCartItemCount(result.cart),
+  };
+});
+
+export const checkOrderRefInCart = webMethod(Permissions.Anyone, async (orderRef) => {
+  return executeCheckOrderRefInCart(orderRef);
 });

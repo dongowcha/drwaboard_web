@@ -7,8 +7,11 @@ import {
   buildWixCartHandoffUrl,
   computeDesignFingerprint,
   generateOrderRef,
+  isLegacyBridgeFalseRejection,
+  sanitizeCartErrorMessage,
   WIX_BURNAWAY_PAGE_URL,
   WIX_CART_HANDOFF_URL,
+  WIX_CART_PAGE_URL,
   WIX_STORE_URL,
 } from '../src/utils/wixHandoff.js';
 
@@ -118,6 +121,7 @@ register(`data:text/javascript;base64,${Buffer.from(loaderSource, 'utf8').toStri
 const {
   addCustomCakeToCart,
   buildCustomCakeLineItem,
+  checkOrderRefInCart,
   executeAddCustomCake,
   findExistingOrderRefItem,
   normalizeCartInput,
@@ -472,6 +476,171 @@ test('addCustomCakeToCart does not break cart addition if CustomCakeDesigns DB s
         ),
       /not returned by the ecom-catalog Service Plugin/
     );
+  } finally {
+    if (prevEnv === undefined) {
+      delete process.env.WIX_CUSTOM_CATALOG_APP_ID;
+    } else {
+      process.env.WIX_CUSTOM_CATALOG_APP_ID = prevEnv;
+    }
+  }
+});
+
+test('isLegacyBridgeFalseRejection detects legacy Wix false rejection without matching real v2 errors', () => {
+  assert.ok(WIX_CART_PAGE_URL.endsWith('/cart-page'));
+
+  // Exact legacy Wix /burnawayboard false-rejection payload
+  assert.equal(
+    isLegacyBridgeFalseRejection(
+      {
+        type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
+        ok: false,
+        error: 'Could not add cake to cart.',
+      },
+      { ackReceived: false }
+    ),
+    true
+  );
+
+  // Must NOT match when v2 ACK was received or requestId/orderRef is present
+  assert.equal(
+    isLegacyBridgeFalseRejection(
+      {
+        type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
+        ok: false,
+        error: 'Could not add cake to cart.',
+      },
+      { ackReceived: true }
+    ),
+    false
+  );
+  assert.equal(
+    isLegacyBridgeFalseRejection(
+      {
+        type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
+        ok: false,
+        requestId: 'req-123',
+        orderRef: 'BA-TEST-1111',
+        error: 'Could not add cake to cart.',
+      },
+      { ackReceived: false }
+    ),
+    false
+  );
+  // Must NOT match real errors with other messages
+  assert.equal(
+    isLegacyBridgeFalseRejection(
+      {
+        type: 'TWENTYNINE_ADD_CUSTOM_CAKE_RESULT',
+        ok: false,
+        error: 'Invalid custom cake specification.',
+      },
+      { ackReceived: false }
+    ),
+    false
+  );
+});
+
+test('sanitizeCartErrorMessage hides raw Wix internal errors while preserving friendly copy', () => {
+  const fallback = 'Could not confirm cart sync.';
+  assert.equal(
+    sanitizeCartErrorMessage(
+      'Unable to handle the request. Contact the site administrator or view site monitoring logs for more information.',
+      fallback
+    ),
+    fallback
+  );
+  assert.equal(
+    sanitizeCartErrorMessage('Error: WDE0025 collection missing', fallback),
+    fallback
+  );
+  assert.equal(
+    sanitizeCartErrorMessage('CUSTOM_CATALOG_APP_ID is not configured', fallback),
+    fallback
+  );
+  assert.equal(
+    sanitizeCartErrorMessage('Please choose a cake size first.', fallback),
+    'Please choose a cake size first.'
+  );
+});
+
+test('findExistingOrderRefItem matches Wix v2 cart shapes and executeAddCustomCake recovers if item is in cart after add error', async () => {
+  const v2Cart = {
+    cart: {
+      lineItems: [
+        {
+          source: {
+            catalogReference: {
+              appId: TEST_APP_ID,
+              catalogItemId: 'BA-V2-9999',
+              options: { orderRef: 'BA-V2-9999' },
+            },
+          },
+          attributes: {
+            physicalProperties: { sku: 'BA-V2-9999' },
+          },
+        },
+      ],
+    },
+  };
+
+  assert.ok(findExistingOrderRefItem(v2Cart, 'ba-v2-9999'));
+  assert.ok(
+    findExistingOrderRefItem(
+      { lineItems: [{ physicalProperties: { sku: 'BA-SKU-4321' } }] },
+      'BA-SKU-4321'
+    )
+  );
+
+  // Simulate Wix throwing an error on addToCurrentCart after persisting the item in cart
+  let getCalls = 0;
+  const flakyCartApi = {
+    async getCurrentCart() {
+      getCalls += 1;
+      if (getCalls === 1) {
+        return { _id: 'cart-flaky', lineItems: [] };
+      }
+      return {
+        _id: 'cart-flaky',
+        lineItems: [
+          {
+            catalogReference: {
+              appId: TEST_APP_ID,
+              catalogItemId: 'BA-RECOVER-01',
+              options: { orderRef: 'BA-RECOVER-01' },
+            },
+          },
+        ],
+      };
+    },
+    async addToCurrentCart() {
+      throw new Error('Unable to handle the request.');
+    },
+  };
+
+  const recovered = await executeAddCustomCake(
+    { orderRef: 'BA-RECOVER-01', shape: 'round', size: '6"' },
+    { appId: TEST_APP_ID, currentCartApi: flakyCartApi, saveDesignSafe: async () => ({ saved: true }) }
+  );
+
+  assert.equal(recovered.ok, true);
+  assert.equal(recovered.duplicate, true);
+  assert.equal(recovered.orderRef, 'BA-RECOVER-01');
+
+  // Verify checkOrderRefInCart works against global mock state
+  resetMocks();
+  const prevEnv = process.env.WIX_CUSTOM_CATALOG_APP_ID;
+  process.env.WIX_CUSTOM_CATALOG_APP_ID = TEST_APP_ID;
+  try {
+    const before = await checkOrderRefInCart('BA-CHK-0001');
+    assert.equal(before.ok, true);
+    assert.equal(before.inCart, false);
+
+    await addCustomCakeToCart({ orderRef: 'BA-CHK-0001', shape: 'round', size: '6"' });
+
+    const after = await checkOrderRefInCart('BA-CHK-0001');
+    assert.equal(after.ok, true);
+    assert.equal(after.inCart, true);
+    assert.equal(after.itemCount, 1);
   } finally {
     if (prevEnv === undefined) {
       delete process.env.WIX_CUSTOM_CATALOG_APP_ID;

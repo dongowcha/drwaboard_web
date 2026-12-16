@@ -23,7 +23,7 @@
 import wixLocationFrontend from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
 import wixEcomFrontend from 'wix-ecom-frontend';
-import { addCustomCakeToCart } from 'backend/customCakeCart.web';
+import { addCustomCakeToCart, checkOrderRefInCart } from 'backend/customCakeCart.web';
 
 const DRAWBOARD_URL = 'https://www.twentyninecake.com/burnawayboard';
 const WIX_CART_PAGE_PATH = '/cart-page';
@@ -42,21 +42,39 @@ const STATUS_MESSAGES = {
     adding: 'Adding your custom Burn Away Cake to your cart…',
     done: 'Added! Opening your cart…',
     empty: 'No custom cake found. Redirecting to the Cake Draw Board…',
-    error: 'Could not add your custom cake to cart. Please try again.',
+    error:
+      'We could not confirm adding your custom cake automatically. Please check your cart first (it may already be added) or try again.',
   },
   'zh-HK': {
     adding: '正在將你的客製燃燒蛋糕加入購物車…',
     done: '已加入購物車！正在前往結帳…',
     empty: '未找到客製蛋糕資料，正在返回繪圖板…',
-    error: '未能加入購物車，請返回重試。',
+    error: '未能自動確認加入狀態，你的客製蛋糕可能已經在購物車內，請先查看購物車或重試。',
   },
   'zh-CN': {
     adding: '正在将你的定制燃烧蛋糕加入购物车…',
     done: '已加入购物车！正在前往结账…',
     empty: '未找到定制蛋糕信息，正在返回绘图板…',
-    error: '未能加入购物车，请返回重试。',
+    error: '未能自动确认加入状态，你的定制蛋糕可能已经在购物车内，请先查看购物车或重试。',
   },
 };
+
+function isAddCartSuccessResponse(result) {
+  if (!result || typeof result !== 'object') return false;
+  if (result.ok === true) return true;
+  if (result.ok === false) return false;
+  return Boolean(result.cart || Array.isArray(result.lineItems));
+}
+
+async function isOrderRefAlreadyInCart(orderRef) {
+  if (typeof checkOrderRefInCart !== 'function' || !orderRef) return false;
+  try {
+    const res = await checkOrderRefInCart(orderRef);
+    return Boolean(res?.inCart);
+  } catch {
+    return false;
+  }
+}
 
 function setStatus(text) {
   try {
@@ -171,6 +189,14 @@ function clearPendingOrderRef(orderRef) {
 
 async function openWixCartPage() {
   try {
+    if (typeof wixEcomFrontend.refreshCart === 'function') {
+      await wixEcomFrontend.refreshCart();
+    }
+  } catch (refreshErr) {
+    console.warn('wixEcomFrontend.refreshCart warning:', refreshErr);
+  }
+
+  try {
     if (typeof wixEcomFrontend.navigateToCartPage === 'function') {
       await wixEcomFrontend.navigateToCartPage();
       return;
@@ -185,6 +211,7 @@ $w.onReady(async () => {
   const q = wixLocationFrontend.query || {};
   const msg = STATUS_MESSAGES[q.lang] || STATUS_MESSAGES.en;
 
+  toggleElement('#cartBtn', false);
   toggleElement('#retryBtn', false);
   toggleElement('#backBtn', false);
 
@@ -206,6 +233,17 @@ $w.onReady(async () => {
   const wireRecoveryActions = () => {
     if (recoveryWired) return;
     recoveryWired = true;
+
+    try {
+      const cartBtn = $w('#cartBtn');
+      if (cartBtn && typeof cartBtn.onClick === 'function') {
+        cartBtn.onClick(() => {
+          openWixCartPage();
+        });
+      }
+    } catch {
+      // Optional #cartBtn not present
+    }
 
     try {
       const retryBtn = $w('#retryBtn');
@@ -235,6 +273,7 @@ $w.onReady(async () => {
       return;
     }
 
+    toggleElement('#cartBtn', false);
     toggleElement('#retryBtn', false);
     toggleElement('#backBtn', false);
 
@@ -262,7 +301,7 @@ $w.onReady(async () => {
     markPendingOrderRef(orderRef);
 
     try {
-      await addCustomCakeToCart({
+      const result = await addCustomCakeToCart({
         orderRef,
         shape,
         size,
@@ -277,24 +316,33 @@ $w.onReady(async () => {
         lang: q.lang || 'en',
       });
 
+      if (!isAddCartSuccessResponse(result)) {
+        const verifiedInCart = await isOrderRefAlreadyInCart(orderRef);
+        if (!verifiedInCart) {
+          throw new Error('Could not confirm adding custom cake to cart.');
+        }
+      }
+
       recordAddedOrderRef(orderRef);
       clearPendingOrderRef(orderRef);
-
-      try {
-        if (typeof wixEcomFrontend.refreshCart === 'function') {
-          await wixEcomFrontend.refreshCart();
-        }
-      } catch (refreshErr) {
-        console.warn('wixEcomFrontend.refreshCart warning:', refreshErr);
-      }
 
       setStatus(msg.done);
       await openWixCartPage();
     } catch (err) {
       clearPendingOrderRef(orderRef);
+
+      // Verify cart state before showing any error — if the item IS in the cart, proceed cleanly
+      if (await isOrderRefAlreadyInCart(orderRef)) {
+        recordAddedOrderRef(orderRef);
+        setStatus(msg.done);
+        await openWixCartPage();
+        return;
+      }
+
       console.error('Twenty Nine sole-item cart handoff failed:', err);
-      setStatus(`${msg.error} (${err?.message || 'Error'})`);
+      setStatus(msg.error);
       wireRecoveryActions();
+      toggleElement('#cartBtn', true);
       toggleElement('#retryBtn', true);
       toggleElement('#backBtn', true);
     }
